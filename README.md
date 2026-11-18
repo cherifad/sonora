@@ -40,9 +40,9 @@ left, the track list on the right)
 **Wear OS** (a companion: the watch shows what the phone plays and drives it, the phone keeps the
 audio)
 
-| Now playing |
-|:--:|
-| [![Now playing](docs/screenshots/sonora/wear-nowplaying.png)](docs/screenshots/sonora/wear-nowplaying.png) |
+| Now playing | Up next |
+|:--:|:--:|
+| [![Now playing](docs/screenshots/sonora/wear-nowplaying.png)](docs/screenshots/sonora/wear-nowplaying.png) | [![Up next](docs/screenshots/sonora/wear-queue.png)](docs/screenshots/sonora/wear-queue.png) |
 
 Also: [Immersive search](docs/screenshots/sonora/immersive-search.png) ·
 [Classic search](docs/screenshots/sonora/classic-search.png) ·
