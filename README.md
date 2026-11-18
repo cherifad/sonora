@@ -30,6 +30,13 @@ from the cover) and **Classic** (dark player, round play button). Switch in
 |:--:|:--:|:--:|:--:|
 | [![Home](docs/screenshots/sonora/classic-home.png)](docs/screenshots/sonora/classic-home.png) | [![Library](docs/screenshots/sonora/classic-library.png)](docs/screenshots/sonora/classic-library.png) | [![Album](docs/screenshots/sonora/classic-album.png)](docs/screenshots/sonora/classic-album.png) | [![Player](docs/screenshots/sonora/classic-player.png)](docs/screenshots/sonora/classic-player.png) |
 
+**Tablet** (from 840 dp the album and playlist pages split in two: cover and controls on the
+left, the track list on the right)
+
+| Home | Library | Album | Player |
+|:--:|:--:|:--:|:--:|
+| [![Home](docs/screenshots/sonora/tablet-home.png)](docs/screenshots/sonora/tablet-home.png) | [![Library](docs/screenshots/sonora/tablet-library.png)](docs/screenshots/sonora/tablet-library.png) | [![Album](docs/screenshots/sonora/tablet-album.png)](docs/screenshots/sonora/tablet-album.png) | [![Player](docs/screenshots/sonora/tablet-player.png)](docs/screenshots/sonora/tablet-player.png) |
+
 Also: [Immersive search](docs/screenshots/sonora/immersive-search.png) ·
 [Classic search](docs/screenshots/sonora/classic-search.png) ·
 [Downloads and offline](docs/screenshots/sonora/immersive-downloads.png).

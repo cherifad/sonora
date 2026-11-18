@@ -311,7 +311,18 @@ gestionnaire d'appareils.
 
 ## Vérifications manuelles des surfaces plateforme
 
-- **Captures tablette** (blog/README) : sur `jellyfin_tablet`, ouvrir un album — la page doit
+- **Bibliothèque de captures** : l'album de test ne suffit pas à remplir les écrans.
+`tools/make-mock-library.sh` génère 12 albums (62 titres, pochettes dégradées, vrais tags) à
+partir de ffmpeg, dans le dossier scanné par Navidrome :
+
+```bash
+docker run --rm -v "$PWD/ingest/music/navidrome/mock:/out" -v "$PWD/tools:/tools:ro" \
+  alpine:3.20 sh -c "apk add --no-cache ffmpeg && sh /tools/make-mock-library.sh /out"
+```
+
+Puis un `startScan` sur le serveur avant de relancer l'app.
+
+**Captures tablette** (blog/README) : sur `jellyfin_tablet`, ouvrir un album — la page doit
 passer en deux panneaux (pochette et boutons à gauche, morceaux à droite) — puis capturer Home,
 l'album et le lecteur ; les images vont dans `docs/screenshots/sonora/tablet-*.png`.
 

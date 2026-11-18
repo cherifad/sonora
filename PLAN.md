@@ -261,10 +261,9 @@ action.
 - [x] `NowPlayingWidget` drives `SongPlayer`, so it covers Subsonic streams; it now has a
       shuffle button that reflects the queue's mode.
 - [x] Quick Settings tile: play/pause, state follows the player.
-- [~] Automotive/two-pane polish: the album and playlist page already switches to two panes
-      above 840 dp (sleeve and controls left, songs right — inherited from the fork), but it has
-      never been seen on a tablet. The AVD needs KVM, which this host lost; the TalkBack and
-      font-scale pass is still to do.
+- [~] Automotive/two-pane polish: above 840 dp the album and playlist page shows two panes and
+      the tabs become a rail on the left edge, checked on the tablet AVD and in the README. Left:
+      the TalkBack and font-scale pass.
 
 **Done when:** the phone, tablet, car, watch and Cast all play the same queue.
 
@@ -391,6 +390,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-11-18 | 11 | CI `contract-jellyfin` job: Subfin installed, wizard and Subsonic device automated | `ci(contract)` |
 | 2026-11-18 | 13 | Chromaprint fingerprint via fpcalc + AcoustID, rejecting a confidently wrong file | `feat(ingest)` |
 | 2026-11-18 | 10 | Optional app lock behind the phone's own biometric prompt, both looks | `feat(security)` |
+| 2026-11-18 | 9 | Navigation rail on tablets, two-pane checked, four screenshots in the README | `docs(ui)` |
 
 ## Decisions and risks
 
