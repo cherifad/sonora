@@ -170,23 +170,15 @@ fun ImmersiveBottomChrome(
     // The keyboard is up (a search, a name to type): the bar and the mini player would sit on it or
     // over the results right above it, so they step aside until it goes.
     if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0) return
-    // Large windows (tablets, foldables, DeX): the tab bar and the mini player side by side in one
-    // floating row, centred, each at its own capped width; there is room, so it never folds.
+    // Large windows (tablets, foldables, DeX): the tabs are a rail at the side (App's shell), so
+    // only the mini player floats here, and nothing is drawn over the track list.
     if (com.adlen.sonora.app.ui.components.windowSize().large) {
         Box(
             modifier.fillMaxWidth().windowInsetsPadding(ImmersiveBarInsets)
                 .padding(horizontal = MINI_MARGIN).padding(bottom = 2.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            androidx.compose.foundation.layout.Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(CHROME_GAP),
-            ) {
-                Box(Modifier.widthIn(max = ImmersiveBarMaxWidth)) {
-                    TabBarContent(selectedTab = tabs.selectedTab, onTabClick = tabs.onTabClick, modifier = Modifier)
-                }
-                Box(Modifier.weight(1f, fill = false).widthIn(max = LargeMiniPlayerWidth)) { miniPlayer(Modifier) }
-            }
+            Box(Modifier.widthIn(max = LargeMiniPlayerWidth)) { miniPlayer(Modifier) }
         }
         return
     }

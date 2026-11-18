@@ -128,7 +128,10 @@ fun App() {
       androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
         // Before the Scaffold, in a group of its own: the nav host keeps its place when the
         // window grows or shrinks past the threshold (back stack and pages kept).
-        if (large && !immersive) com.adlen.sonora.app.ui.navigation.MainNavigationRail(navController)
+        if (large) {
+            if (immersive) com.adlen.sonora.app.ui.immersive.shell.ImmersiveNavigationRail(navController)
+            else com.adlen.sonora.app.ui.navigation.MainNavigationRail(navController)
+        }
         Scaffold(
             modifier = Modifier.weight(1f),
             bottomBar = {

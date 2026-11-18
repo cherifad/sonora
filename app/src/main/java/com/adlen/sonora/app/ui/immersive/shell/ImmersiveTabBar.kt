@@ -9,7 +9,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.adlen.sonora.engine.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -261,4 +269,51 @@ private fun TabIcon(item: Routes, tint: Color) {
         tint = tint,
         modifier = Modifier.size(25.dp),
     )
+}
+
+/**
+ * Large windows (tablets, foldables, DeX): the three destinations as a rail on the left edge.
+ * The floating bar was drawn over the track list on those widths, where the list is a pane of its
+ * own and nothing should sit on top of it.
+ */
+@Composable
+internal fun ImmersiveNavigationRail(navController: NavController, modifier: Modifier = Modifier) {
+    val tabs = rememberTabNavigation(navController)
+    if (tabs.fullScreen) return
+    androidx.compose.foundation.layout.Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .width(92.dp)
+            .background(Immersive.Page)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(top = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+    ) {
+        listOf(Routes.Home, Routes.Library, Routes.Search).forEach { item ->
+            val selected = tabs.selectedTab == item.route
+            val tint = if (selected) Immersive.Accent else Immersive.Text.copy(alpha = 0.65f)
+            androidx.compose.foundation.layout.Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable { tabs.onTabClick(item) }
+                    .background(if (selected) Color.White.copy(alpha = 0.08f) else Color.Transparent)
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+            ) {
+                TabIcon(item, tint)
+                Text(
+                    // "Library" rather than the bar's "Your Library": the rail is narrow and the
+                    // page itself says "Your Library" in its header.
+                    text = if (item == Routes.Library) stringResource(R.string.aa_library) else tabLabel(item),
+                    style = TabLabel,
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
 }
