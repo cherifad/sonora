@@ -261,7 +261,9 @@ action.
 - [x] `NowPlayingWidget` drives `SongPlayer`, so it covers Subsonic streams; it now has a
       shuffle button that reflects the queue's mode.
 - [x] Quick Settings tile: play/pause, state follows the player.
-- [~] Automotive/two-pane polish: the existing layouts are unchanged; the TalkBack and
+- [~] Automotive/two-pane polish: the album and playlist page already switches to two panes
+      above 840 dp (sleeve and controls left, songs right — inherited from the fork), but it has
+      never been seen on a tablet. The AVD needs KVM, which this host lost; the TalkBack and
       font-scale pass is still to do.
 
 **Done when:** the phone, tablet, car, watch and Cast all play the same queue.

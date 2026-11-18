@@ -147,7 +147,9 @@ is correct.
       builds both variants).
       Audited on the 2560×1600 tablet AVD: Home, the quick tiles and the shelves reflow
       (4 columns); the album page keeps a 300 dp sleeve on wide windows, so the songs show on
-      the first screen. Next: the full two-pane page (cover-left / list-right).
+      the first screen. The two-pane path (cover and controls left, list right) already exists
+      in code above 840 dp; it still needs a visual pass on the tablet AVD, then screenshots in
+      the README (blocked while the host has no KVM).
 - [x] Unit tests: the Subsonic contract — URL shape + salted token (never the password), error
       messages, HTTP failures, reachability reporting, JSON → model mapping, album track paging,
       download quality parameters (23 tests in `api-subsonic`).

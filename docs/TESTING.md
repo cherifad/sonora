@@ -311,7 +311,11 @@ gestionnaire d'appareils.
 
 ## Vérifications manuelles des surfaces plateforme
 
-- **Verrou de l'app** : ajouter une empreinte sur l'émulateur (Réglages → Sécurité), activer
+- **Captures tablette** (blog/README) : sur `jellyfin_tablet`, ouvrir un album — la page doit
+passer en deux panneaux (pochette et boutons à gauche, morceaux à droite) — puis capturer Home,
+l'album et le lecteur ; les images vont dans `docs/screenshots/sonora/tablet-*.png`.
+
+**Verrou de l'app** : ajouter une empreinte sur l'émulateur (Réglages → Sécurité), activer
   « Lock Sonora » (Réglages → App), quitter et revenir : le cadenas demande l'empreinte, et
   n'apparaît ni en rotation ni en picture-in-picture.
 - **Tuile Réglages rapides** : ajouter la tuile Sonora, lecture/pause, l'état suit le lecteur.
