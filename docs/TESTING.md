@@ -311,7 +311,21 @@ gestionnaire d'appareils.
 
 ## Vérifications manuelles des surfaces plateforme
 
-- **Bibliothèque de captures** : l'album de test ne suffit pas à remplir les écrans.
+- **Montre (Wear OS)** : l'AVD `wear` se crée une fois
+
+```bash
+yes | sdkmanager --install "system-images;android-35-ext15;android-wear;x86_64"
+echo no | avdmanager create avd -n wear -k "system-images;android-35-ext15;android-wear;x86_64" -d wearos_small_round
+tools/emulator.sh wear
+adb -s emulator-5556 install -r wear/build/outputs/apk/debug/wear-debug.apk
+```
+
+Pour une capture sans téléphone appairé (build debug) :
+`adb shell am start -n com.adlen.sonora.wear/.MainActivity --ez demo true`.
+La liaison réelle (Data Layer) demande un téléphone et une montre appairés : le compagnon y lit
+l'état publié par le téléphone et lui renvoie les commandes.
+
+**Bibliothèque de captures** : l'album de test ne suffit pas à remplir les écrans.
 `tools/make-mock-library.sh` génère 12 albums (62 titres, pochettes dégradées, vrais tags) à
 partir de ffmpeg, dans le dossier scanné par Navidrome :
 

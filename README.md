@@ -37,6 +37,13 @@ left, the track list on the right)
 |:--:|:--:|:--:|:--:|
 | [![Home](docs/screenshots/sonora/tablet-home.png)](docs/screenshots/sonora/tablet-home.png) | [![Library](docs/screenshots/sonora/tablet-library.png)](docs/screenshots/sonora/tablet-library.png) | [![Album](docs/screenshots/sonora/tablet-album.png)](docs/screenshots/sonora/tablet-album.png) | [![Player](docs/screenshots/sonora/tablet-player.png)](docs/screenshots/sonora/tablet-player.png) |
 
+**Wear OS** (a companion: the watch shows what the phone plays and drives it, the phone keeps the
+audio)
+
+| Now playing |
+|:--:|
+| [![Now playing](docs/screenshots/sonora/wear-nowplaying.png)](docs/screenshots/sonora/wear-nowplaying.png) |
+
 Also: [Immersive search](docs/screenshots/sonora/immersive-search.png) ·
 [Classic search](docs/screenshots/sonora/classic-search.png) ·
 [Downloads and offline](docs/screenshots/sonora/immersive-downloads.png).

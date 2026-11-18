@@ -201,7 +201,7 @@ The delivery tracker is [`PLAN.md`](PLAN.md); this is the summary.
 - [x] Quick Settings tile and widget shuffle.
 - [x] Encrypted server credentials, logout cleanup, HTTP warning.
 - [x] Contract/fault tests, R8 release gate in CI, bug-report template.
-- [ ] Cast a Subsonic stream, Wear OS.
+- [ ] Cast a Subsonic stream; Wear OS offline subset (the companion exists).
 - [ ] Capability-matrix CI, upgrade/migration test.
 - [ ] Store metadata, source publication, signed release tag.
 

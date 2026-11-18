@@ -115,7 +115,7 @@ jobs:
 
       # The same APKs a developer installs: the UI and the whole graph have to compile.
       - name: Build the debug APKs
-        run: ./gradlew :app:assembleMobileDebug :app:assembleAutomotiveDebug --console=plain
+        run: ./gradlew :app:assembleMobileDebug :app:assembleAutomotiveDebug :wear:assembleDebug --console=plain
 
       # R8, resource shrinking and lint-vital: a release that only fails at tag time
       # would ship broken. Local builds use the debug key, so no secret is needed.

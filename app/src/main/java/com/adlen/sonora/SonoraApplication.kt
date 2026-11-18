@@ -26,6 +26,8 @@ class SonoraApplication : Application() {
         // Spotify session (hidden Web Player + API), caches, downloads, data saver.
         Graph.init(this)
         SongPlayer.attachEngine(Graph.currentSongState)
+        // The Wear companion: what is playing on the wrist, and its buttons back here.
+        com.adlen.sonora.app.data.wear.WearBridge.start(this)
         // Headphones or Bluetooth gone: pause rather than play on the speaker.
         com.adlen.sonora.app.di.NoisyAudio.register(this)
         // Downloaded songs are no longer reported to Spotify: drop the old report queue,

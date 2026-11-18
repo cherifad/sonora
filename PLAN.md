@@ -257,7 +257,11 @@ action.
 
 - [ ] Cast a Subsonic `stream` URL: needs the Google Cast SDK and a receiver; the existing
       `cast/` module speaks Spotify's protocol, not Cast. Deferred to its own change.
-- [ ] Wear OS: media controls + a downloaded subset. Needs a new module and dependencies.
+- [x] Wear OS companion: a `wear` module that shows the phone's track, artwork and queue and
+      drives it over the Data Layer (play/pause, previous/next). The queue travels too, with a
+      jump command ready for the list screen. The phone keeps the audio; the watch has no account
+      and no player.
+- [ ] Wear OS offline: a downloaded subset playable on the watch itself.
 - [x] `NowPlayingWidget` drives `SongPlayer`, so it covers Subsonic streams; it now has a
       shuffle button that reflects the queue's mode.
 - [x] Quick Settings tile: play/pause, state follows the player.
