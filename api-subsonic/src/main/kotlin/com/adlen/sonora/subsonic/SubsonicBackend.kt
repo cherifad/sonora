@@ -55,7 +55,9 @@ import com.adlen.sonora.api.UserProfile
 import com.adlen.sonora.api.UserRef
 import com.adlen.sonora.api.Users
 import com.adlen.sonora.api.sortedFor
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
 import java.time.LocalTime
@@ -331,7 +333,12 @@ internal class SubsonicCatalog(private val client: SubsonicClient) : Catalog {
 
 internal class SubsonicLibrary(private val client: SubsonicClient) : Library {
 
-    private val changeFlow = MutableStateFlow(Unit)
+    // A SharedFlow, not a StateFlow: re-emitting the same Unit to a StateFlow is a no-op, so
+    // a like after the first never reached the screens.
+    private val changeFlow = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
     private val cacheLock = Any()
     private var artistsCache: Pair<Long, List<Artist>>? = null
     private var playlistsCache: Pair<Long, List<Playlist>>? = null
@@ -344,16 +351,24 @@ internal class SubsonicLibrary(private val client: SubsonicClient) : Library {
         return uris.map { it.substringAfterLast(':') in ids }
     }
 
-    override suspend fun add(uris: List<Uri>) {
-        uris.forEach { star(it, true) }
-        invalidateStarred()
-        changeFlow.tryEmit(Unit)
-    }
+    override suspend fun add(uris: List<Uri>) = edit(uris, true)
 
-    override suspend fun remove(uris: List<Uri>) {
-        uris.forEach { star(it, false) }
+    override suspend fun remove(uris: List<Uri>) = edit(uris, false)
+
+    /** Stars or unstars every id, then reports the first failure (after trying them all). */
+    private suspend fun edit(uris: List<Uri>, on: Boolean) {
+        var failure: Throwable? = null
+        uris.forEach { uri ->
+            try {
+                star(uri, on)
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                if (failure == null) failure = t
+            }
+        }
         invalidateStarred()
         changeFlow.tryEmit(Unit)
+        failure?.let { throw it }
     }
 
     private suspend fun star(uri: Uri, on: Boolean) {
@@ -364,7 +379,9 @@ internal class SubsonicLibrary(private val client: SubsonicClient) : Library {
             uri.startsWith("spotify:artist:") -> mapOf("artistId" to id)
             else -> mapOf("id" to id)
         }
-        runCatching { client.call(method, params) }
+        // A refusal or a network failure escapes: the player rolls the optimistic like back and
+        // keeps the edit in the offline outbox while this layer is offline.
+        client.call(method, params)
     }
 
     override suspend fun items(

@@ -401,6 +401,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 11 | Immersive Playback page opens streaming quality, crossfade and the equalizer | `fix(settings)` |
 | 2026-12-03 | 11 | A failed library load reaches the screens as an error with Retry, not an empty library | `fix(library)` |
 | 2026-12-03 | 11 | Library hides the Podcasts chip while the backend has no podcasts | `fix(library)` |
+| 2026-12-03 | 11 | Refused likes reach the rollback/outbox path; library changes fire after each edit | `fix(subsonic)` |
 
 ## Decisions and risks
 
