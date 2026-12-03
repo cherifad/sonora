@@ -453,6 +453,15 @@ internal class SubsonicLibrary(private val client: SubsonicClient) : Library {
         return snapshot
     }
 
+    /** The server or the account changed: nothing cached belongs to it any more. */
+    internal fun invalidateAll() {
+        synchronized(cacheLock) {
+            artistsCache = null
+            playlistsCache = null
+            starredCache = null
+        }
+    }
+
     private fun invalidateStarred() {
         synchronized(cacheLock) { starredCache = null }
     }
@@ -520,6 +529,11 @@ internal class SubsonicPlaylists(private val client: SubsonicClient) : Playlists
 
     private fun invalidatePlaylist(id: String) {
         synchronized(playlistCache) { playlistCache.remove(id) }
+    }
+
+    /** The server or the account changed: every cached playlist came from the old one. */
+    internal fun invalidateAll() {
+        synchronized(playlistCache) { playlistCache.clear() }
     }
 
     override suspend fun playlist(uri: Uri): Playlist {
@@ -646,9 +660,10 @@ internal class SubsonicPlaylists(private val client: SubsonicClient) : Playlists
 }
 
 internal class SubsonicUsers(
-    private val config: SubsonicConfig,
     private val client: SubsonicClient,
 ) : Users {
+
+    private val config: SubsonicConfig get() = client.config
 
     override suspend fun me(): Account = Account(
         uri = "spotify:user:${config.username}",
