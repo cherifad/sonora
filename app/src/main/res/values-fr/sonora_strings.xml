@@ -134,8 +134,8 @@
     <string name="recap_month">30 jours</string>
     <string name="recap_year">12 mois</string>
     <string name="recap_all">Depuis le début</string>
-    <string name="recap_minutes">%1$d minutes</string>
-    <string name="recap_listens">%1$d écoutes</string>
+    <string name="recap_minutes">%1$d min</string>
+    <string name="recap_listens">Écoutes : %1$d</string>
     <string name="recap_sources">Serveur %1$d min • Téléchargements %2$d min • Fichiers locaux %3$d min</string>
     <string name="recap_empty">Écoutez un peu : vos titres et artistes préférés apparaîtront ici.</string>
     <string name="recently_played_empty">Ce que vous écoutez sur ce compte apparaît ici.</string>
@@ -148,7 +148,7 @@
     <string name="recents_today">Aujourd\'hui</string>
     <string name="recents_yesterday">Hier</string>
     <string name="recents_played_one">1 titre lu</string>
-    <string name="recents_played_many">%1$d titres lus</string>
+    <string name="recents_played_many">Titres écoutés : %1$d</string>
     <string name="recents_saved_one">1 titre ajouté</string>
     <string name="recents_saved_many">%1$d titres ajoutés</string>
     <string name="recents_expand">Afficher les titres</string>
@@ -655,7 +655,7 @@
     <string name="offline_banner_title">Hors ligne</string>
     <string name="offline_banner_detail">Seule la musique téléchargée est lue. Touchez un morceau téléchargé, ou reconnectez-vous.</string>
     <string name="settings_storage_downloads_title">Téléchargements</string>
-    <string name="settings_storage_downloads_detail">%1$d morceaux · %2$s</string>
+    <string name="settings_storage_downloads_detail">Morceaux : %1$d · %2$s</string>
     <string name="settings_storage_cache_title">Cache</string>
     <string name="settings_storage_cache_clear">Vider le cache</string>
     <string name="settings_storage_cache_cleared">Cache vidé</string>

@@ -97,7 +97,7 @@
     <string name="browse_new_releases">New releases</string>
     <string name="language_auto">Automatic</string>
     <string name="language_auto_detail">Your phone\'s language when Sonora has it (English, Chinese, French, German, Greek, Italian, Polish, Portuguese, Russian, Spanish), English otherwise</string>
-    <string name="language_partial_note">Other languages: some labels stay in English.</string>
+    <string name="language_partial_note">Only languages Sonora is translated into are listed.</string>
     <string name="restart_player_title">Restart the player</string>
     <string name="restart_player_detail">If the music stops responding: reloads Spotify\'s player</string>
     <string name="ad_playing">Advertisement</string>
@@ -146,8 +146,8 @@
     <string name="recap_month">30 days</string>
     <string name="recap_year">12 months</string>
     <string name="recap_all">All time</string>
-    <string name="recap_minutes">%1$d minutes</string>
-    <string name="recap_listens">%1$d listens</string>
+    <string name="recap_minutes">%1$d min</string>
+    <string name="recap_listens">Listens: %1$d</string>
     <string name="recap_sources">Server %1$d min • Downloads %2$d min • Local files %3$d min</string>
     <string name="recap_empty">Listen for a while: your top tracks and artists will show up here.</string>
     <string name="recently_played_empty">What you play on this account shows up here.</string>
@@ -160,7 +160,7 @@
     <string name="recents_today">Today</string>
     <string name="recents_yesterday">Yesterday</string>
     <string name="recents_played_one">1 track played</string>
-    <string name="recents_played_many">%1$d tracks played</string>
+    <string name="recents_played_many">Tracks played: %1$d</string>
     <string name="recents_saved_one">1 track added</string>
     <string name="recents_saved_many">%1$d tracks added</string>
     <string name="recents_expand">Show the tracks</string>
@@ -675,7 +675,7 @@
     <string name="offline_banner_title">Offline</string>
     <string name="offline_banner_detail">Only downloaded music plays. Tap a downloaded song, or reconnect.</string>
     <string name="settings_storage_downloads_title">Downloads</string>
-    <string name="settings_storage_downloads_detail">%1$d songs · %2$s</string>
+    <string name="settings_storage_downloads_detail">Songs: %1$d · %2$s</string>
     <string name="settings_storage_cache_title">Cache</string>
     <string name="settings_storage_cache_clear">Clear cache</string>
     <string name="settings_storage_cache_cleared">Cache cleared</string>
