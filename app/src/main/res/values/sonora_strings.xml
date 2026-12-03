@@ -403,7 +403,7 @@
     <string name="sonora_shuffle_detail">With shuffle on, a playlist, album or Liked Songs plays every song once, in a random order, before starting over. Off: the list\'s own order.</string>
     <string name="sonora_shuffle_imposed">Spotify keeps its own shuffle on this list for your account: Sonora shuffle is off for it.</string>
     <string name="settings_crossfade_title">Crossfade</string>
-    <string name="settings_crossfade_detail">Songs from extensions, downloads and local files overlap: the end of one fades out while the next fades in. Spotify streams cannot overlap (one audio stream): they only fade out and in.</string>
+    <string name="settings_crossfade_detail">Songs overlap: the end of one fades out while the next fades in. The queue hands over early, and a pause or a seek drops the tail.</string>
     <string name="settings_crossfade_off">Off</string>
     <string name="settings_crossfade_seconds">%1$ds</string>
     <string name="settings_rotation_title">Screen rotation</string>
@@ -632,7 +632,7 @@
     <string name="lan_failed">%1$s did not accept the login. Open it once with the Spotify app, then try again.</string>
     <string name="lan_others">%1$d more on this network need the Spotify app to log them in first</string>
     <string name="equalizer_title">Equalizer</string>
-    <string name="equalizer_settings_detail">Equalizer, speed and silence skipping for songs from extensions, downloads and local files</string>
+    <string name="equalizer_settings_detail">Equalizer, speed and silence skipping for songs from the server, extensions, downloads and local files</string>
     <string name="equalizer_scope">For songs from extensions, downloads, local files and the music server, which the app plays itself. Nothing on this page changes what plays on a Cast device.</string>
     <string name="equalizer_enable">Use the equalizer</string>
     <string name="equalizer_enable_detail">Off, or with every band at 0 dB, the sound passes untouched (a lossless stream stays lossless).</string>

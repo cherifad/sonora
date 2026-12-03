@@ -379,7 +379,7 @@
     <string name="sonora_shuffle_detail">Aléatoire activé : une playlist, un album ou les Titres likés lit chaque morceau une fois, dans un ordre aléatoire, avant de recommencer. Désactivé : l\'ordre de la liste.</string>
     <string name="sonora_shuffle_imposed">Spotify garde sa propre lecture aléatoire sur cette liste pour votre compte : la lecture aléatoire Sonora y est désactivée.</string>
     <string name="settings_crossfade_title">Fondu enchaîné</string>
-    <string name="settings_crossfade_detail">Les morceaux issus d\'extensions, de téléchargements et de fichiers locaux se chevauchent : la fin de l\'un s\'efface pendant que le suivant monte. Les flux Spotify ne peuvent pas se chevaucher (un seul flux audio) : ils s\'effacent puis remontent seulement.</string>
+    <string name="settings_crossfade_detail">Les morceaux se chevauchent : la fin de l’un s’efface pendant que le suivant monte. La file passe la main en avance ; une pause ou un déplacement abandonne la fin.</string>
     <string name="settings_crossfade_off">Désactivé</string>
     <string name="settings_crossfade_seconds">%1$d s</string>
     <string name="settings_rotation_title">Rotation de l\'écran</string>
@@ -612,7 +612,7 @@
     <string name="lan_failed">%1$s n’a pas accepté la connexion. Ouvrez-le une fois avec l’application Spotify, puis réessayez.</string>
     <string name="lan_others">%1$d autres appareils de ce réseau doivent d’abord être connectés par l’application Spotify</string>
     <string name="equalizer_title">Égaliseur</string>
-    <string name="equalizer_settings_detail">Égaliseur, vitesse et saut des silences pour les titres des extensions, des téléchargements et des fichiers locaux</string>
+    <string name="equalizer_settings_detail">Égaliseur, vitesse et saut des silences pour les titres du serveur, des extensions, des téléchargements et des fichiers locaux</string>
     <string name="equalizer_scope">Pour les titres des extensions, des téléchargements, des fichiers locaux et du serveur, que l’appli joue elle-même. Rien sur cette page ne modifie ce qui joue sur un appareil Cast.</string>
     <string name="equalizer_enable">Utiliser l’égaliseur</string>
     <string name="equalizer_enable_detail">Désactivé, ou avec toutes les bandes à 0 dB, le son passe sans être touché (un flux lossless reste lossless).</string>
