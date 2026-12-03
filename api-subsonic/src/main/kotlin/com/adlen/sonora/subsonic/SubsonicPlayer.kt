@@ -533,10 +533,14 @@ internal class SubsonicPlayer(
 
     override suspend fun clearQueue() = withContext(Dispatchers.Main) {
         endCrossfade()
-        tracks = emptyList()
-        exo.clearMediaItems()
-        _state.value = null
-        _queue.value = null
+        // "Clear queue" empties what comes next; the song playing goes on. Emptying every item
+        // stopped the playback while the notification and the mini player kept showing the song.
+        val from = exo.currentMediaItemIndex + 1
+        if (from !in 1 until exo.mediaItemCount) return@withContext
+        tracks = tracks.take(from)
+        exo.removeMediaItems(from, exo.mediaItemCount)
+        publish()
+        scheduleSavePlayQueue()
     }
 
     override suspend fun skipTo(item: NowPlaying) = withContext(Dispatchers.Main) {
