@@ -261,7 +261,13 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
 @Composable
 private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: (String) -> Unit) {
     var showProfile by remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (showProfile) ProfileSheet(onOpen = { route -> showProfile = false; navController.navigate(route) }) { showProfile = false }
+    var showAbout by remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (showProfile) ProfileSheet(
+        onOpen = { route -> showProfile = false; navController.navigate(route) },
+        onDismiss = { showProfile = false },
+        onOpenAbout = { showAbout = true },
+    )
+    if (showAbout) com.adlen.sonora.app.ui.components.AboutSheet(onDismiss = { showAbout = false })
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) {
         com.adlen.sonora.app.data.api.ProfileCache.ensure(context)
@@ -483,12 +489,10 @@ private fun HomeFeedCard(item: HomeItem, onClick: () -> Unit) {
 /** Profile sheet behind the avatar: the Subsonic account and the app's own settings. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> Unit) {
+private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> Unit, onOpenAbout: () -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val config = com.adlen.sonora.subsonic.SubsonicSettings.load(context)
     var showServer by remember { androidx.compose.runtime.mutableStateOf(false) }
-    var about by remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (about) com.adlen.sonora.app.ui.components.AboutSheet(onDismiss = { about = false })
     if (showServer) com.adlen.sonora.app.ui.setup.SubsonicSetupDialog(
         onDismiss = { showServer = false },
         onSaved = {
@@ -539,7 +543,7 @@ private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> 
                 Text("Change the Subsonic / Jellyfin server", color = AppMuted, fontSize = 12.sp)
             }
             androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().clickable { about = true }.padding(horizontal = 20.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().clickable { onDismiss(); onOpenAbout() }.padding(horizontal = 20.dp, vertical = 10.dp),
             ) {
                 Text(stringResource(R.string.creator_biography_section_title), color = AppText, fontSize = 16.sp)
                 Text(stringResource(R.string.about_detail), color = AppMuted, fontSize = 12.sp)
