@@ -397,6 +397,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 2 | Streams follow an http→https redirect (the API worked, the audio never started) | `fix(subsonic)` |
 | 2026-11-18 | 10 | Optional app lock behind the phone's own biometric prompt, both looks | `feat(security)` |
 | 2026-11-18 | 9 | Navigation rail on tablets, two-pane checked, four screenshots in the README | `docs(ui)` |
+| 2026-12-03 | 11 | Classic Settings: Downloads and Extensions tabs were gated on indices 98/99 and unreachable | `fix(settings)` |
 
 ## Decisions and risks
 

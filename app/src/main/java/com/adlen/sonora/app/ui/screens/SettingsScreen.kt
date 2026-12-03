@@ -80,7 +80,13 @@ fun SettingsScreen(navController: NavController) {
         }
         // One tab per group, so the page is no longer one long list.
         var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
-        val tabs = listOf(R.string.settings_section_playback, R.string.settings_tab_appearance, R.string.settings_tab_about)
+        val tabs = listOf(
+            R.string.settings_section_playback,
+            R.string.settings_section_downloads,
+            R.string.settings_tab_appearance,
+            R.string.extensions_title,
+            R.string.settings_tab_about,
+        )
         androidx.compose.material3.ScrollableTabRow(
             selectedTabIndex = tab, containerColor = Color.Transparent, contentColor = AppText, edgePadding = 12.dp,
             indicator = { positions ->
@@ -156,7 +162,7 @@ fun SettingsScreen(navController: NavController) {
             }
             StorageInfoRows(ctx)
             }
-            if (tab == 99) {
+            if (tab == 1) {
             Section(R.string.settings_section_downloads)
             // Its role quality takes the place of the app's (kept, and still passed to every extension as `quality`).
             val subsonic = com.adlen.sonora.host.android.SonoraRuntime.isSubsonic
@@ -187,7 +193,7 @@ fun SettingsScreen(navController: NavController) {
             }
             if (com.adlen.sonora.app.data.offline.OfflineStore.tracks.isNotEmpty()) RemoveDownloadsRow()
             }
-            if (tab == 1) {
+            if (tab == 2) {
 
             Section(R.string.settings_section_display)
             OptionRow(
@@ -213,7 +219,7 @@ fun SettingsScreen(navController: NavController) {
             OrientationRow()
             LanguageRow()
             }
-            if (tab == 98) {
+            if (tab == 3) {
             ExtensionSettingsRows(navController)
             // Third-party extensions: lyrics, a song's audio, scripts reacting to the music.
             Column(
@@ -224,7 +230,7 @@ fun SettingsScreen(navController: NavController) {
                 Text(stringResource(R.string.extensions_row_detail), color = AppMuted, fontSize = 12.sp)
             }
             }
-            if (tab == 2) {
+            if (tab == 4) {
             Section(R.string.settings_section_app)
             val lockReady = com.adlen.sonora.app.data.preferences.LockPref.deviceLocked(ctx)
             OptionRow(
