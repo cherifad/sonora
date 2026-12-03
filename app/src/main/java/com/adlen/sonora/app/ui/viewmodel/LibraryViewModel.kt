@@ -80,9 +80,10 @@ class LibraryViewModel constructor(
             // Offline: keep the saved library instead of replacing it with a
             // spinner/error, so downloads stay reachable after a restart (#51).
             if (response !is Response.Success && _entries.value is Response.Success) return@collect
-            // Nothing saved yet and no network: offer just the downloads (not cached).
+            // Nothing saved yet and no answer: keep the failure so the screens show it with
+            // Retry; they still draw the rows that do not need the server (downloads, local files).
             if (response is Response.Error) {
-                _entries.value = Response.Success(emptyList())
+                _entries.value = response
                 return@collect
             }
             if (response is Response.Success) {
