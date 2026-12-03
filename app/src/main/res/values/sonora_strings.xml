@@ -113,7 +113,7 @@
     <string name="local_delete_playlist">Delete playlist</string>
     <string name="local_added_to">Added to %1$s</string>
     <string name="local_playlist_empty">Add songs from Local Files with their + button.</string>
-    <string name="playlist_change_refused">Spotify refused the change to this playlist</string>
+    <string name="playlist_change_refused">The server refused the change to this playlist</string>
     <string name="download_kept_by_list">Still downloaded: a downloaded playlist holds it</string>
     <string name="download_kept_by_named">Still downloaded: “%1$s” is downloaded and holds it</string>
     <string name="supporter_accent">Accent colour</string>
@@ -148,7 +148,7 @@
     <string name="recap_all">All time</string>
     <string name="recap_minutes">%1$d minutes</string>
     <string name="recap_listens">%1$d listens</string>
-    <string name="recap_sources">Spotify %1$d min • Downloads %2$d min • Local files %3$d min</string>
+    <string name="recap_sources">Server %1$d min • Downloads %2$d min • Local files %3$d min</string>
     <string name="recap_empty">Listen for a while: your top tracks and artists will show up here.</string>
     <string name="recently_played_empty">What you play on this account shows up here.</string>
     <string name="recently_played_failed">Could not load the recently played list (%1$s)</string>
@@ -245,7 +245,7 @@
     <string name="local_folders_title">Folders</string>
     <string name="local_folders_detail">Choose the folders shown in Local Files. Messaging apps and recordings start hidden.</string>
     <string name="smart_shuffle_title">Smart shuffle</string>
-    <string name="smart_shuffle_on">Smart shuffle: Spotify recommendations join the shuffled playlist.</string>
+    <string name="smart_shuffle_on">Smart shuffle: recommendations join the shuffled playlist.</string>
     <string name="track_sort_added">Date added</string>
     <string name="settings_title">Settings</string>
     <string name="settings_detail">Sound quality, downloads, data, battery and language</string>
@@ -456,7 +456,7 @@
     <string name="songs_skipped_by_spotify">Spotify kept skipping songs it could not play, so playback was paused. Tap play to try again, or check your account and connection.</string>
     <string name="licences_refused_by_spotify">Spotify is refusing to play songs on this account for now (licence refused), so playback was paused. Tap play to try again later.</string>
     <string name="spotify_limited">Spotify is limiting playback for a moment. Try again in a minute.</string>
-    <string name="library_change_undone">Spotify refused the change, your library is back as it was</string>
+    <string name="library_change_undone">The server refused the change, your library is back as it was</string>
     <string name="blend_title">Blend</string>
     <string name="blend_detail">A playlist mixed from your taste and a friend\'s</string>
     <string name="blend_invite">Invite a friend to a Blend</string>
@@ -633,7 +633,7 @@
     <string name="lan_others">%1$d more on this network need the Spotify app to log them in first</string>
     <string name="equalizer_title">Equalizer</string>
     <string name="equalizer_settings_detail">Equalizer, speed and silence skipping for songs from extensions, downloads and local files</string>
-    <string name="equalizer_scope">For songs from extensions, downloads and local files, which the app plays itself. Spotify\'s own songs play in Spotify\'s web player, whose sound the app cannot reach: nothing on this page changes them, nor what plays on a Cast device.</string>
+    <string name="equalizer_scope">For songs from extensions, downloads, local files and the music server, which the app plays itself. Nothing on this page changes what plays on a Cast device.</string>
     <string name="equalizer_enable">Use the equalizer</string>
     <string name="equalizer_enable_detail">Off, or with every band at 0 dB, the sound passes untouched (a lossless stream stays lossless).</string>
     <string name="equalizer_preset">Preset</string>

@@ -101,7 +101,7 @@
     <string name="local_delete_playlist">Supprimer la playlist</string>
     <string name="local_added_to">Ajouté à %1$s</string>
     <string name="local_playlist_empty">Ajoutez des titres depuis Fichiers locaux avec leur bouton +.</string>
-    <string name="playlist_change_refused">Spotify a refusé la modification de cette playlist</string>
+    <string name="playlist_change_refused">Le serveur a refusé la modification de cette playlist</string>
     <string name="download_kept_by_list">Reste téléchargé : une playlist téléchargée le contient</string>
     <string name="download_kept_by_named">Reste téléchargé : « %1$s » est téléchargé et le contient</string>
     <string name="supporter_accent">Couleur d\'accent</string>
@@ -136,7 +136,7 @@
     <string name="recap_all">Depuis le début</string>
     <string name="recap_minutes">%1$d minutes</string>
     <string name="recap_listens">%1$d écoutes</string>
-    <string name="recap_sources">Spotify %1$d min • Téléchargements %2$d min • Fichiers locaux %3$d min</string>
+    <string name="recap_sources">Serveur %1$d min • Téléchargements %2$d min • Fichiers locaux %3$d min</string>
     <string name="recap_empty">Écoutez un peu : vos titres et artistes préférés apparaîtront ici.</string>
     <string name="recently_played_empty">Ce que vous écoutez sur ce compte apparaît ici.</string>
     <string name="recently_played_failed">Impossible de charger les écoutes récentes (%1$s)</string>
@@ -221,7 +221,7 @@
     <string name="local_folders_title">Dossiers</string>
     <string name="local_folders_detail">Choisis les dossiers affichés dans Fichiers locaux. Les applis de messagerie et les enregistrements sont masqués au départ.</string>
     <string name="smart_shuffle_title">Lecture aléatoire intelligente</string>
-    <string name="smart_shuffle_on">Aléatoire intelligent : des recommandations Spotify se glissent dans la playlist mélangée.</string>
+    <string name="smart_shuffle_on">Aléatoire intelligent : des recommandations se glissent dans la playlist mélangée.</string>
     <string name="track_sort_added">Date d\'ajout</string>
     <string name="settings_title">Réglages</string>
     <string name="settings_detail">Qualité du son, téléchargements, données, batterie et langue</string>
@@ -427,7 +427,7 @@
     <string name="songs_skipped_by_spotify">Spotify enchaînait des morceaux qu’il ne pouvait pas lire : la lecture a été mise en pause. Appuyez sur lecture pour réessayer, ou vérifiez votre compte et votre connexion.</string>
     <string name="licences_refused_by_spotify">Spotify refuse pour l’instant de lire des morceaux sur ce compte (licence refusée) : la lecture a été mise en pause. Appuyez sur lecture pour réessayer plus tard.</string>
     <string name="spotify_limited">Spotify limite la lecture pour le moment. Réessayez dans une minute.</string>
-    <string name="library_change_undone">Spotify a refusé la modification, votre bibliothèque est revenue comme avant</string>
+    <string name="library_change_undone">Le serveur a refusé la modification, votre bibliothèque est revenue comme avant</string>
     <string name="blend_title">Mix à plusieurs</string>
     <string name="blend_detail">Une playlist mêlant vos goûts et ceux d\'un ami</string>
     <string name="blend_invite">Inviter un ami dans un mix</string>
@@ -613,7 +613,7 @@
     <string name="lan_others">%1$d autres appareils de ce réseau doivent d’abord être connectés par l’application Spotify</string>
     <string name="equalizer_title">Égaliseur</string>
     <string name="equalizer_settings_detail">Égaliseur, vitesse et saut des silences pour les titres des extensions, des téléchargements et des fichiers locaux</string>
-    <string name="equalizer_scope">Pour les titres des extensions, des téléchargements et des fichiers locaux, que l’appli joue elle-même. Les titres de Spotify passent par le lecteur web de Spotify, dont l’appli ne peut pas atteindre le son : rien sur cette page ne les modifie, ni ce qui joue sur un appareil Cast.</string>
+    <string name="equalizer_scope">Pour les titres des extensions, des téléchargements, des fichiers locaux et du serveur, que l’appli joue elle-même. Rien sur cette page ne modifie ce qui joue sur un appareil Cast.</string>
     <string name="equalizer_enable">Utiliser l’égaliseur</string>
     <string name="equalizer_enable_detail">Désactivé, ou avec toutes les bandes à 0 dB, le son passe sans être touché (un flux lossless reste lossless).</string>
     <string name="equalizer_preset">Préréglage</string>

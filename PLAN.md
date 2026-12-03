@@ -411,6 +411,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 11 | Search results scroll above the keyboard in both looks | `fix(search)` |
 | 2026-12-03 | 11 | Hidden songs page reachable from Settings, where it can be undone | `fix(settings)` |
 | 2026-12-03 | 11 | Settings no longer calls composables conditionally (slot-table crash risk) | `fix(settings)` |
+| 2026-12-03 | 11 | Copy no longer credits Spotify for the server's streams, playback or likes | `fix(strings)` |
 
 ## Decisions and risks
 
