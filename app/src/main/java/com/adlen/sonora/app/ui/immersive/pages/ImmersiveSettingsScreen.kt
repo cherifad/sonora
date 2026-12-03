@@ -730,7 +730,8 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
                     onChecked = { com.adlen.sonora.app.data.preferences.AutoUpdateCheckPref.set(ctx, it) }, detail = stringResource(R.string.settings_auto_update_detail))
             }
             row {
-                val known = com.adlen.sonora.app.updateRelease.value ?: remember { com.adlen.sonora.app.data.api.UpdateChecker.known(ctx) }
+                val remembered = remember { com.adlen.sonora.app.data.api.UpdateChecker.known(ctx) }
+                val known = com.adlen.sonora.app.updateRelease.value ?: remembered
                 val detail = buildString {
                     if (known != null) appendLine(ctx.getString(R.string.settings_update_available, known.version))
                     check.message?.takeIf { known == null || check.isError }?.let { appendLine(it) }
@@ -777,6 +778,9 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
 
 @Composable
 private fun rememberIsAdmin(): Boolean? {
-    val api = com.adlen.sonora.host.android.SonoraRuntime.subsonicApi ?: return null
-    return api.isAdmin.collectAsStateWithLifecycle().value
+    // Read through an empty flow when there is no backend yet: the lifecycle state must be
+    // called unconditionally, and the server appears while Settings can already be composed.
+    val flow = com.adlen.sonora.host.android.SonoraRuntime.subsonicApi?.isAdmin
+        ?: kotlinx.coroutines.flow.emptyFlow()
+    return flow.collectAsStateWithLifecycle(initialValue = null).value
 }
