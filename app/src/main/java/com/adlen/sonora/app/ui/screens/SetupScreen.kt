@@ -92,7 +92,6 @@ import com.adlen.sonora.app.ui.navigation.isImmersive
  */
 object Setup {
     private const val KEY = "SetupDone"
-    private const val EXTENSIONS_KEY = "SetupExtensionsSeen"
     private const val UPLOAD_KEY = "SetupUploadSeen"
     /** The permissions step, the sound quality one, the look one or the extensions one (each new step is shown once after the update too). */
     fun needed(context: Context): Boolean {
@@ -102,7 +101,7 @@ object Setup {
                 !com.adlen.sonora.app.data.preferences.LookPref.isChosen(context) || !uploadSeen(context)
         }
         return !permissionsDone(context) || !com.adlen.sonora.app.data.preferences.isQualityChosen(context) ||
-            !com.adlen.sonora.app.data.preferences.LookPref.isChosen(context) || !extensionsSeen(context)
+            !com.adlen.sonora.app.data.preferences.LookPref.isChosen(context)
     }
     fun permissionsDone(context: Context) = prefs(context).getBoolean(KEY, false)
     fun done(context: Context) = prefs(context).edit().putBoolean(KEY, true).apply()
@@ -110,8 +109,6 @@ object Setup {
     fun uploadSeen(context: Context) = prefs(context).getBoolean(UPLOAD_KEY, false) ||
         com.adlen.sonora.app.data.upload.UploadSettings.load(context) != null
     fun setUploadSeen(context: Context) = prefs(context).edit().putBoolean(UPLOAD_KEY, true).apply()
-    fun extensionsSeen(context: Context) = prefs(context).getBoolean(EXTENSIONS_KEY, false)
-    fun setExtensionsSeen(context: Context) = prefs(context).edit().putBoolean(EXTENSIONS_KEY, true).apply()
     private fun prefs(context: Context) = context.getSharedPreferences("sonora_prefs", Context.MODE_PRIVATE)
 
     /** A page to open once the app shows (the extensions step's "See the extensions"); taken by [App]. */
@@ -369,36 +366,6 @@ private fun IntroStep(onNext: () -> Unit) {
     }
 }
 
-/**
- * What extensions are, shown once to everyone (new installs and updates) as the last step: optional,
- * written by the community, permission-checked, and where downloads come from (Mornye is the one
- * most people install). "See the extensions" ends the setup on their page (the Store, in the chosen
- * look); "Skip to Home" ends it on Home.
- */
-@Composable
-private fun ExtensionsStep(onBrowse: () -> Unit, onLater: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        var row = 0
-        SetupTitle(stringResource(R.string.setup_ext_title), Modifier.riseIn(row++))
-        SetupSubtitle(stringResource(R.string.setup_ext_subtitle), Modifier.riseIn(row++))
-        Spacer(Modifier.height(8.dp))
-        InfoRow(Icons.Rounded.Download, stringResource(R.string.setup_ext_download_title), stringResource(R.string.setup_ext_download_mornye_detail), Modifier.riseIn(row++))
-        InfoRow(Icons.Rounded.Headphones, stringResource(R.string.setup_ext_audio_title), stringResource(R.string.setup_ext_audio_detail), Modifier.riseIn(row++))
-        InfoRow(Icons.Rounded.Widgets, stringResource(R.string.setup_ext_more_title), stringResource(R.string.setup_ext_more_detail), Modifier.riseIn(row++))
-        InfoRow(Icons.Rounded.VerifiedUser, stringResource(R.string.setup_ext_safe_title), stringResource(R.string.setup_ext_safe_detail), Modifier.riseIn(row++))
-        SetupSubtitle(stringResource(R.string.setup_ext_where), Modifier.padding(horizontal = 4.dp).riseIn(row++), size = 13.sp)
-        Spacer(Modifier.height(4.dp))
-        Column(Modifier.riseIn(row), horizontalAlignment = Alignment.CenterHorizontally) {
-            SetupButton(stringResource(R.string.setup_ext_browse), onBrowse, Modifier.fillMaxWidth().height(50.dp))
-            SetupLinkButton(stringResource(R.string.setup_ext_home), onLater, Modifier.fillMaxWidth().height(48.dp))
-        }
-    }
-}
-
-/** The setup's title, drawn in the chosen look. */
 @Composable
 private fun SetupTitle(text: String, modifier: Modifier = Modifier) {
     if (isImmersive()) Text(text, style = Immersive.Title.copy(fontSize = 26.sp, fontWeight = FontWeight.SemiBold), modifier = modifier)
