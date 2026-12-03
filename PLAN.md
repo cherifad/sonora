@@ -425,6 +425,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 11 | Language picker lists translated locales; plural-hostile strings reworded | `fix(i18n)` |
 | 2026-12-03 | 11 | Dead bottom-bar state and player route removed; cold-start links handled | `refactor(nav)` |
 | 2026-12-03 | 11 | Podcast downloads obey Wi-Fi only and the download budget | `fix(podcast)` |
+| 2026-12-03 | — | Prerelease tags skip the stable release and ingest-image workflows | `ci(release)` |
 | 2026-12-03 | 11 | The companion form in Settings says Reconnect after a successful connection | `fix(upload)` |
 | 2026-12-03 | 11 | Resetting the certificate trust asks first; a mis-tap no longer breaks every request | `fix(settings)` |
 | 2026-12-03 | 11 | Immersive player uses the heart for Liked Songs, as the album pages do | `fix(player)` |
