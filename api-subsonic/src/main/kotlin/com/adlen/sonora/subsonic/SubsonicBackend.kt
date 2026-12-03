@@ -935,4 +935,6 @@ private suspend fun SubsonicClient.genres(): List<String> {
     val root = call("getGenres")
     return root.optJSONObject("genres")?.array("genre").orEmpty()
         .mapNotNull { it.optString("value").takeIf { value -> value.isNotBlank() } }
+        // Servers list the same genre under several spellings ("Hip Hop", "Hip-Hop"): one row.
+        .distinctBy { it.trim().lowercase().replace(Regex("[\\s-]+"), "") }
 }
