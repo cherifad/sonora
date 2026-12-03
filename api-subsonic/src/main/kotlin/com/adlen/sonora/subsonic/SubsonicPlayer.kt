@@ -475,25 +475,25 @@ internal class SubsonicPlayer(
             return@withContext endCrossfade()
         }
         endCrossfade()
-        val index = exo.currentMediaItemIndex
-        if (index in 0 until tracks.lastIndex) {
-            exo.seekTo(index + 1, 0L)
-            exo.playWhenReady = true
-            publish()
-        }
+        // The player's own order, so a skip follows the shuffle and wraps with repeat-all;
+        // raw timeline indices replayed the unshuffled list and stopped at the last item.
+        if (!exo.hasNextMediaItem()) return@withContext
+        exo.seekToNextMediaItem()
+        exo.playWhenReady = true
+        publish()
     }
 
     override suspend fun previous() = withContext(Dispatchers.Main) {
         endCrossfade()
-        val index = exo.currentMediaItemIndex
         if (exo.currentPosition > 3_000L) {
-            exo.seekTo(index, 0L)
+            exo.seekToDefaultPosition()
             publish()
-        } else if (index > 0) {
-            exo.seekTo(index - 1, 0L)
-            exo.playWhenReady = true
-            publish()
+            return@withContext
         }
+        if (!exo.hasPreviousMediaItem()) return@withContext
+        exo.seekToPreviousMediaItem()
+        exo.playWhenReady = true
+        publish()
     }
 
     override suspend fun setShuffle(on: Boolean) = withContext(Dispatchers.Main) {
@@ -522,12 +522,10 @@ internal class SubsonicPlayer(
     }
 
     override suspend fun removeFromQueue(items: List<NowPlaying>) = withContext(Dispatchers.Main) {
-        items.forEach { item ->
-            val index = tracks.indexOfFirst { it.uri == item.uri }
-            if (index >= 0) {
-                tracks = tracks.toMutableList().also { it.removeAt(index) }
-                exo.removeMediaItem(index)
-            }
+        // Highest index first: taking one out shifts every row below it.
+        items.mapNotNull(::indexOf).distinct().sortedDescending().forEach { index ->
+            tracks = tracks.toMutableList().also { it.removeAt(index) }
+            exo.removeMediaItem(index)
         }
         publish()
         scheduleSavePlayQueue()
@@ -543,12 +541,22 @@ internal class SubsonicPlayer(
 
     override suspend fun skipTo(item: NowPlaying) = withContext(Dispatchers.Main) {
         endCrossfade()
-        val index = tracks.indexOfFirst { it.uri == item.uri }
-        if (index >= 0) {
-            exo.seekTo(index, 0L)
-            exo.playWhenReady = true
-            publish()
+        val index = indexOf(item) ?: return@withContext
+        exo.seekTo(index, 0L)
+        exo.playWhenReady = true
+        publish()
+    }
+
+    /**
+     * The queue row a UI item points at: the position published with it, checked against the
+     * song (a queue that changed since), else the first row of that song.
+     */
+    private fun indexOf(item: NowPlaying): Int? {
+        item.uid?.toIntOrNull()?.let { position ->
+            if (tracks.getOrNull(position)?.uri == item.uri) return position
         }
+        val first = tracks.indexOfFirst { it.uri == item.uri }
+        return first.takeIf { it >= 0 }
     }
 
     override suspend fun playNext(uris: List<String>) {
@@ -565,9 +573,9 @@ internal class SubsonicPlayer(
 
     override suspend fun insertInQueue(uris: List<String>, before: NowPlaying) {
         val added = uris.mapNotNull { uri -> runCatching { catalog.track(uri) }.getOrNull() }
-        val target = tracks.indexOfFirst { it.uri == before.uri }
-        if (added.isEmpty() || target < 0) return
+        if (added.isEmpty()) return
         withContext(Dispatchers.Main) {
+            val target = indexOf(before) ?: return@withContext
             tracks = tracks.toMutableList().also { it.addAll(target, added) }
             exo.addMediaItems(target, added.map { it.toMediaItem() })
             publish()
@@ -576,11 +584,16 @@ internal class SubsonicPlayer(
     }
 
     override suspend fun moveInQueue(item: NowPlaying, target: NowPlaying, after: Boolean) = withContext(Dispatchers.Main) {
-        val from = tracks.indexOfFirst { it.uri == item.uri }
-        val targetIndex = tracks.indexOfFirst { it.uri == target.uri }
-        if (from < 0 || targetIndex < 0) return@withContext
-        val to = (targetIndex + if (after) 1 else 0).coerceIn(0, tracks.lastIndex)
-        tracks = tracks.toMutableList().also { it.add(to, it.removeAt(from)) }
+        val from = indexOf(item) ?: return@withContext
+        val targetIndex = indexOf(target) ?: return@withContext
+        if (from == targetIndex) return@withContext
+        // The target index shifts by one once the moved row is taken out, which is what the
+        // player's move expects: insertion index in the list without the row.
+        val at = if (from < targetIndex) targetIndex - 1 else targetIndex
+        val rest = tracks.toMutableList().also { it.removeAt(from) }
+        val to = (at + if (after) 1 else 0).coerceIn(0, rest.size)
+        rest.add(to, tracks[from])
+        tracks = rest
         exo.moveMediaItem(from, to)
         publish()
         scheduleSavePlayQueue()
@@ -804,13 +817,13 @@ internal class SubsonicPlayer(
         val index = exo.currentMediaItemIndex
         if (index !in tracks.indices) return
         val track = tracks[index]
-        val item = track.toNowPlaying()
+        val item = track.toNowPlaying(index)
         _state.value = PlayerState(
             item = item,
             contextUri = currentContext,
             contextName = currentContextName,
-            previous = tracks.getOrNull(index - 1)?.toNowPlaying(),
-            next = tracks.getOrNull(index + 1)?.toNowPlaying(),
+            previous = tracks.getOrNull(index - 1)?.toNowPlaying(index - 1),
+            next = tracks.getOrNull(index + 1)?.toNowPlaying(index + 1),
             isPaused = !exo.playWhenReady,
             isBuffering = exo.playbackState == Media3Player.STATE_BUFFERING,
             positionMs = exo.currentPosition.coerceAtLeast(0L),
@@ -826,7 +839,9 @@ internal class SubsonicPlayer(
         )
         _queue.value = Queue(
             current = item,
-            queued = tracks.drop(index + 1).map { it.toNowPlaying() },
+            // The queue row's position, not the song id: a queue can hold the same song twice,
+            // and the id then pointed every action at the first copy.
+            queued = tracks.drop(index + 1).mapIndexed { i, t -> t.toNowPlaying(index + 1 + i) },
             nextUp = emptyList(),
         )
     }
@@ -847,10 +862,10 @@ internal class SubsonicPlayer(
             .build()
     }
 
-    private fun Track.toNowPlaying(): NowPlaying = NowPlaying(
+    private fun Track.toNowPlaying(position: Int? = null): NowPlaying = NowPlaying(
         kind = ItemKind.TRACK,
         uri = uri,
-        uid = uid,
+        uid = position?.toString() ?: uid,
         name = name,
         artists = artists,
         album = album,

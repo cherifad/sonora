@@ -402,6 +402,8 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 11 | A failed library load reaches the screens as an error with Retry, not an empty library | `fix(library)` |
 | 2026-12-03 | 11 | Library hides the Podcasts chip while the backend has no podcasts | `fix(library)` |
 | 2026-12-03 | 11 | Refused likes reach the rollback/outbox path; library changes fire after each edit | `fix(subsonic)` |
+| 2026-12-03 | 11 | Skips follow the player's shuffle order; queue rows act on their own position | `fix(player)` |
+| 2026-12-03 | 11 | Playlist rows carry a row id, so removing one copy of a song no longer takes both | `fix(subsonic)` |
 
 ## Decisions and risks
 
