@@ -251,12 +251,16 @@ internal fun TransportRow(
             heightScale = PLAYER_SKIP_HEIGHT_SCALE,
             onClick = onPrevious,
         )
-        if (isLoading) {
-            // Same footprint as the play/pause target: a smaller box would shunt everything below it.
-            Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(38.dp))
+        Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
+            // A ring around the glyph while it loads: replacing the button with a spinner left a
+            // stalled stream with no way to pause it.
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = Color.White.copy(alpha = 0.55f),
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(playTouch - 4.dp),
+                )
             }
-        } else {
             TransportGlyph(
                 icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 contentDescription = stringResource(if (isPlaying) R.string.immersive_player_pause else R.string.immersive_player_play),
