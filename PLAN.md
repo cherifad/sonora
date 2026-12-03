@@ -393,6 +393,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-11-18 | 11 | CI `contract` job: a real Navidrome, the required endpoints checked on every push | `ci(contract)` |
 | 2026-11-18 | 11 | CI `contract-jellyfin` job: Subfin installed, wizard and Subsonic device automated | `ci(contract)` |
 | 2026-11-18 | 13 | Chromaprint fingerprint via fpcalc + AcoustID, rejecting a confidently wrong file | `feat(ingest)` |
+| 2026-12-03 | 13 | Local Files says when the Wi-Fi rule holds the queue, with a one-tap way out | `feat(upload)` |
 | 2026-11-18 | 10 | Optional app lock behind the phone's own biometric prompt, both looks | `feat(security)` |
 | 2026-11-18 | 9 | Navigation rail on tablets, two-pane checked, four screenshots in the README | `docs(ui)` |
 

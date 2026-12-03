@@ -680,6 +680,9 @@
     <string name="rating_title">Rating</string>
     <string name="rating_star">%1$d stars</string>
     <string name="equalizer_normalize_volume">Normalize volume</string>
+    <string name="upload_waiting_wifi_title">Uploads wait for Wi-Fi</string>
+    <string name="upload_waiting_wifi_detail">%1$d queued · the rule lets uploads start only on an unmetered network</string>
+    <string name="upload_use_mobile_data">Use mobile data</string>
     <string name="settings_app_lock_title">Lock Sonora</string>
     <string name="settings_app_lock_detail">Ask for your fingerprint, face or PIN when the app comes back to the front</string>
     <string name="settings_app_lock_unavailable">Set a screen lock on the phone first</string>

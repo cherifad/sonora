@@ -234,6 +234,21 @@ fun ImmersiveLocalFilesScreen(navController: NavController) {
                 LocalEmpty(stringResource(R.string.local_files_empty_section_no_files_title), stringResource(R.string.local_files_none_subtitle), null) {}
             }
             else -> {
+                item(key = "upload-wait") {
+                    val queued = uploads.values.count { it.state == UploadState.QUEUED }
+                    var wifiOnly by remember { mutableStateOf(UploadSettings.isWifiOnly(context)) }
+                    if (queued > 0 && wifiOnly && com.adlen.sonora.app.data.DataSaver.metered) {
+                        com.adlen.sonora.app.ui.components.UploadWaitNotice(
+                            count = queued,
+                            immersive = true,
+                            onUseMobileData = {
+                                UploadSettings.setWifiOnly(context, false)
+                                wifiOnly = false
+                                com.adlen.sonora.app.data.upload.UploadWork.requeue(context)
+                            },
+                        )
+                    }
+                }
                 item(key = "buttons") {
                     ImmersivePlayShuffleButtons(
                         onPlay = {

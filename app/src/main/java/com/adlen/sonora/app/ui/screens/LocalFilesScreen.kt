@@ -226,6 +226,21 @@ fun LocalFilesScreen(navController: NavController) {
                         }
                     }
                 }
+                item(key = "upload-wait") {
+                    val queued = uploads.values.count { it.state == UploadState.QUEUED }
+                    var wifiOnly by remember { mutableStateOf(com.adlen.sonora.app.data.upload.UploadSettings.isWifiOnly(context)) }
+                    if (queued > 0 && wifiOnly && com.adlen.sonora.app.data.DataSaver.metered) {
+                        com.adlen.sonora.app.ui.components.UploadWaitNotice(
+                            count = queued,
+                            immersive = false,
+                            onUseMobileData = {
+                                com.adlen.sonora.app.data.upload.UploadSettings.setWifiOnly(context, false)
+                                wifiOnly = false
+                                com.adlen.sonora.app.data.upload.UploadWork.requeue(context)
+                            },
+                        )
+                    }
+                }
                 item(key = "find") {
                     com.adlen.sonora.app.ui.components.FindInListField(find, { find = it }, stringResource(R.string.local_files_find_hint),
                         Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
