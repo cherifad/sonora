@@ -87,7 +87,7 @@ fun SettingsScreen(navController: NavController) {
             R.string.settings_tab_about,
         )
         androidx.compose.material3.ScrollableTabRow(
-            selectedTabIndex = tab, containerColor = Color.Transparent, contentColor = AppText, edgePadding = 12.dp,
+            selectedTabIndex = tab, containerColor = AppBackground, contentColor = AppText, edgePadding = 12.dp,
             indicator = { positions ->
                 androidx.compose.material3.TabRowDefaults.SecondaryIndicator(
                     Modifier.tabIndicatorOffset(positions[tab]), color = com.adlen.sonora.app.ui.theme.AppAccent)
