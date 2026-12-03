@@ -139,6 +139,7 @@
     <string name="recap_sources">Serveur %1$d min • Téléchargements %2$d min • Fichiers locaux %3$d min</string>
     <string name="recap_empty">Écoutez un peu : vos titres et artistes préférés apparaîtront ici.</string>
     <string name="recently_played_empty">Ce que vous écoutez sur ce compte apparaît ici.</string>
+    <string name="recently_played_load_failed">Impossible de lire votre historique d\'écoute.</string>
     <string name="recently_played_failed">Impossible de charger les écoutes récentes (%1$s)</string>
     <string name="recents_title">Récents</string>
     <string name="recents_detail">Ce que vous avez écouté, sur tous vos appareils</string>
@@ -308,6 +309,7 @@
     <string name="removed_from">Retiré de %1$s</string>
     <!-- Options d'un titre dans une playlist (A11/A12). -->
     <string name="context_menu_remove_from_playlist">Retirer de cette playlist</string>
+    <string name="context_menu_saved_in_playlists">Enregistré dans ces playlists</string>
     <string name="context_menu_add_to_another_playlist">Ajouter à une autre playlist</string>
     <string name="add_to_playlist_search_hint">Rechercher une playlist</string>
     <string name="add_to_playlist_empty">Vous n\'avez aucune playlist où ajouter ce titre</string>
@@ -689,4 +691,6 @@
     <string name="tls_reset_confirm">Oublier le certificat épinglé ? La prochaine connexion fera confiance au certificat que le serveur présente.</string>
     <string name="tls_reset_confirm_button">Réinitialiser</string>
     <string name="settings_storage_cache_clear_confirm">Vider le cache ? Les pochettes et fichiers temporaires sont supprimés ; les téléchargements restent.</string>
+    <string name="accessibility_seek">Position</string>
+    <string name="accessibility_volume">Volume</string>
 </resources>
