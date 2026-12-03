@@ -408,6 +408,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 11 | Server form and its errors use string resources (fr included), not raw exception text | `fix(setup)` |
 | 2026-12-03 | 11 | Immersive accent picker marks the colour the look actually draws, and can reset it | `fix(settings)` |
 | 2026-12-03 | 11 | Stream cache is keyed by server + song, so a server change cannot serve another song | `fix(player)` |
+| 2026-12-03 | 11 | Search results scroll above the keyboard in both looks | `fix(search)` |
 
 ## Decisions and risks
 
