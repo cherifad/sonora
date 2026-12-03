@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.adlen.sonora.engine.R
-import com.adlen.sonora.extensions.Catalog
 import com.adlen.sonora.extensions.Category
 import com.adlen.sonora.extensions.Action
 import com.adlen.sonora.extensions.Area
@@ -67,9 +66,6 @@ import com.adlen.sonora.app.extensions.actionIcon
 import com.adlen.sonora.app.extensions.actionLabel
 import com.adlen.sonora.app.extensions.areaIcon
 import com.adlen.sonora.app.extensions.areaLabel
-import com.adlen.sonora.extensions.Store
-import com.adlen.sonora.extensions.StoreAction
-import com.adlen.sonora.app.extensions.ExtensionStore
 import com.adlen.sonora.app.extensions.Extensions
 import com.adlen.sonora.app.extensions.InstalledExtension
 import com.adlen.sonora.app.ui.components.SearchClearButton
@@ -81,12 +77,8 @@ import com.adlen.sonora.app.ui.theme.tone
 import kotlinx.coroutines.launch
 
 internal fun installedRoute(id: String) = "${Routes.Extension.route}/${Uri.encode(id)}"
-internal fun storeRoute(id: String) = "${Routes.ExtensionEntry.route}/${Uri.encode(id)}"
 
-/** A store row's page: the installed extension's own page when that id is installed (whatever its source), else the store's page. */
-internal fun rowRoute(id: String, installed: Boolean) = if (installed) installedRoute(id) else storeRoute(id)
-
-// ── The list: Store and Installed tabs, search, categories ──
+// ── The installed extensions, by area; install from a file or an address ──
 
 @Composable
 fun ExtensionsScreen(navController: NavController) {
@@ -96,115 +88,54 @@ fun ExtensionsScreen(navController: NavController) {
     val errors by Extensions.errors.collectAsState()
     val statuses by Extensions.statuses.collectAsState()
     val signIns by Extensions.signIns.collectAsState()
-    val repos by ExtensionStore.repos.collectAsState()
-    val busy by ExtensionStore.busy.collectAsState()
     val pickFile = rememberPackagePicker()
     val enable = rememberEnabler()
     var askUrl by remember { mutableStateOf(false) }
-    var askRepo by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
-    var tab by rememberSaveable { mutableStateOf(if (registry.extensions.isEmpty()) 0 else 1) }
     var query by rememberSaveable { mutableStateOf("") }
     var categoryKey by rememberSaveable { mutableStateOf<String?>(null) }
     val category = categoryKey?.let { Category.of(it) }
+    val updates = registry.extensions.filter { it.pendingUpdate != null }.map { it.id }.toSet()
+    val present = registry.extensions.mapNotNull { Extensions.manifest(it.id)?.category() }.toSet()
 
-    LaunchedEffect(registry.repositories) { ExtensionStore.refresh(registry.repositories) }
-    val catalogs = repos.values.mapNotNull { r -> r.catalog?.let { r.url to it } }
-    val installedCodes = registry.extensions.associate { it.id to it.versionCode }
-    // Updates in a repository, and GitHub updates waiting for the user's OK.
-    val updates = Store.updates(catalogs, installedCodes, appVersion) + registry.extensions.filter { it.pendingUpdate != null }.map { it.id }
-    var showAll by rememberSaveable { mutableStateOf(false) }
-    val ratings by ExtensionStore.ratings.collectAsState()
-    val blocks by com.adlen.sonora.app.extensions.ExtensionUpdates.blocks.collectAsState()
-
-    // The store's lists as the tab shows them, and the categories that have something in them.
-    val officialShown = remember(repos) { ExtensionStore.officialShown() }
-    val storeSources = ExtensionStore.sources(registry.repositories).filter { !ExtensionStore.isOfficial(it) || officialShown }
-    val discovered = remember(repos, ratings, blocks, showAll) { ExtensionStore.discovered(showAll) }
-    val present = if (tab == 0) (storeSources.flatMap { repos[it]?.catalog?.extensions.orEmpty() } + discovered.map { it.item }).map { it.category() }.toSet()
-        else registry.extensions.mapNotNull { Extensions.manifest(it.id)?.category() }.toSet()
-
-    Page(R.string.extensions_title, navController, top = {
-        Tabs(tab, updates.size) { tab = it }
-    }) {
+    Page(R.string.extensions_title, navController) {
         SearchField(query) { query = it }
         CategoryChips(Category.entries.filter { it in present || it == category }, category) { categoryKey = it?.key }
         if (downloading) Text(stringResource(R.string.extensions_loading), color = AppMuted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp))
 
-        if (tab == 0) {
-            if (registry.repositories.none { !ExtensionStore.isOfficial(it) } && !officialShown) EmptyState()
-            var shown = 0
-            storeSources.forEach { url ->
-                val repo = repos[url] ?: ExtensionStore.Repo(url, loading = true)
-                RepoHeader(repo, onRefresh = { ExtensionStore.refresh(registry.repositories, force = true) }, onRemove = { Extensions.removeRepository(url) })
-                repo.catalog?.extensions?.filter { Store.matches(it, query, category) }?.forEach { entry ->
-                    shown++
-                    StoreRow(url, entry, Store.action(entry, installedCodes[entry.id], appVersion), entry.id in busy, registry,
-                        onOpen = { navController.navigate(rowRoute(entry.id, entry.id in installedCodes)) },
-                        onInstall = { scope.launch { installFromStore(ctx, url, entry) } },
-                        onInstalled = { navController.navigate(installedRoute(entry.id)) })
+        val matches = { e: InstalledExtension ->
+            val m = Extensions.manifest(e.id)
+            (category == null || m?.category() == category) &&
+                query.lowercase().split(' ').filter { it.isNotBlank() }.all { w ->
+                    listOf(e.name, e.author, m?.description.orEmpty(), e.id, m?.tags.orEmpty().joinToString(" ")).any { it.lowercase().contains(w) }
                 }
-            }
-            // Discovered on GitHub: by score, then the most recently updated; the hidden ones behind "Show all".
-            val github = repos[com.adlen.sonora.extensions.Discovery.SOURCE]
-            if (github != null) {
-                GitHubHeader(github, onRefresh = { ExtensionStore.discover(force = true) })
-                discovered.filter { Store.matches(it.item, query, category) }.forEach { r ->
-                    val entry = r.item
-                    shown++
-                    StoreRow(com.adlen.sonora.extensions.Discovery.SOURCE, entry, Store.action(entry, installedCodes[entry.id], appVersion), entry.id in busy, registry,
-                        onOpen = { navController.navigate(rowRoute(entry.id, entry.id in installedCodes)) },
-                        onInstall = { scope.launch { installFromStore(ctx, com.adlen.sonora.extensions.Discovery.SOURCE, entry) } },
-                        onInstalled = { navController.navigate(installedRoute(entry.id)) },
-                        rating = r.rating, hidden = com.adlen.sonora.extensions.Ranking.hidden(r, blocks, System.currentTimeMillis()) != null)
-                }
-                val hidden = remember(repos, ratings, blocks) { ExtensionStore.hiddenCount() }
-                if (hidden > 0 || showAll) TextButton(onClick = { showAll = !showAll }, modifier = Modifier.padding(horizontal = 12.dp)) {
-                    Text(if (showAll) stringResource(R.string.extensions_show_less) else stringResource(R.string.extensions_show_all, hidden), color = AppAccent)
-                }
-            }
-            if (shown == 0 && catalogs.any { it.second.extensions.isNotEmpty() }) Text(stringResource(R.string.extensions_no_match), color = AppMuted, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
-            ExtDivider()
-            ExtSection(R.string.extensions_other_ways)
-            Text(stringResource(R.string.extensions_repository_warning), color = AppMuted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp))
-            InstallButtons(onRepo = { askRepo = true }, onFile = pickFile, onUrl = { askUrl = true })
-        } else {
-            val matches = { e: InstalledExtension ->
-                val m = Extensions.manifest(e.id)
-                (category == null || m?.category() == category) &&
-                    query.lowercase().split(' ').filter { it.isNotBlank() }.all { w -> listOf(e.name, e.author, m?.description.orEmpty(), e.id, m?.tags.orEmpty().joinToString(" ")).any { it.lowercase().contains(w) } }
-            }
-            if (registry.extensions.isEmpty()) {
-                Text(stringResource(R.string.extensions_none), color = AppMuted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-                OutlinedButton(onClick = { tab = 0 }, modifier = Modifier.padding(horizontal = 20.dp), border = BorderStroke(1.dp, AppMuted.copy(alpha = 0.6f))) {
-                    Text(stringResource(R.string.extensions_browse_store), color = AppText)
-                }
-            }
-            // A source that said its account needs a sign-in: its page, where the extension offers it.
-            signIns.forEach { (id, detail) ->
-                val name = registry.find(id)?.name ?: id
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                    Text(stringResource(R.string.extension_sign_in_needed, name), color = AppText, fontSize = 14.sp)
-                    if (detail.isNotBlank()) Text(detail, color = AppMuted, fontSize = 12.sp)
-                    Row {
-                        OutlinedButton(onClick = { navController.navigate(installedRoute(id)) }, border = BorderStroke(1.dp, AppMuted.copy(alpha = 0.6f))) {
-                            Text(stringResource(R.string.extension_sign_in), color = AppText)
-                        }
-                        androidx.compose.material3.TextButton(onClick = { Extensions.dismissSignIn(id) }) { Text(stringResource(R.string.extension_sign_in_later), color = AppMuted) }
-                    }
-                }
-            }
-            // By area: the extensions acting there, in order; an area without any is not listed.
-            val grouped = remember(registry) { Extensions.byArea() }
-            grouped.forEach { (area, list) ->
-                val shown = list.filter(matches)
-                if (shown.isNotEmpty()) AreaSection(area, shown, errors, statuses, updates, enable,
-                    onOpen = { navController.navigate(installedRoute(it)) })
-            }
-            ExtDivider()
-            ExtSection(R.string.extensions_other_ways)
-            InstallButtons(onRepo = null, onFile = pickFile, onUrl = { askUrl = true })
         }
+        if (registry.extensions.isEmpty()) {
+            Text(stringResource(R.string.extensions_none), color = AppMuted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        }
+        // A source that said its account needs a sign-in: its page, where the extension offers it.
+        signIns.forEach { (id, detail) ->
+            val name = registry.find(id)?.name ?: id
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.extension_sign_in_needed, name), color = AppText, fontSize = 14.sp)
+                if (detail.isNotBlank()) Text(detail, color = AppMuted, fontSize = 12.sp)
+                Row {
+                    OutlinedButton(onClick = { navController.navigate(installedRoute(id)) }, border = BorderStroke(1.dp, AppMuted.copy(alpha = 0.6f))) {
+                        Text(stringResource(R.string.extension_sign_in), color = AppText)
+                    }
+                    androidx.compose.material3.TextButton(onClick = { Extensions.dismissSignIn(id) }) { Text(stringResource(R.string.extension_sign_in_later), color = AppMuted) }
+                }
+            }
+        }
+        // By area: the extensions acting there, in order; an area without any is not listed.
+        Extensions.byArea().forEach { (area, list) ->
+            val shown = list.filter(matches)
+            if (shown.isNotEmpty()) AreaSection(area, shown, errors, statuses, updates, enable,
+                onOpen = { navController.navigate(installedRoute(it)) })
+        }
+        ExtDivider()
+        ExtSection(R.string.extensions_other_ways)
+        InstallButtons(onFile = pickFile, onUrl = { askUrl = true })
         Spacer(Modifier.height(com.adlen.sonora.app.ui.components.bottomBarsSpace()))
     }
 
@@ -224,46 +155,7 @@ fun ExtensionsScreen(navController: NavController) {
             downloading = false
         }
     }
-    if (askRepo) UrlDialog(R.string.extensions_repository_add, R.string.extensions_repository_hint, warning = R.string.extensions_repository_warning, onDismiss = { askRepo = false }) { url ->
-        askRepo = false
-        Extensions.addRepository(url)
-        tab = 0
-    }
     InstallPrompt()
-}
-
-/** "Store" and "Installed", the latter with the number of updates waiting. */
-@Composable
-private fun Tabs(selected: Int, updates: Int, onSelect: (Int) -> Unit) {
-    if (com.adlen.sonora.app.ui.navigation.isImmersive()) {
-        val installed = stringResource(R.string.extensions_installed)
-        com.adlen.sonora.app.ui.immersive.pages.ImmersiveSegmentedControl(
-            options = listOf(stringResource(R.string.extensions_tab_store), if (updates > 0) "$installed ($updates)" else installed),
-            selectedIndex = selected, onSelect = onSelect,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-        )
-        return
-    }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        listOf(R.string.extensions_tab_store, R.string.extensions_installed).forEachIndexed { i, label ->
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { onSelect(i) }.padding(top = 10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(label), color = if (i == selected) AppText else AppMuted, fontSize = 15.sp, fontWeight = if (i == selected) FontWeight.Bold else FontWeight.Normal)
-                    if (i == 1 && updates > 0) {
-                        Spacer(Modifier.width(6.dp))
-                        Text(updates.toString(), color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clip(RoundedCornerShape(50)).background(AppAccent).padding(horizontal = 6.dp))
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth(0.5f).height(2.dp).background(if (i == selected) AppAccent else Color.Transparent))
-            }
-        }
-    }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(tone(0xFF2A2A2A)))
 }
 
 @Composable
@@ -306,110 +198,6 @@ private fun CategoryChips(categories: List<Category>, selected: Category?, onSel
                     .clickable { onSelect(if (on) null else c) }.padding(horizontal = 14.dp, vertical = 7.dp))
         }
     }
-}
-
-/** No repository yet: what extensions are, before anything is added. */
-@Composable
-private fun EmptyState() {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-        Text(stringResource(R.string.extensions_empty_title), color = AppText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.extensions_empty_body), color = AppMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    }
-}
-
-/** A repository: its name, address and how much it is trusted; refresh and remove. */
-@Composable
-private fun RepoHeader(repo: ExtensionStore.Repo, onRefresh: () -> Unit, onRemove: () -> Unit) {
-    val official = ExtensionStore.isOfficial(repo.url)
-    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(repo.catalog?.name ?: runCatching { java.net.URI(repo.url).host }.getOrNull() ?: repo.url, color = AppText, fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Spacer(Modifier.width(8.dp))
-                    if (official) ExtPill(stringResource(R.string.extensions_official_badge), Color.Black, AppAccent)
-                    else ExtPill(stringResource(R.string.extensions_repo_yours), Warning, Warning.copy(alpha = 0.15f))
-                }
-                Text(repo.url, color = AppMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(if (official) R.string.extensions_repo_official_note else R.string.extensions_repo_yours_note), color = if (official) AppMuted else Warning, fontSize = 11.sp)
-            }
-            if (repo.loading) CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), color = AppAccent, strokeWidth = 2.dp)
-            else IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, stringResource(R.string.extensions_repository_refresh), tint = AppMuted) }
-            if (!official) IconButton(onClick = onRemove) { Icon(Icons.Default.Delete, stringResource(R.string.extensions_repository_remove), tint = AppMuted) }
-        }
-        repo.error?.let { Text(stringResource(R.string.extensions_repo_error, it), color = Warning, fontSize = 12.sp) }
-        if (repo.catalog?.extensions?.isEmpty() == true) Text(stringResource(R.string.extensions_repo_empty), color = AppMuted, fontSize = 12.sp)
-    }
-}
-
-/** The GitHub discovery's header: what it is (not reviewed), refresh. */
-@Composable
-private fun GitHubHeader(repo: ExtensionStore.Repo, onRefresh: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.extensions_github_title), color = AppText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(8.dp))
-                    ExtPill(stringResource(R.string.extensions_repo_community), Warning, Warning.copy(alpha = 0.15f))
-                }
-                Text(stringResource(R.string.extensions_github_note), color = Warning, fontSize = 11.sp)
-            }
-            if (repo.loading) CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), color = AppAccent, strokeWidth = 2.dp)
-            else IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, stringResource(R.string.extensions_repository_refresh), tint = AppMuted) }
-        }
-        repo.error?.let { Text(stringResource(R.string.extensions_repo_error, it), color = Warning, fontSize = 12.sp) }
-    }
-}
-
-/** "★ 4.2 · 35 votes" (a Bayesian score: see [com.adlen.sonora.extensions.Ranking]); greyed when hidden behind "Show all". */
-@Composable
-internal fun RatingLine(rating: com.adlen.sonora.extensions.Rating?, hidden: Boolean = false) {
-    val text = if (rating == null || rating.votes == 0) stringResource(R.string.extension_rating_none)
-        else stringResource(R.string.extension_rating, "%.1f".format(com.adlen.sonora.extensions.Ranking.stars(rating)), rating.votes)
-    Text(text, color = if (hidden) Warning else AppMuted, fontSize = 11.sp, maxLines = 1)
-}
-
-/** A store row: icon, name, version, one line, the rights, and the one state button. */
-@Composable
-private fun StoreRow(
-    repo: String, e: Catalog.Entry, action: StoreAction, busy: Boolean, registry: com.adlen.sonora.app.extensions.Registry,
-    onOpen: () -> Unit, onInstall: () -> Unit, onInstalled: () -> Unit, rating: com.adlen.sonora.extensions.Rating? = null, hidden: Boolean = false,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 20.dp, vertical = 10.dp),
-    ) {
-        ExtIcon(e.id, e.name, iconOf(repo, e), null)
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(e.name, color = AppText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.width(6.dp))
-                VersionPill(e.version)
-            }
-            if (action == StoreAction.INCOMPATIBLE) Text(incompatibleLine(e), color = Warning, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            else Text(e.description.ifBlank { authorLine(e.author, e.repo) }, color = AppMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            incompatibleWith(e, registry)?.let { Text(it, color = Warning, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            if (e.repo != null) RatingLine(rating, hidden)
-            ActionIcons(e.preview().asks())
-        }
-        StateButton(action, busy, onInstall = onInstall, onOpen = onInstalled)
-    }
-}
-
-@Composable
-internal fun incompatibleLine(e: Catalog.Entry): String =
-    if (e.apiVersion > com.adlen.sonora.extensions.API_VERSION) stringResource(R.string.extensions_requires_api, e.apiVersion)
-    else stringResource(R.string.extensions_requires, e.minAppVersion.orEmpty())
-
-/** "Incompatible with X (installed)": the entry, or an installed extension, lists the other in conflictsWith or replaces. */
-@Composable
-internal fun incompatibleWith(e: Catalog.Entry, registry: com.adlen.sonora.app.extensions.Registry): String? {
-    val other = registry.extensions.firstOrNull { i ->
-        i.id != e.id && (i.id in e.conflictsWith || i.id in e.replaces || Extensions.manifest(i.id)?.conflictsWith?.contains(e.id) == true)
-    } ?: return null
-    return stringResource(if (other.id in e.replaces) R.string.ext_clash_replaces else R.string.ext_clash_conflict, other.name)
 }
 
 /**
@@ -521,10 +309,9 @@ private fun InstalledRow(e: InstalledExtension, error: String?, status: com.adle
 }
 
 @Composable
-private fun InstallButtons(onRepo: (() -> Unit)?, onFile: () -> Unit, onUrl: () -> Unit) {
+private fun InstallButtons(onFile: () -> Unit, onUrl: () -> Unit) {
     if (com.adlen.sonora.app.ui.navigation.isImmersive()) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            onRepo?.let { com.adlen.sonora.app.ui.immersive.components.ImmersiveButton(stringResource(R.string.extensions_repository_add), it) }
             com.adlen.sonora.app.ui.immersive.components.ImmersiveButton(stringResource(R.string.extensions_install_file), onFile)
             com.adlen.sonora.app.ui.immersive.components.ImmersiveButton(stringResource(R.string.extensions_install_url), onUrl)
         }
@@ -532,7 +319,6 @@ private fun InstallButtons(onRepo: (() -> Unit)?, onFile: () -> Unit, onUrl: () 
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val border = BorderStroke(1.dp, AppMuted.copy(alpha = 0.5f))
-        onRepo?.let { OutlinedButton(onClick = it, border = border) { Text(stringResource(R.string.extensions_repository_add), color = AppText, fontSize = 13.sp) } }
         OutlinedButton(onClick = onFile, border = border) { Text(stringResource(R.string.extensions_install_file), color = AppText, fontSize = 13.sp) }
         OutlinedButton(onClick = onUrl, border = border) { Text(stringResource(R.string.extensions_install_url), color = AppText, fontSize = 13.sp) }
     }

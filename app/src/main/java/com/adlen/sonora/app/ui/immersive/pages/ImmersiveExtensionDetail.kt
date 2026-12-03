@@ -42,9 +42,6 @@ import androidx.navigation.NavController
 import com.adlen.sonora.engine.R
 import com.adlen.sonora.extensions.Category
 import com.adlen.sonora.extensions.Setting
-import com.adlen.sonora.extensions.Store
-import com.adlen.sonora.extensions.StoreAction
-import com.adlen.sonora.app.extensions.ExtensionStore
 import com.adlen.sonora.app.extensions.ExtensionUpdates
 import com.adlen.sonora.app.extensions.Extensions
 import com.adlen.sonora.app.extensions.Grants
@@ -53,30 +50,22 @@ import com.adlen.sonora.app.ui.screens.ActionRow
 import com.adlen.sonora.app.ui.screens.ExtIcon
 import com.adlen.sonora.app.ui.screens.ExtPill
 import com.adlen.sonora.app.ui.screens.InstallPrompt
-import com.adlen.sonora.app.ui.screens.RateButtons
-import com.adlen.sonora.app.ui.screens.RatingLine
 import com.adlen.sonora.app.ui.screens.RefusedNeedsOk
 import com.adlen.sonora.app.ui.screens.RepoChangedWarning
 import com.adlen.sonora.app.ui.screens.Tags
 import com.adlen.sonora.app.ui.screens.UpdateNeedsOk
 import com.adlen.sonora.app.ui.screens.VersionPill
 import com.adlen.sonora.app.ui.screens.Warning
-import com.adlen.sonora.app.ui.screens.appVersion
 import com.adlen.sonora.app.ui.screens.authorLine
 import com.adlen.sonora.app.ui.screens.categoryLabel
 import com.adlen.sonora.app.ui.screens.checkResult
 import com.adlen.sonora.app.ui.screens.extensionPageRoute
-import com.adlen.sonora.app.ui.screens.iconOf
-import com.adlen.sonora.app.ui.screens.incompatibleLine
-import com.adlen.sonora.app.ui.screens.incompatibleWith
-import com.adlen.sonora.app.ui.screens.installFromStore
 import com.adlen.sonora.app.ui.screens.installedRoute
 import com.adlen.sonora.app.ui.screens.rememberEnabler
 import com.adlen.sonora.app.ui.screens.rememberPackagePicker
 import com.adlen.sonora.app.ui.screens.saveSetting
 import com.adlen.sonora.app.ui.screens.settingInitial
 import com.adlen.sonora.app.ui.screens.stateLine
-import com.adlen.sonora.app.ui.screens.storeRoute
 import com.adlen.sonora.app.ui.screens.toastError
 import kotlinx.coroutines.launch
 
@@ -124,90 +113,6 @@ private fun openLink(ctx: android.content.Context, url: String) {
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 }
 
-/** A repository's extension before it is installed, in the Immersive look; the Classic `ExtensionEntryScreen`'s data and actions. */
-@Composable
-fun ImmersiveExtensionEntryScreen(navController: NavController, id: String) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val registry by Extensions.registry.collectAsState()
-    val repos by ExtensionStore.repos.collectAsState()
-    val busy by ExtensionStore.busy.collectAsState()
-    val ratings by ExtensionStore.ratings.collectAsState()
-    val downloads by ExtensionStore.downloads.collectAsState()
-    LaunchedEffect(registry.repositories) { ExtensionStore.refresh(registry.repositories) }
-    val found = Store.newest(ExtensionStore.read())[id]
-
-    ImmersivePage(title = found?.second?.name ?: id, onBack = { navController.popBackStack() }) {
-        if (found == null) {
-            immersiveBlock("missing") { Text(stringResource(R.string.extension_not_listed), style = Immersive.Subhead) }
-            return@ImmersivePage
-        }
-        val (repo, e) = found
-        val installed = registry.find(id)
-        val action = Store.action(e, installed?.versionCode, appVersion)
-        val m = e.preview()
-        item(key = "ext:header") {
-            ExtHeader(e.id, e.name, e.author, e.repo, e.version, e.category(), iconOf(repo, e), installed?.let { Extensions.pkg(id)?.icon })
-        }
-        if (e.repo != null) item(key = "ext:rating") {
-            LaunchedEffect(e.repo) { ExtensionStore.loadDownloads(e.repo!!) }
-            Column(Modifier.padding(horizontal = Immersive.Gutter)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RatingLine(e.repo?.let { ratings[it] })
-                    e.repo?.let { downloads[it] }?.let {
-                        Text("  ·  " + stringResource(R.string.extension_downloads, it.toString()), style = Immersive.Caption.copy(fontSize = 11.sp))
-                    }
-                }
-            }
-        }
-        // The buttons keep their own 12 dp, 8 dp more make the gutter.
-        if (e.repo != null) item(key = "ext:rate") { Box(Modifier.padding(horizontal = 8.dp)) { RateButtons(e.repo!!) } }
-        item(key = "ext:state") {
-            Column(Modifier.padding(horizontal = Immersive.Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (action == StoreAction.INCOMPATIBLE) Text(incompatibleLine(e), style = Immersive.Subhead.copy(color = Warning))
-                if (action == StoreAction.UPDATE && installed != null) Text(stringResource(R.string.extension_update_from, installed.version, e.version), style = Immersive.Caption)
-                ImmersiveStateButton(action, id in busy, large = true,
-                    onInstall = { scope.launch { installFromStore(ctx, repo, e) } },
-                    onOpen = { navController.navigate(installedRoute(id)) })
-            }
-        }
-        if (e.description.isNotBlank()) immersiveBlock("description") { Text(e.description, style = Immersive.Body) }
-        item(key = "ext:tags") { Tags(e.tags) }
-        if (e.changelog.isNotBlank()) immersiveGroup("changelog", headerRes = R.string.extension_changelog) {
-            row { Text(e.changelog, style = Immersive.Subhead.copy(color = Immersive.Text), modifier = Modifier.padding(16.dp)) }
-        }
-        item(key = "ext:clash") {
-            incompatibleWith(e, registry)?.let { Text(it, style = Immersive.Subhead.copy(color = Warning), modifier = Modifier.padding(horizontal = Immersive.Gutter, vertical = 6.dp)) }
-        }
-        val asks = m.asks().sortedByDescending { it.critical }
-        immersiveGroup("actions", headerRes = R.string.actions_title) {
-            asks.forEach { a -> row { Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { ActionRow(a) } } }
-        }
-        if (asks.any { it.critical }) immersiveBlock("critical") {
-            Text(stringResource(R.string.actions_critical_warning), style = Immersive.Caption.copy(color = Warning),
-                modifier = Modifier.fillMaxWidth().clip(Immersive.Card).background(Warning.copy(alpha = 0.10f)).padding(12.dp))
-        }
-        immersiveGroup("details", headerRes = R.string.extension_details) {
-            e.updatedAt?.let { row { DetailRow(R.string.extension_detail_updated, it.take(10)) } }
-            e.minAppVersion?.let { row { DetailRow(R.string.extension_detail_min_app, it) } }
-            if (e.size > 0) row { DetailRow(R.string.extension_detail_size, "${(e.size + 1023) / 1024} KB") }
-            // What the package will be checked against when it is downloaded (the rest is on the store's list and, once installed, here).
-            if (e.sha256.isNotBlank()) row { DetailRow(R.string.extension_detail_sha, e.sha256.take(16) + "…", mono = true) }
-        }
-        immersiveGroup("links") {
-            e.homepage?.takeIf { it.startsWith("https://") }?.let { url ->
-                row { ImmersiveGroupRow(stringResource(R.string.extension_homepage), chevron = true, onClick = { openLink(ctx, url) }) }
-            }
-            row {
-                ImmersiveGroupRow(stringResource(R.string.extension_report), chevron = true, onClick = {
-                    openLink(ctx, com.adlen.sonora.extensions.GitHub.reportUrl(e.id, e.version, e.repo, e.sha256.ifBlank { null }))
-                })
-            }
-        }
-    }
-    InstallPrompt()
-}
-
 /** One installed extension's page in the Immersive look; the Classic `ExtensionScreen`'s data and actions. */
 @Composable
 fun ImmersiveExtensionScreen(navController: NavController, id: String) {
@@ -217,10 +122,7 @@ fun ImmersiveExtensionScreen(navController: NavController, id: String) {
     val errors by Extensions.errors.collectAsState()
     val statuses by Extensions.statuses.collectAsState()
     val logTick by Extensions.logTick.collectAsState()
-    val repos by ExtensionStore.repos.collectAsState()
-    val busy by ExtensionStore.busy.collectAsState()
     val checking by ExtensionUpdates.checking.collectAsState()
-    LaunchedEffect(registry.repositories) { ExtensionStore.refresh(registry.repositories) }
     val e = registry.find(id)
     val pkg = remember(id, e?.sha256) { Extensions.pkg(id) }
     val m = pkg?.manifest
@@ -235,7 +137,6 @@ fun ImmersiveExtensionScreen(navController: NavController, id: String) {
             return@ImmersivePage
         }
         item(key = "ext:header") { ExtHeader(e.id, e.name, e.author, e.origin?.repo, e.version, m.category(), null, pkg.icon) }
-        if (e.updateBlocked != null || ExtensionStore.identityChanged(e)) item(key = "ext:repo-changed") { Box(CardInset) { RepoChangedWarning() } }
         if (e.sourceGone) item(key = "ext:source-gone") {
             TintedCard(Warning) { Text(stringResource(R.string.extension_source_gone), style = Immersive.Caption.copy(color = Warning)) }
         }
@@ -255,20 +156,6 @@ fun ImmersiveExtensionScreen(navController: NavController, id: String) {
                     UpdateNeedsOk(e.name, e.version, p, onAccept = { scope.launch { runCatching { ExtensionUpdates.accept(id) }.onFailure { toastError(ctx, it) } } },
                         onKeep = { ExtensionUpdates.keepCurrent(id) })
                 }
-            }
-        }
-
-        // An update in a repository: its button right here.
-        val listed = Store.newest(ExtensionStore.read())[id]
-        if (listed != null && listed.second.versionCode > e.versionCode && e.pendingUpdate == null && e.origin == null) item(key = "ext:update") {
-            val (repo, entry) = listed
-            val action = Store.action(entry, e.versionCode, appVersion)
-            TintedCard(Immersive.Accent) {
-                Text(stringResource(R.string.extension_update_from, e.version, entry.version), style = Immersive.BodyStrong)
-                if (entry.changelog.isNotBlank()) Text(entry.changelog, style = Immersive.Caption, maxLines = 4, modifier = Modifier.padding(top = 2.dp))
-                if (action == StoreAction.INCOMPATIBLE) Text(incompatibleLine(entry), style = Immersive.Caption.copy(color = Warning), modifier = Modifier.padding(top = 4.dp))
-                Spacer(Modifier.height(8.dp))
-                ImmersiveStateButton(action, id in busy, onInstall = { scope.launch { installFromStore(ctx, repo, entry) } }, onOpen = {})
             }
         }
 
@@ -343,9 +230,6 @@ fun ImmersiveExtensionScreen(navController: NavController, id: String) {
             }
             m.homepage?.takeIf { it.startsWith("https://") }?.let { url ->
                 row { ImmersiveGroupRow(stringResource(R.string.extension_homepage), chevron = true, onClick = { openLink(ctx, url) }) }
-            }
-            if (listed != null) row {
-                ImmersiveGroupRow(stringResource(R.string.extension_see_in_store), chevron = true, onClick = { navController.navigate(storeRoute(id)) })
             }
             row { ImmersiveGroupRow(stringResource(R.string.extension_update_file), chevron = true, onClick = pickFile) }
             row {

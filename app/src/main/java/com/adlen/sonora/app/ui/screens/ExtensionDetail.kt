@@ -48,9 +48,6 @@ import androidx.navigation.NavController
 import com.adlen.sonora.engine.R
 import com.adlen.sonora.extensions.Ask
 import com.adlen.sonora.extensions.Setting
-import com.adlen.sonora.extensions.Store
-import com.adlen.sonora.extensions.StoreAction
-import com.adlen.sonora.app.extensions.ExtensionStore
 import com.adlen.sonora.app.extensions.ExtensionUpdates
 import com.adlen.sonora.app.extensions.Extensions
 import com.adlen.sonora.app.extensions.Grants
@@ -142,69 +139,6 @@ private fun HomepageButton(url: String?) {
     }
 }
 
-// ── A repository's extension, before it is installed ──
-
-@Composable
-fun ExtensionEntryScreen(navController: NavController, id: String) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val registry by Extensions.registry.collectAsState()
-    val repos by ExtensionStore.repos.collectAsState()
-    val busy by ExtensionStore.busy.collectAsState()
-    val ratings by ExtensionStore.ratings.collectAsState()
-    val downloads by ExtensionStore.downloads.collectAsState()
-    LaunchedEffect(registry.repositories) { ExtensionStore.refresh(registry.repositories) }
-    val found = Store.newest(ExtensionStore.read())[id]
-
-    Page(null, navController, title = found?.second?.name ?: id) {
-        if (found == null) {
-            Text(stringResource(R.string.extension_not_listed), color = AppMuted, modifier = Modifier.padding(20.dp))
-            return@Page
-        }
-        val (repo, e) = found
-        val installed = registry.find(id)
-        val action = Store.action(e, installed?.versionCode, appVersion)
-        val m = e.preview()
-        Header(e.id, e.name, e.author, e.repo, e.version, e.category(), iconOf(repo, e), installed?.let { Extensions.pkg(id)?.icon })
-        if (e.repo != null) {
-            LaunchedEffect(e.repo) { ExtensionStore.loadDownloads(e.repo!!) }
-            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                RatingLine(e.repo?.let { ratings[it] })
-                e.repo?.let { downloads[it] }?.let { Text("  ·  " + stringResource(R.string.extension_downloads, it.toString()), color = AppMuted, fontSize = 11.sp) }
-            }
-            RateButtons(e.repo!!)
-        }
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-            if (action == StoreAction.INCOMPATIBLE) Text(incompatibleLine(e), color = Warning, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
-            if (action == StoreAction.UPDATE && installed != null) Text(stringResource(R.string.extension_update_from, installed.version, e.version), color = AppMuted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
-            StateButton(action, id in busy, large = true,
-                onInstall = { scope.launch { installFromStore(ctx, repo, e) } },
-                onOpen = { navController.navigate(installedRoute(id)) })
-        }
-        if (e.description.isNotBlank()) Text(e.description, color = AppText, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-        Tags(e.tags)
-        if (e.changelog.isNotBlank()) {
-            ExtSection(R.string.extension_changelog)
-            Text(e.changelog, color = AppText, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp))
-        }
-        incompatibleWith(e, registry)?.let { Text(it, color = Warning, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
-        ActionsList(m.asks())
-        ExtDivider()
-        ExtSection(R.string.extension_details)
-        e.updatedAt?.let { Detail(R.string.extension_detail_updated, it.take(10)) }
-        e.minAppVersion?.let { Detail(R.string.extension_detail_min_app, it) }
-        if (e.size > 0) Detail(R.string.extension_detail_size, "${(e.size + 1023) / 1024} KB")
-        // What the package will be checked against when it is downloaded (the rest is on the store's list and, once installed, here).
-        if (e.sha256.isNotBlank()) Detail(R.string.extension_detail_sha, e.sha256.take(16) + "…", mono = true)
-        Row(Modifier.padding(horizontal = 12.dp)) {
-            HomepageButton(e.homepage)
-            ReportButton(e.id, e.version, e.repo, e.sha256.ifBlank { null })
-        }
-        Spacer(Modifier.height(com.adlen.sonora.app.ui.components.bottomBarsSpace()))
-    }
-    InstallPrompt()
-}
-
 // ── One installed extension's page ──
 
 @Composable
@@ -215,10 +149,7 @@ fun ExtensionScreen(navController: NavController, id: String) {
     val errors by Extensions.errors.collectAsState()
     val statuses by Extensions.statuses.collectAsState()
     val logTick by Extensions.logTick.collectAsState()
-    val repos by ExtensionStore.repos.collectAsState()
-    val busy by ExtensionStore.busy.collectAsState()
     val checking by ExtensionUpdates.checking.collectAsState()
-    LaunchedEffect(registry.repositories) { ExtensionStore.refresh(registry.repositories) }
     val e = registry.find(id)
     val pkg = remember(id, e?.sha256) { Extensions.pkg(id) }
     val m = pkg?.manifest
@@ -232,7 +163,6 @@ fun ExtensionScreen(navController: NavController, id: String) {
             return@Page
         }
         Header(e.id, e.name, e.author, e.origin?.repo, e.version, m.category(), null, pkg.icon)
-        if (e.updateBlocked != null || ExtensionStore.identityChanged(e)) RepoChangedWarning()
 
         if (e.sourceGone) Text(stringResource(R.string.extension_source_gone), color = Warning, fontSize = 12.sp,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(Warning.copy(alpha = 0.10f)).padding(12.dp))
@@ -244,22 +174,6 @@ fun ExtensionScreen(navController: NavController, id: String) {
         }
         e.pendingUpdate?.let { p -> UpdateNeedsOk(e.name, e.version, p, onAccept = { scope.launch { runCatching { ExtensionUpdates.accept(id) }.onFailure { toastError(ctx, it) } } },
             onKeep = { ExtensionUpdates.keepCurrent(id) }) }
-
-        // An update in a repository: its button right here.
-        val listed = Store.newest(ExtensionStore.read())[id]
-        if (listed != null && listed.second.versionCode > e.versionCode && e.pendingUpdate == null && e.origin == null) {
-            val (repo, entry) = listed
-            val action = Store.action(entry, e.versionCode, appVersion)
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(AppAccent.copy(alpha = 0.10f)).padding(12.dp),
-            ) {
-                Text(stringResource(R.string.extension_update_from, e.version, entry.version), color = AppText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                if (entry.changelog.isNotBlank()) Text(entry.changelog, color = AppMuted, fontSize = 12.sp, maxLines = 4, modifier = Modifier.padding(top = 2.dp))
-                if (action == StoreAction.INCOMPATIBLE) Text(incompatibleLine(entry), color = Warning, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                Spacer(Modifier.height(8.dp))
-                StateButton(action, id in busy, onInstall = { scope.launch { installFromStore(ctx, repo, entry) } }, onOpen = {})
-            }
-        }
 
         // One state: why it is off, inactive, its last error, else whether it runs.
         val state = stateLine(e, errors[id], statuses[id])
@@ -326,7 +240,6 @@ fun ExtensionScreen(navController: NavController, id: String) {
         }
         Row(Modifier.padding(horizontal = 12.dp)) {
             HomepageButton(m.homepage)
-            if (listed != null) TextButton(onClick = { navController.navigate(storeRoute(id)) }) { Text(stringResource(R.string.extension_see_in_store), color = AppAccent) }
             TextButton(onClick = pickFile) { Text(stringResource(R.string.extension_update_file), color = AppAccent) }
         }
         OutlinedButton(onClick = { uninstall = true }, border = BorderStroke(1.dp, Warning.copy(alpha = 0.6f)), modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
@@ -572,44 +485,5 @@ private fun ReportButton(id: String, version: String, repo: String?, sha256: Str
     val ctx = LocalContext.current
     TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(com.adlen.sonora.extensions.GitHub.reportUrl(id, version, repo, sha256)))) } }) {
         Text(stringResource(R.string.extension_report), color = Warning)
-    }
-}
-
-/** 👍 / 👎 on the extension's ratings issue; hidden while the GitHub OAuth app is not set ([com.adlen.sonora.extensions.GitHubAuth.enabled]). */
-@Composable
-internal fun RateButtons(repo: String) {
-    if (!com.adlen.sonora.extensions.GitHubAuth.enabled) return
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val ratings by ExtensionStore.ratings.collectAsState()
-    val signIn by ExtensionStore.signIn.collectAsState()
-    if ((ratings[repo]?.issue ?: 0) <= 0) return
-    fun rate(up: Boolean) = scope.launch {
-        runCatching { ExtensionStore.rate(repo, up) }
-            .onSuccess { android.widget.Toast.makeText(ctx, ctx.getString(R.string.extension_rated), android.widget.Toast.LENGTH_SHORT).show() }
-            .onFailure { toastError(ctx, it) }
-    }
-    Row(Modifier.padding(horizontal = 12.dp)) {
-        TextButton(onClick = { rate(true) }) { Text("👍  " + stringResource(R.string.extension_rate_up), color = AppAccent) }
-        TextButton(onClick = { rate(false) }) { Text("👎  " + stringResource(R.string.extension_rate_down), color = AppMuted) }
-    }
-    signIn?.let { code ->
-        AlertDialog(
-            onDismissRequest = { ExtensionStore.signIn.value = null },
-            containerColor = tone(0xFF282828),
-            title = { Text(stringResource(R.string.extension_signin_title), color = AppText) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.extension_signin_body, code.verificationUri), color = AppMuted, fontSize = 13.sp)
-                    Text(code.userCode, color = AppText, fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 10.dp))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(code.verificationUri))) } }) {
-                    Text(stringResource(R.string.extension_signin_open), color = AppAccent)
-                }
-            },
-            dismissButton = { TextButton(onClick = { ExtensionStore.signIn.value = null }) { Text(stringResource(R.string.extensions_cancel), color = AppText) } },
-        )
     }
 }

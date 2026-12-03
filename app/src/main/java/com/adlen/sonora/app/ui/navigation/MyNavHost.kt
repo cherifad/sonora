@@ -219,7 +219,7 @@ fun MyNavHost(
             if (isImmersive()) com.adlen.sonora.app.ui.immersive.pages.ImmersiveSettingsScreen(navHostController) else com.adlen.sonora.app.ui.screens.SettingsScreen(navHostController)
         }
 
-        // Extensions: the Store and Installed tabs; one installed extension's page; a repository's extension before install.
+        // Extensions: the installed list; one installed extension's page; an extension's own web page.
         page(Routes.Extensions.route){
             LaunchedEffect(playerState) {
                 bottomBarState.value = true
@@ -233,13 +233,6 @@ fun MyNavHost(
                 bottomBarPlayerState.value = playerState != ""
             }
             if (isImmersive()) com.adlen.sonora.app.ui.immersive.pages.ImmersiveExtensionScreen(navHostController, entry.arguments?.getString("id").orEmpty()) else com.adlen.sonora.app.ui.screens.ExtensionScreen(navHostController, entry.arguments?.getString("id").orEmpty())
-        }
-        page("${Routes.ExtensionEntry.route}/{id}", arguments = listOf(navArgument("id") { defaultValue = "" })){ entry ->
-            LaunchedEffect(playerState) {
-                bottomBarState.value = true
-                bottomBarPlayerState.value = playerState != ""
-            }
-            if (isImmersive()) com.adlen.sonora.app.ui.immersive.pages.ImmersiveExtensionEntryScreen(navHostController, entry.arguments?.getString("id").orEmpty()) else com.adlen.sonora.app.ui.screens.ExtensionEntryScreen(navHostController, entry.arguments?.getString("id").orEmpty())
         }
         // An extension's own page (webview.page), sandboxed.
         page("extension-page/{id}", arguments = listOf(navArgument("id") { defaultValue = "" })){ entry ->

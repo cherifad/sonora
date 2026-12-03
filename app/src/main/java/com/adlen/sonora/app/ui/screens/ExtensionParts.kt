@@ -87,10 +87,8 @@ import com.adlen.sonora.app.extensions.ProtectedSurfaceEffect
 import com.adlen.sonora.app.extensions.actionIcon
 import com.adlen.sonora.app.extensions.actionLabel
 import com.adlen.sonora.app.extensions.askLabel
-import com.adlen.sonora.extensions.StoreAction
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
-import com.adlen.sonora.app.extensions.ExtensionStore
 import com.adlen.sonora.app.extensions.Extensions
 import com.adlen.sonora.app.extensions.Grants
 import com.adlen.sonora.app.extensions.InstallPlan
@@ -135,15 +133,6 @@ internal fun offer(ctx: Context, zip: ByteArray, source: String, origin: com.adl
     runCatching { ExtensionPackage.read(zip) }
         .onSuccess { p -> pending.value = PendingInstall(zip, p, source, Extensions.plan(p), origin) }
         .onFailure { toastError(ctx, it) }
-}
-
-/** Downloads a repository's package for [entry] (a spinner on its button meanwhile), then the prompt. */
-internal suspend fun installFromStore(ctx: Context, repo: String, entry: Catalog.Entry) {
-    ExtensionStore.busy.value = ExtensionStore.busy.value + entry.id
-    runCatching { Extensions.fetch(repo, entry) }
-        .onSuccess { f -> offer(ctx, f.zip, f.origin?.let { "https://github.com/${it.repo}" } ?: repo, f.origin) }
-        .onFailure { toastError(ctx, it) }
-    ExtensionStore.busy.value = ExtensionStore.busy.value - entry.id
 }
 
 /** The system file picker, for a package (.zip). */
@@ -409,10 +398,6 @@ private fun decodeSampled(bytes: ByteArray, targetPx: Int): androidx.compose.ui.
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
 }
 
-/** An entry's icon address, resolved against its index's. */
-internal fun iconOf(repo: String, e: Catalog.Entry): String? =
-    e.iconAddress()?.let { runCatching { Catalog.resolve(repo, it) }.getOrNull() }
-
 /** `v1.2.0` in a small grey pill. */
 /** "Inactive: <what its status said>": its source does not answer now, the app skips it for songs' audio and downloads. */
 @Composable
@@ -452,26 +437,6 @@ internal fun ActionIcons(asks: List<Ask>, max: Int = 6) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
         sorted.take(max).forEach { a -> ActionTile(a, 22.dp) }
         if (sorted.size > max) Text("+${sorted.size - max}", color = AppMuted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 2.dp, vertical = 3.dp))
-    }
-}
-
-/** The one state button of a store row: Install, Update (tonal), Installed (outlined), or a spinner. */
-@Composable
-internal fun StateButton(action: StoreAction, busy: Boolean, large: Boolean = false, onInstall: () -> Unit, onOpen: () -> Unit) {
-    val h = if (large) 44.dp else 32.dp
-    val pad = PaddingValues(horizontal = if (large) 24.dp else 14.dp)
-    val mod = Modifier.height(h).let { if (large) it.fillMaxWidth() else it.widthIn(min = 92.dp) }
-    val text = @Composable { id: Int -> Text(stringResource(id), fontSize = if (large) 15.sp else 13.sp, maxLines = 1) }
-    when {
-        busy -> Box(mod, contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), color = AppAccent, strokeWidth = 2.dp) }
-        action == StoreAction.INSTALL -> Button(onInstall, mod, contentPadding = pad,
-            colors = ButtonDefaults.buttonColors(containerColor = AppAccent, contentColor = Color.Black)) { text(R.string.extensions_install) }
-        action == StoreAction.UPDATE -> FilledTonalButton(onInstall, mod, contentPadding = pad,
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = AppAccent.copy(alpha = 0.22f), contentColor = AppAccent)) { text(R.string.extensions_update) }
-        action == StoreAction.INSTALLED -> OutlinedButton(onOpen, mod, contentPadding = pad,
-            border = BorderStroke(1.dp, AppMuted.copy(alpha = 0.6f)), colors = ButtonDefaults.outlinedButtonColors(contentColor = AppText)) { text(R.string.extensions_up_to_date) }
-        else -> OutlinedButton({}, mod, enabled = false, contentPadding = pad,
-            border = BorderStroke(1.dp, AppMuted.copy(alpha = 0.3f))) { text(R.string.extensions_install) }
     }
 }
 

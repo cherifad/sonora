@@ -413,6 +413,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 11 | Settings no longer calls composables conditionally (slot-table crash risk) | `fix(settings)` |
 | 2026-12-03 | 11 | Copy no longer credits Spotify for the server's streams, playback or likes | `fix(strings)` |
 | 2026-12-03 | 11 | Setup's companion step turns its Connect button into Continue once connected | `fix(setup)` |
+| 2026-12-03 | — | Extensions store, discovery, ratings and repositories removed; install from file/address stays | `refactor(extensions)` |
 | 2026-12-03 | 11 | Immersive player uses the heart for Liked Songs, as the album pages do | `fix(player)` |
 | 2026-12-03 | 11 | Play/pause stays tappable while buffering; a ring shows the wait | `fix(player)` |
 

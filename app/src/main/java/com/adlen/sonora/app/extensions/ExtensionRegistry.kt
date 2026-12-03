@@ -85,7 +85,6 @@ data class Registry(
     /** In installation order (the order hooks ask them in until the user sets a [priority]). */
     val extensions: List<InstalledExtension> = emptyList(),
     /** Repositories (index.json addresses) the user added, at their own risk. */
-    val repositories: List<String> = emptyList(),
     /**
      * Per [Area] key, the ids in the order the user set on the Installed tab: asked first, first
      * answer wins (lyrics: the best answer, ties to the higher one; blocks: shown first; playback

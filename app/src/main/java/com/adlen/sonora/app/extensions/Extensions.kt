@@ -1224,44 +1224,6 @@ object Extensions {
         )
     }
 
-    // ── Repositories ──
-
-    fun addRepository(url: String) = update { r -> if (url in r.repositories) r else r.copy(repositories = r.repositories + url) }
-
-    fun removeRepository(url: String) = update { r -> r.copy(repositories = r.repositories - url) }
-
-    /** Reads a repository's index, and turns off what it blocks. */
-    suspend fun catalog(url: String, fresh: Boolean = false): Catalog = withContext(Dispatchers.IO) {
-        // Refresh: a throwaway query makes the CDN in front of raw.githubusercontent.com (cached for minutes) answer anew.
-        val at = if (fresh) url + (if ('?' in url) "&" else "?") + "t=" + System.currentTimeMillis() else url
-        val c = Catalog.parse(download(at, MAX_INDEX).decodeToString())
-        _registry.value.extensions.forEach { e ->
-            c.blocks(e.id, e.sha256)?.let { b -> if (e.enabled) disable(e.id, "blocked by ${c.name}: ${b.reason.ifBlank { "no reason given" }}") }
-        }
-        c
-    }
-
-    /**
-     * The package of a catalogue entry: from GitHub when the entry names a repository (with the
-     * index's sha256 checked when it gives one), else from its address, sha256 checked.
-     */
-    suspend fun fetch(indexUrl: String, entry: Catalog.Entry): ExtensionUpdates.Fetched = withContext(Dispatchers.IO) {
-        val repo = entry.repo?.let { com.adlen.sonora.extensions.GitHubRepo.parse(it) }
-        if (repo == null) return@withContext download(indexUrl, entry).let { (zip, p) -> ExtensionUpdates.Fetched(zip, p, null) }
-        val f = ExtensionUpdates.fromGitHub(repo, expectSha = entry.sha256.ifBlank { null })
-        if (f.pkg.manifest.id != entry.id) throw ExtensionException("the package is ${f.pkg.manifest.id}, the store lists ${entry.id}")
-        f
-    }
-
-    /** The package of a catalogue entry, its sha256 checked before anything of it is read. */
-    suspend fun download(indexUrl: String, entry: Catalog.Entry): Pair<ByteArray, ExtensionPackage> = withContext(Dispatchers.IO) {
-        val bytes = download(Catalog.resolve(indexUrl, entry.url), ExtensionPackage.MAX_ZIP)
-        if (ExtensionPackage.sha256(bytes) != entry.sha256.lowercase()) throw ExtensionException("the package is not the one the repository lists (sha256 differs)")
-        val p = ExtensionPackage.read(bytes)
-        if (p.manifest.id != entry.id) throw ExtensionException("the package is ${p.manifest.id}, the repository lists ${entry.id}")
-        bytes to p
-    }
-
     /** A package at an https address. */
     suspend fun downloadPackage(url: String): Pair<ByteArray, ExtensionPackage> = withContext(Dispatchers.IO) {
         val bytes = download(url, ExtensionPackage.MAX_ZIP)

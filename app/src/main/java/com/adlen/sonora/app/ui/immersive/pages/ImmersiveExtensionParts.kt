@@ -29,7 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.adlen.sonora.engine.R
-import com.adlen.sonora.extensions.StoreAction
 import com.adlen.sonora.app.ui.immersive.Immersive
 import com.adlen.sonora.app.ui.immersive.components.immersiveClickable
 import com.adlen.sonora.app.ui.immersive.shell.ImmersiveTopBar
@@ -115,52 +114,5 @@ internal fun ImmersiveExtensionPageFrame(title: String, subtitle: String, onBack
             Box(Modifier.fillMaxWidth().weight(1f)) { content() }
         }
         ImmersiveTopBar(title = title, collapse = { 1f }, onBack = onBack)
-    }
-}
-
-/**
- * The one state button of a store row or page: Install (filled), Update (tinted), Up to date
- * (quiet, opens the installed page), or a spinner while the package downloads. [large] fills the
- * width, for the page of one extension.
- */
-@Composable
-internal fun ImmersiveStateButton(
-    action: StoreAction,
-    busy: Boolean,
-    large: Boolean = false,
-    onInstall: () -> Unit,
-    onOpen: () -> Unit,
-) {
-    val sizing = if (large) Modifier.fillMaxWidth().heightIn(min = 46.dp) else Modifier.widthIn(min = 84.dp).heightIn(min = 32.dp)
-    if (busy) {
-        Box(sizing, contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(Modifier.size(20.dp), color = Immersive.Accent, strokeWidth = 2.dp)
-        }
-        return
-    }
-    val (label, fill, content) = when (action) {
-        StoreAction.INSTALL -> Triple(R.string.extensions_install, Immersive.Accent, Color.White)
-        StoreAction.UPDATE -> Triple(R.string.extensions_update, Immersive.Accent.copy(alpha = 0.22f), Immersive.Accent)
-        StoreAction.INSTALLED -> Triple(R.string.extensions_up_to_date, Immersive.Raised, Immersive.TextSecondary)
-        StoreAction.INCOMPATIBLE -> Triple(R.string.extensions_install, Immersive.Raised, Immersive.TextTertiary)
-    }
-    val click = when (action) {
-        StoreAction.INSTALL, StoreAction.UPDATE -> onInstall
-        StoreAction.INSTALLED -> onOpen
-        StoreAction.INCOMPATIBLE -> ({})
-    }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = sizing
-            .clip(if (large) Immersive.Button else CircleShape)
-            .background(fill)
-            .immersiveClickable(onClick = click, enabled = action != StoreAction.INCOMPATIBLE)
-            .padding(horizontal = if (large) 20.dp else 14.dp),
-    ) {
-        Text(
-            stringResource(label),
-            style = Immersive.Subhead.copy(color = content, fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
-        )
     }
 }
