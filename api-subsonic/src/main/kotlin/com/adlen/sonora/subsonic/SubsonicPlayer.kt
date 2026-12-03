@@ -861,7 +861,9 @@ internal class SubsonicPlayer(
         return MediaItem.Builder()
             .setMediaId(uri)
             .setUri(client.streamUrl(id()))
-            .setCustomCacheKey(uri)
+            // The server too: Subsonic song ids are per library, so "spotify:track:42" from
+            // another server or account must not be served from this one's cache.
+            .setCustomCacheKey(client.config.baseUrl + "|" + uri)
             .setMediaMetadata(metadata)
             .build()
     }
