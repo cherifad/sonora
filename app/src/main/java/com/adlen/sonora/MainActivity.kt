@@ -203,10 +203,11 @@ class MainActivity : AppCompatActivity() {
             watchSession()
             watchLoginReturn()
             watchLogout()
-            // Only on a fresh start: on recreation (theme, locale, process restore)
-            // the same intent would play its link again. New links arrive in onNewIntent.
-            if (savedInstanceState == null) handle(intent)
         }
+        // Only on a fresh start: on recreation (theme, locale, process restore) the same intent
+        // would play its link again. New links arrive in onNewIntent. A Subsonic build handles
+        // voice search here too; the Spotify link branches only match Spotify links.
+        if (savedInstanceState == null) handle(intent)
     }
 
     /**
