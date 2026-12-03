@@ -750,6 +750,16 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
                 )
             }
         }
+        immersiveGroup("content") {
+            row {
+                ImmersiveGroupRow(
+                    stringResource(R.string.hidden_songs_title),
+                    detail = stringResource(R.string.hidden_songs_detail),
+                    chevron = true,
+                    onClick = { navController.navigate(Routes.HiddenSongs.route) },
+                )
+            }
+        }
         immersiveGroup("repair") {
             row {
                 ImmersiveGroupRow(

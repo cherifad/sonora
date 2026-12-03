@@ -246,6 +246,14 @@ fun SettingsScreen(navController: NavController) {
                 },
             )
             AboutRow()
+            // The songs marked "Not interested", where they can be shown again.
+            Column(
+                Modifier.fillMaxWidth().clickable { navController.navigate(com.adlen.sonora.app.ui.navigation.Routes.HiddenSongs.route) }
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+            ) {
+                Text(stringResource(R.string.hidden_songs_title), color = AppText, fontSize = 16.sp)
+                Text(stringResource(R.string.hidden_songs_detail), color = AppMuted, fontSize = 12.sp)
+            }
             // A18: the launch check can be turned off; the manual check below keeps working.
             OptionRow(
                 label = stringResource(R.string.settings_auto_update_title),
