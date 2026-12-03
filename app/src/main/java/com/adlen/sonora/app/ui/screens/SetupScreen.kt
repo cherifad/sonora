@@ -527,11 +527,12 @@ private fun UploadStep(onNext: () -> Unit) {
                     ?: suggestion,
                 onConnected = {},
                 immersive = immersive,
+                // Connected: the form's own button turns into "Continue", so the step can go on.
+                onContinue = onNext,
                 trailing = { connected ->
-                    TextButton(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
+                    if (!connected) TextButton(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            if (connected) stringResource(R.string.setup_continue)
-                            else stringResource(R.string.setup_upload_skip),
+                            stringResource(R.string.setup_upload_skip),
                             style = if (immersive) Immersive.BodyStrong.copy(color = Immersive.TextSecondary)
                             else TextStyle(fontFamily = com.adlen.sonora.app.ui.theme.AppSans),
                             color = if (immersive) Immersive.TextSecondary else AppMuted,
