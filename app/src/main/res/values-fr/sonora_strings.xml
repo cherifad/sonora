@@ -292,7 +292,7 @@
     <string name="update_retry">Réessayer</string>
     <!-- A18 : la vérification automatique peut être coupée, la vérification manuelle reste. -->
     <string name="settings_auto_update_title">Vérifier les mises à jour au lancement</string>
-    <string name="settings_auto_update_detail">Désactivé : aucune vérification au démarrage. La vérification manuelle ci-dessous fonctionne toujours.</string>
+    <string name="settings_auto_update_detail">Vérifie au lancement et toutes les 6 heures ; la vérification manuelle ci-dessous fonctionne toujours.</string>
     <string name="settings_check_update_title">Vérifier les mises à jour maintenant</string>
     <string name="settings_check_update_detail">Cherche une version plus récente et propose de l\'installer</string>
     <string name="settings_update_checking">Vérification…</string>

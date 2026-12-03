@@ -77,10 +77,10 @@ val ImmersiveTopBarContentGap = 12.dp
 private val TitleInset = 64.dp
 
 /** The back and action targets: a 44 dp circle, as the floating controls of the official bars. */
-private val BarControlSize = 44.dp
+private val BarControlSize = 48.dp
 
 /** The same controls while the chrome is minimized ([LocalImmersiveChrome]): small glass pills. */
-private val BarControlSizeMinimized = 38.dp
+private val BarControlSizeMinimized = 44.dp
 
 /**
  * The size of a top bar control right now: 44 dp, shrinking to small pills on a spring while the
