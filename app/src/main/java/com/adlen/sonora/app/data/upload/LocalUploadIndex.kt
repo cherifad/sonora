@@ -3,6 +3,7 @@ package com.adlen.sonora.app.data.upload
 
 import android.content.Context
 import com.adlen.sonora.app.data.local.LocalTrack
+import com.adlen.sonora.app.data.writeTextSafely
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -80,6 +81,8 @@ object LocalUploadIndex {
                 )
             }
             _entries.value = map
+        }.onFailure {
+            com.adlen.sonora.host.android.Logbook.log("upload index unreadable: ${it.javaClass.simpleName} ${it.message}")
         }
     }
 
@@ -98,8 +101,8 @@ object LocalUploadIndex {
                     .put("uploadId", entry.uploadId.orEmpty())
                     .put("updatedAt", entry.updatedAt))
             }
-            file.parentFile?.mkdirs()
-            file.writeText(JSONObject().put("entries", source).toString())
+            // Written whole to a temporary then moved: a kill mid-write must not empty the index.
+            writeTextSafely(file, JSONObject().put("entries", source).toString())
         }
     }
 }
