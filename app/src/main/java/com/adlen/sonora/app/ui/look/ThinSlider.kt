@@ -44,6 +44,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -65,6 +70,7 @@ fun ThinSlider(
     activeHeight: Dp = 12.dp,
     activeColor: Color = Color.White.copy(alpha = 0.92f),
     inactiveColor: Color = Color.White.copy(alpha = 0.26f),
+    contentDescription: String? = null,
 ) = ThinSlider(
     value = { value },
     onValueChange = onValueChange,
@@ -75,6 +81,7 @@ fun ThinSlider(
     activeHeight = activeHeight,
     activeColor = activeColor,
     inactiveColor = inactiveColor,
+    contentDescription = contentDescription,
 )
 
 /**
@@ -102,6 +109,7 @@ fun ThinSlider(
     activeHeight: Dp = 12.dp,
     activeColor: Color = Color.White.copy(alpha = 0.92f),
     inactiveColor: Color = Color.White.copy(alpha = 0.26f),
+    contentDescription: String? = null,
 ) {
     var dragging by remember { mutableStateOf(false) }
     val height by animateDpAsState(
@@ -139,6 +147,16 @@ fun ThinSlider(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            // A slider with no semantics was invisible to TalkBack: name it and let it be set.
+            .semantics {
+                contentDescription?.let { this.contentDescription = it }
+                progressBarRangeInfo = ProgressBarRangeInfo(value(), 0f..1f)
+                setProgress { target ->
+                    onValueChange(target.coerceIn(0f, 1f))
+                    onValueChangeFinished?.invoke()
+                    true
+                }
+            }
             // Generous invisible touch target — the visible bar is only ~7dp.
             .height(activeHeight + 22.dp)
             // One gesture loop for both taps and drags. Two separate detectors

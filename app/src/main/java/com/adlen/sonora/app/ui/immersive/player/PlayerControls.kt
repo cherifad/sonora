@@ -139,6 +139,7 @@ internal fun PlayerScrubber(
             onValueChange = scrub::drag,
             onValueChangeFinished = { scrub.release { onSeek((it * state.durationMs).toLong()) } },
             loading = state.buffering && !scrub.scrubbing,
+            contentDescription = stringResource(R.string.accessibility_seek),
         )
         ScrubTimes(frame, scrub, state)
     }
@@ -189,9 +190,7 @@ internal fun CircleGlyph(
     )
     Box(
         modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(LocalPlayerTint.current.copy(alpha = discAlpha))
+            .size(48.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -201,6 +200,10 @@ internal fun CircleGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
+        Box(
+            modifier = Modifier.size(34.dp).clip(CircleShape).background(LocalPlayerTint.current.copy(alpha = discAlpha)),
+            contentAlignment = Alignment.Center,
+        ) {
         Crossfade(
             targetState = icon,
             animationSpec = tween(durationMillis = 180),
@@ -212,6 +215,7 @@ internal fun CircleGlyph(
                 tint = LocalPlayerTint.current,
                 modifier = Modifier.size(19.dp),
             )
+        }
         }
     }
 }
@@ -340,6 +344,7 @@ internal fun VolumeRow(volume: PlayerVolume) {
             idleHeight = 6.dp,
             activeHeight = 10.dp,
             modifier = Modifier.weight(1f),
+            contentDescription = stringResource(R.string.accessibility_volume),
         )
         Spacer(Modifier.width(10.dp))
         Icon(
@@ -520,7 +525,7 @@ internal fun PlayerActionRow(
                     val placeable = measurable.measure(constraints.copy(minWidth = 0))
                     layout(constraints.maxWidth, placeable.height) {
                         val centred = (constraints.maxWidth - placeable.width) / 2f
-                        placeable.place((centred * (1f - toStart.value)).roundToInt(), 0)
+                        placeable.placeRelative((centred * (1f - toStart.value)).roundToInt(), 0)
                     }
                 },
             ) {
