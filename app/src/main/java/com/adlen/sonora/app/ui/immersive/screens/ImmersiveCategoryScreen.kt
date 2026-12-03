@@ -87,7 +87,11 @@ fun ImmersiveCategoryScreen(navController: NavController, genre: String, title: 
                     }
                 }
                 else -> item(key = "category:error", span = { GridItemSpan(maxLineSpan) }) {
-                    ImmersiveMessageState(stringResource(R.string.couldnt_load, title))
+                    ImmersiveMessageState(
+                        message = stringResource(R.string.couldnt_load, title),
+                        actionLabel = stringResource(R.string.home_retry),
+                        onAction = { viewModel.reload(genre) },
+                    )
                 }
             }
         }

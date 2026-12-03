@@ -17,12 +17,18 @@ class CategoryViewModel constructor(private val repository: AppRepository = Grap
     val playlists: StateFlow<Response<List<LibraryEntry>>> = _playlists
 
     private var genreKey: String? = null
+    private var job: kotlinx.coroutines.Job? = null
 
-    fun load(genre: String) {
-        if (genreKey == genre) return
+    fun load(genre: String, force: Boolean = false) {
+        if (!force && genreKey == genre) return
         genreKey = genre
-        viewModelScope.launch(Dispatchers.IO) {
+        job?.cancel()
+        _playlists.value = Response.Loading()
+        job = viewModelScope.launch(Dispatchers.IO) {
             repository.provideCategoryPlaylists(genre).collect { _playlists.value = it }
         }
     }
+
+    /** Try again on the same genre: the key no longer blocks a reload. */
+    fun reload(genre: String) = load(genre, force = true)
 }

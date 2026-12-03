@@ -38,6 +38,7 @@ import com.adlen.sonora.app.data.api.Response
 import com.adlen.sonora.app.data.entity.AlbumsModel
 import com.adlen.sonora.app.ui.immersive.Immersive
 import com.adlen.sonora.app.ui.immersive.components.ImmersiveListRow
+import com.adlen.sonora.app.ui.immersive.components.ImmersiveMessageState
 import com.adlen.sonora.app.ui.immersive.components.ImmersiveSongRowSkeleton
 import com.adlen.sonora.app.ui.immersive.components.SectionHeader
 import com.adlen.sonora.app.ui.immersive.components.immersiveClickable
@@ -105,7 +106,15 @@ fun ImmersiveArtistReleasesScreen(navController: NavController, artistName: Stri
             if (overview is Response.Loading) {
                 items(6, key = { "skeleton:release:$it" }) { index -> ImmersiveSongRowSkeleton(index) }
             }
-            when (filter) {
+            if (overview is Response.Error) {
+                item(key = "releases:error") {
+                    ImmersiveMessageState(
+                        message = stringResource(R.string.couldnt_load, artistName),
+                        actionLabel = stringResource(R.string.home_retry),
+                        onAction = { artistViewModel.loadArtistOverview(artistName, artistId) },
+                    )
+                }
+            } else when (filter) {
                 "albums" -> releaseRows(albums, ::openAlbum)
                 "singles" -> releaseRows(singles, ::openAlbum)
                 "featured" -> releaseRows(featuredOn, ::openAlbum)
