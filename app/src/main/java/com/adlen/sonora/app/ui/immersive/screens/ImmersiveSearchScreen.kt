@@ -471,6 +471,20 @@ private fun LazyListScope.searchResults(
     }
 
     if (filter == SearchFilter.Profiles) {
+        when {
+            loading -> immersiveSongListSkeleton(keyPrefix = "skeleton:profiles")
+            failed -> item(key = "profiles:failed") {
+                ImmersiveMessageState(
+                    message = stringResource(R.string.search_failed),
+                    actionLabel = stringResource(R.string.home_retry),
+                    onAction = onRetry,
+                )
+            }
+            profiles.isEmpty() -> item(key = "profiles:empty") {
+                ImmersiveMessageState(stringResource(R.string.assisted_curation_search_empty_view_no_result_title, text.trim()))
+            }
+        }
+        if (loading || failed || profiles.isEmpty()) return
         items(profiles.size, key = { "profile:${profiles[it].uri}" }) { i ->
             val card = profiles[i]
             ImmersiveListRow(

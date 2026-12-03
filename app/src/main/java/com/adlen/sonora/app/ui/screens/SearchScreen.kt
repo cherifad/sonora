@@ -323,6 +323,9 @@ fun SumUpSearchScreen(
                 SearchStatus(text, loading, failed) { searchViewModel.retry() }
             }
             if (filter == SearchFilter.Profiles) {
+                if (profiles.isEmpty()) item {
+                    SearchStatus(text, loading, failed) { searchViewModel.retry() }
+                }
                 items(profiles.size) { i ->
                     val u = profiles[i]
                     SearchProfileRow(u.title, u.images.firstOrNull()?.url) {
