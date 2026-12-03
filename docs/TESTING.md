@@ -325,6 +325,10 @@ Pour une capture sans téléphone appairé (build debug) :
 La liaison réelle (Data Layer) demande un téléphone et une montre appairés : le compagnon y lit
 l'état publié par le téléphone et lui renvoie les commandes.
 
+**Téléphone branché sur le PC (adb côté Windows)** : WSL ne voit pas l'USB, donc
+`ADB=/mnt/c/platform-tools/adb.exe` et `tools/sonora-cli` restent utilisables. Pour taper un
+élément sans deviner les coordonnées : `ADB=… tools/adb-tap.sh "Albums"` (le texte visible).
+
 **Bibliothèque de captures** : l'album de test ne suffit pas à remplir les écrans.
 `tools/make-mock-library.sh` génère 12 albums (62 titres, pochettes dégradées, vrais tags) à
 partir de ffmpeg, dans le dossier scanné par Navidrome :
