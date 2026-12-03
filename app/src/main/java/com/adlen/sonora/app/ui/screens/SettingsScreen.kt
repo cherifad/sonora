@@ -452,6 +452,7 @@ private fun StorageInfoRows(ctx: android.content.Context) {
     )
     val limits = listOf(2L, 8L, 32L, 0L)
     var maxBytes by remember { mutableStateOf(com.adlen.sonora.app.data.preferences.maxDownloadBytes(ctx)) }
+    var askClear by remember { mutableStateOf(false) }
     val limitText = if (maxBytes <= 0) stringResource(R.string.download_storage_limit_unlimited)
         else android.text.format.Formatter.formatShortFileSize(ctx, maxBytes)
     Column(
@@ -465,16 +466,26 @@ private fun StorageInfoRows(ctx: android.content.Context) {
         Text(limitText, color = AppMuted, fontSize = 12.sp)
     }
     Column(
-        Modifier.fillMaxWidth().clickable {
-            com.adlen.sonora.app.data.offline.StorageInfo.clearCache(ctx) { left ->
-                cache = left
-                android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_storage_cache_cleared), android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }.padding(horizontal = 20.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable { askClear = true }.padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
         Text(stringResource(R.string.settings_storage_cache_clear), color = AppText, fontSize = 16.sp)
         Text(cacheText, color = AppMuted, fontSize = 12.sp)
     }
+    if (askClear) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { askClear = false },
+        containerColor = tone(0xFF282828),
+        text = { Text(stringResource(R.string.settings_storage_cache_clear_confirm), color = AppText) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                askClear = false
+                com.adlen.sonora.app.data.offline.StorageInfo.clearCache(ctx) { left ->
+                    cache = left
+                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_storage_cache_cleared), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }) { Text(stringResource(R.string.settings_storage_cache_clear), color = Color(0xFFE5534B)) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { askClear = false }) { Text(stringResource(R.string.cancel), color = AppText) } },
+    )
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
         Text(stringResource(R.string.settings_storage_free_title), color = AppText, fontSize = 16.sp)
         Text(free, color = AppMuted, fontSize = 12.sp)

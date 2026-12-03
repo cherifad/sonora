@@ -688,4 +688,5 @@
     <string name="upload_settings_reconnect">Se reconnecter</string>
     <string name="tls_reset_confirm">Oublier le certificat épinglé ? La prochaine connexion fera confiance au certificat que le serveur présente.</string>
     <string name="tls_reset_confirm_button">Réinitialiser</string>
+    <string name="settings_storage_cache_clear_confirm">Vider le cache ? Les pochettes et fichiers temporaires sont supprimés ; les téléchargements restent.</string>
 </resources>

@@ -314,6 +314,7 @@ private fun DownloadsPage(navController: NavController, open: (SettingsPage) -> 
     var cacheBytes by remember { mutableStateOf(com.adlen.sonora.app.data.offline.StorageInfo.cacheBytes(ctx)) }
     var wifiOnly by remember { mutableStateOf(com.adlen.sonora.app.data.preferences.isWifiOnly(ctx)) }
     var maxBytes by remember { mutableStateOf(com.adlen.sonora.app.data.preferences.maxDownloadBytes(ctx)) }
+    var askClear by remember { mutableStateOf(false) }
     val size = android.text.format.Formatter.formatShortFileSize(ctx, com.adlen.sonora.app.data.offline.OfflineStore.totalBytes())
     val count = com.adlen.sonora.app.data.offline.OfflineStore.tracks.size
     val cache = android.text.format.Formatter.formatShortFileSize(ctx, cacheBytes)
@@ -361,12 +362,7 @@ private fun DownloadsPage(navController: NavController, open: (SettingsPage) -> 
             row {
                 ImmersiveGroupRow(
                     stringResource(R.string.settings_storage_cache_clear), detail = cache,
-                    onClick = {
-                        com.adlen.sonora.app.data.offline.StorageInfo.clearCache(ctx) { left ->
-                            cacheBytes = left
-                            android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_storage_cache_cleared), android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    },
+                    onClick = { askClear = true },
                 )
             }
             row {
@@ -395,6 +391,21 @@ private fun DownloadsPage(navController: NavController, open: (SettingsPage) -> 
         dismissButton = {
             TextButton(onClick = { ask = false }) { Text(stringResource(R.string.add_to_playlist_button_cancel), color = Immersive.Accent) }
         },
+    )
+    if (askClear) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { askClear = false },
+        containerColor = Color(0xFF2C2C2E),
+        text = { Text(stringResource(R.string.settings_storage_cache_clear_confirm), style = Immersive.Body) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                askClear = false
+                com.adlen.sonora.app.data.offline.StorageInfo.clearCache(ctx) { left ->
+                    cacheBytes = left
+                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_storage_cache_cleared), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }) { Text(stringResource(R.string.settings_storage_cache_clear), color = Immersive.Destructive) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { askClear = false }) { Text(stringResource(R.string.cancel), color = Immersive.Text) } },
     )
 }
 
