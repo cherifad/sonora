@@ -199,8 +199,10 @@ object PodcastDownloader {
     private suspend fun work(r: Request) {
         // Cancelled while it waited in the queue.
         if (synchronized(pending) { !pending.containsKey(r.trackId) }) return
-        // Data saver on mobile data: like music downloads, wait for Wi-Fi rather than spend data.
-        while (com.adlen.sonora.app.data.DataSaver.active) {
+        // Data saver, or "downloads on Wi-Fi only", on mobile data: wait for Wi-Fi like music.
+        while (com.adlen.sonora.app.data.DataSaver.active ||
+            (com.adlen.sonora.app.data.preferences.isWifiOnly(Graph.app) && com.adlen.sonora.app.data.DataSaver.metered)
+        ) {
             delay(5_000)
             if (synchronized(pending) { !pending.containsKey(r.trackId) }) return
         }
@@ -208,6 +210,15 @@ object PodcastDownloader {
             val outcome: OfflineStatus? = try {
                 setStatus(r.trackId, OfflineStatus.Downloading(-1f))
                 val t = download(r)
+                // Episodes are large: they answer to the same limit and free-space reserve as songs.
+                val fits = OfflineDownloader.withinDownloadBudget(
+                    usedBytes = OfflineStore.totalBytes(),
+                    freeBytes = Graph.app.filesDir.usableSpace,
+                    maxBytes = com.adlen.sonora.app.data.preferences.maxDownloadBytes(Graph.app),
+                    keepFreeBytes = com.adlen.sonora.app.data.preferences.keepFreeBytes(Graph.app),
+                    expectedBytes = t.bytes,
+                )
+                if (!fits) throw Unavailable(com.adlen.sonora.engine.R.string.download_storage_full, "download limit or free space")
                 OfflineStore.add(t)
                 withContext(Dispatchers.Main) { requests.remove(r.trackId) }
                 null
