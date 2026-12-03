@@ -6,7 +6,9 @@ import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSink
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheWriter
@@ -42,6 +44,20 @@ internal object StreamCache {
         }
 
     /**
+     * The network under the cache. A server entered as `http://` often redirects to `https://`,
+     * and Media3's HTTP source refuses a redirect that changes protocol by default: the API
+     * calls (OkHttp) would work while the audio never started.
+     */
+    private fun upstream(context: Context): DataSource.Factory =
+        DefaultDataSource.Factory(
+            context,
+            DefaultHttpDataSource.Factory()
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(15_000)
+                .setReadTimeoutMs(15_000),
+        )
+
+    /**
      * The data source the player reads through. It never writes: the warm-up below is the only
      * writer, so a song being carried into the cache while the player reads it cannot leave two
      * writers fighting over the same span (which fails the second one).
@@ -49,7 +65,7 @@ internal object StreamCache {
     fun playerSource(context: Context): CacheDataSource.Factory =
         CacheDataSource.Factory()
             .setCache(get(context))
-            .setUpstreamDataSourceFactory(DefaultDataSource.Factory(context))
+            .setUpstreamDataSourceFactory(upstream(context))
             .setCacheWriteDataSinkFactory(null)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
@@ -57,7 +73,7 @@ internal object StreamCache {
     private fun writingSource(context: Context): CacheDataSource.Factory =
         CacheDataSource.Factory()
             .setCache(get(context))
-            .setUpstreamDataSourceFactory(DefaultDataSource.Factory(context))
+            .setUpstreamDataSourceFactory(upstream(context))
             .setCacheWriteDataSinkFactory(
                 CacheDataSink.Factory()
                     .setCache(get(context))
