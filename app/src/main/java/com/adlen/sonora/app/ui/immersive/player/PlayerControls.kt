@@ -139,6 +139,7 @@ internal fun PlayerScrubber(
             onValueChange = scrub::drag,
             onValueChangeFinished = { scrub.release { onSeek((it * state.durationMs).toLong()) } },
             loading = state.buffering && !scrub.scrubbing,
+            contentDescription = stringResource(R.string.accessibility_seek),
         )
         ScrubTimes(frame, scrub, state)
     }
@@ -189,9 +190,7 @@ internal fun CircleGlyph(
     )
     Box(
         modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(LocalPlayerTint.current.copy(alpha = discAlpha))
+            .size(48.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -201,6 +200,10 @@ internal fun CircleGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
+        Box(
+            modifier = Modifier.size(34.dp).clip(CircleShape).background(LocalPlayerTint.current.copy(alpha = discAlpha)),
+            contentAlignment = Alignment.Center,
+        ) {
         Crossfade(
             targetState = icon,
             animationSpec = tween(durationMillis = 180),
@@ -212,6 +215,7 @@ internal fun CircleGlyph(
                 tint = LocalPlayerTint.current,
                 modifier = Modifier.size(19.dp),
             )
+        }
         }
     }
 }
@@ -251,12 +255,16 @@ internal fun TransportRow(
             heightScale = PLAYER_SKIP_HEIGHT_SCALE,
             onClick = onPrevious,
         )
-        if (isLoading) {
-            // Same footprint as the play/pause target: a smaller box would shunt everything below it.
-            Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(38.dp))
+        Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
+            // A ring around the glyph while it loads: replacing the button with a spinner left a
+            // stalled stream with no way to pause it.
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = Color.White.copy(alpha = 0.55f),
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(playTouch - 4.dp),
+                )
             }
-        } else {
             TransportGlyph(
                 icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 contentDescription = stringResource(if (isPlaying) R.string.immersive_player_pause else R.string.immersive_player_play),
@@ -336,6 +344,7 @@ internal fun VolumeRow(volume: PlayerVolume) {
             idleHeight = 6.dp,
             activeHeight = 10.dp,
             modifier = Modifier.weight(1f),
+            contentDescription = stringResource(R.string.accessibility_volume),
         )
         Spacer(Modifier.width(10.dp))
         Icon(
@@ -516,7 +525,7 @@ internal fun PlayerActionRow(
                     val placeable = measurable.measure(constraints.copy(minWidth = 0))
                     layout(constraints.maxWidth, placeable.height) {
                         val centred = (constraints.maxWidth - placeable.width) / 2f
-                        placeable.place((centred * (1f - toStart.value)).roundToInt(), 0)
+                        placeable.placeRelative((centred * (1f - toStart.value)).roundToInt(), 0)
                     }
                 },
             ) {

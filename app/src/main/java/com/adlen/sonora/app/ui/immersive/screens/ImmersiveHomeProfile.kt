@@ -104,14 +104,13 @@ internal fun AvatarDisc(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ImmersiveProfileSheet(onOpen: (route: String) -> Unit, onDismiss: () -> Unit) {
+internal fun ImmersiveProfileSheet(onOpen: (route: String) -> Unit, onDismiss: () -> Unit, onOpenAbout: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val config = com.adlen.sonora.subsonic.SubsonicSettings.load(context)
     val name = config?.username ?: ProfileCache.name.orEmpty()
     val avatar = ProfileCache.imageUrl
     val myId = ProfileCache.id
     var showServer by remember { mutableStateOf(false) }
-    var about by remember { mutableStateOf(false) }
     // Opened in full: half-open, the sheet and its list both moved under the finger.
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -159,10 +158,11 @@ internal fun ImmersiveProfileSheet(onOpen: (route: String) -> Unit, onDismiss: (
             SheetRow(stringResource(R.string.settings_title), stringResource(R.string.settings_detail)) {
                 onOpen(Routes.Settings.route)
             }
-            SheetRow("Server", config?.baseUrl ?: "No server configured") { showServer = true }
-            if (about) AboutSheet(onDismiss = { about = false })
+            SheetRow(stringResource(R.string.server_title), config?.baseUrl ?: stringResource(R.string.server_no_server)) { showServer = true }
             SheetRow(stringResource(R.string.creator_biography_section_title), stringResource(R.string.about_detail)) {
-                about = true
+                // Over the sheet, About left two stacked sheets; close this one first.
+                onDismiss()
+                onOpenAbout()
             }
         }
     }

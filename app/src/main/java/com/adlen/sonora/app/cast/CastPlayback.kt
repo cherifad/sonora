@@ -294,7 +294,7 @@ object CastPlayback {
         }
         // Skipped again while the song was opened (an extension may take seconds).
         if (gen != generation || track !== t || phase != Phase.READY) return
-        val direct = directUrl(t)
+        val direct: String? = null
         val url = direct ?: CastServer.publish(entry)
         val cover = coverUrl(t)
         loadRequest = ++requestId
@@ -307,13 +307,6 @@ object CastPlayback {
             t.title, t.artist, t.album, cover, at, wantPlaying))
         log("load sent: ${entry.mime}, ${if (entry.length >= 0) "${entry.length / 1024} KB" else "length unknown"}, " +
             "${if (direct != null) "direct address" else "through the phone"}, from ${at / 1000} s${if (wantPlaying) "" else ", paused"}")
-    }
-
-    /** An extension's plain address (no headers, no DASH) the device can fetch itself, or null. */
-    private fun directUrl(t: LocalTrack): String? {
-        if (t.uri.scheme != com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME || t in directFailed) return null
-        val s = runCatching { com.adlen.sonora.app.extensions.ExtensionAudio.resolve(t.uri) }.getOrNull() ?: return null
-        return s.url.takeIf { s.manifest == null && s.headers.isEmpty() && (it.startsWith("https://") || it.startsWith("http://")) }
     }
 
     private fun coverUrl(t: LocalTrack): String? {

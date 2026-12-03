@@ -361,12 +361,14 @@ fun LibraryScreen(navController: NavController) {
 /** Playlists / By me / Artists / Albums / Podcasts / Songs: one chip chosen at a time; the chosen one again clears it. */
 @Composable
 private fun LibraryChipRow(chosen: com.adlen.sonora.app.data.local.LibraryChip, onTap: (com.adlen.sonora.app.data.local.LibraryChip) -> Unit) {
-    val chips = listOf(
+    val chips = listOfNotNull(
         com.adlen.sonora.app.data.local.LibraryChip.PLAYLISTS to R.string.library_chip_playlists,
         com.adlen.sonora.app.data.local.LibraryChip.BY_ME to R.string.library_chip_by_me,
         com.adlen.sonora.app.data.local.LibraryChip.ARTISTS to R.string.library_chip_artists,
         com.adlen.sonora.app.data.local.LibraryChip.ALBUMS to R.string.library_chip_albums,
-        com.adlen.sonora.app.data.local.LibraryChip.PODCASTS to R.string.library_chip_podcasts,
+        // No podcast support in this backend: the chip would open an empty list.
+        (com.adlen.sonora.app.data.local.LibraryChip.PODCASTS to R.string.library_chip_podcasts)
+            .takeIf { com.adlen.sonora.app.data.api.Features.PODCASTS },
         com.adlen.sonora.app.data.local.LibraryChip.SONGS to R.string.library_chip_songs,
     )
     Row(

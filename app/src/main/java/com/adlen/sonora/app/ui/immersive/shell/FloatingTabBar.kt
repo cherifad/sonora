@@ -53,7 +53,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -100,6 +100,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -168,6 +169,7 @@ internal fun FloatingTabBar(
         if (standaloneTab != null) {
             ExpandedStandaloneTab(
                 standaloneTab = standaloneTab,
+                selected = standaloneTab.key == selectedTabKey,
                 shapes = shapes,
                 colors = colors,
                 tabBarContentModifier = tabBarContentModifier,
@@ -392,7 +394,9 @@ private fun ExpandedTabs(
                             // its label happens to be.
                             .weight(1f)
                             .clip(shapes.tabShape)
-                            .clickable(
+                            .selectable(
+                                selected = tab.key == selectedTabKey,
+                                role = Role.Tab,
                                 onClick = tab.onClick,
                                 indication = null,
                                 interactionSource = remember { MutableInteractionSource() },
@@ -434,6 +438,7 @@ private fun ExpandedTabs(
 @Composable
 private fun ExpandedStandaloneTab(
     standaloneTab: FloatingTabBarTab,
+    selected: Boolean,
     shapes: FloatingTabBarShapes,
     colors: FloatingTabBarColors,
     modifier: Modifier,
@@ -446,7 +451,9 @@ private fun ExpandedStandaloneTab(
         modifier = modifier
             .background(colors.backgroundColor, shapes.standaloneTabShape)
             .then(tabBarContentModifier())
-            .clickable(
+            .selectable(
+                selected = selected,
+                role = Role.Tab,
                 onClick = standaloneTab.onClick,
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },

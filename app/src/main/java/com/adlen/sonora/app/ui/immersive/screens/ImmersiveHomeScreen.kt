@@ -110,12 +110,15 @@ fun ImmersiveHomeScreen(navController: NavController) {
     val homeTitle = stringResource(R.string.navigationbar_musicappitems_home_title)
     val title = feed?.greeting?.takeIf { it.isNotBlank() } ?: homeTitle
     var showProfile by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
     if (showProfile) {
         ImmersiveProfileSheet(
             onOpen = { route -> showProfile = false; navController.navigate(route) },
             onDismiss = { showProfile = false },
+            onOpenAbout = { showAbout = true },
         )
     }
+    if (showAbout) com.adlen.sonora.app.ui.components.AboutSheet(onDismiss = { showAbout = false })
 
     // The context playing right now (empty while paused), derived once for every card: a card
     // only recomposes when its own answer flips, not on every change of the player's state.
@@ -189,10 +192,6 @@ fun ImmersiveHomeScreen(navController: NavController) {
                             val hero = index == 0 && section.items.none { it is HomeItem.Artist }
                             if (hero) HeroSection(navController, section, playingContext) else ShelfSection(navController, section, playingContext)
                         }
-                    }
-                    // Sections from extensions (home.sections), after Spotify's own.
-                    item(key = "home:extensions") {
-                        com.adlen.sonora.app.extensions.ExtensionBlocks(com.adlen.sonora.extensions.Hook.HOME, com.adlen.sonora.extensions.Surface.HOME, "{}")
                     }
                 }
                 home is Response.Loading -> immersiveFeedSkeleton(firstIsHero = true)

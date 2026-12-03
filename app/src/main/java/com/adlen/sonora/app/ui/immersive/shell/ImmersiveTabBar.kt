@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -41,6 +41,7 @@ import com.adlen.sonora.engine.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -298,7 +299,7 @@ internal fun ImmersiveNavigationRail(navController: NavController, modifier: Mod
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .clickable { tabs.onTabClick(item) }
+                    .selectable(selected = selected, role = Role.Tab) { tabs.onTabClick(item) }
                     .background(if (selected) Color.White.copy(alpha = 0.08f) else Color.Transparent)
                     .padding(horizontal = 10.dp, vertical = 10.dp),
             ) {

@@ -397,6 +397,39 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 2 | Streams follow an http→https redirect (the API worked, the audio never started) | `fix(subsonic)` |
 | 2026-11-18 | 10 | Optional app lock behind the phone's own biometric prompt, both looks | `feat(security)` |
 | 2026-11-18 | 9 | Navigation rail on tablets, two-pane checked, four screenshots in the README | `docs(ui)` |
+| 2026-12-03 | 11 | Classic Settings: Downloads and Extensions tabs were gated on indices 98/99 and unreachable | `fix(settings)` |
+| 2026-12-03 | 11 | Immersive Playback page opens streaming quality, crossfade and the equalizer | `fix(settings)` |
+| 2026-12-03 | 11 | A failed library load reaches the screens as an error with Retry, not an empty library | `fix(library)` |
+| 2026-12-03 | 11 | Library hides the Podcasts chip while the backend has no podcasts | `fix(library)` |
+| 2026-12-03 | 11 | Refused likes reach the rollback/outbox path; library changes fire after each edit | `fix(subsonic)` |
+| 2026-12-03 | 11 | Skips follow the player's shuffle order; queue rows act on their own position | `fix(player)` |
+| 2026-12-03 | 11 | Playlist rows carry a row id, so removing one copy of a song no longer takes both | `fix(subsonic)` |
+| 2026-12-03 | 11 | "Clear queue" drops the upcoming songs and keeps playing; no phantom now-playing | `fix(player)` |
+| 2026-12-03 | 11 | Server form and its errors use string resources (fr included), not raw exception text | `fix(setup)` |
+| 2026-12-03 | 11 | Immersive accent picker marks the colour the look actually draws, and can reset it | `fix(settings)` |
+| 2026-12-03 | 11 | Stream cache is keyed by server + song, so a server change cannot serve another song | `fix(player)` |
+| 2026-12-03 | 11 | Search results scroll above the keyboard in both looks | `fix(search)` |
+| 2026-12-03 | 11 | Hidden songs page reachable from Settings, where it can be undone | `fix(settings)` |
+| 2026-12-03 | 11 | Settings no longer calls composables conditionally (slot-table crash risk) | `fix(settings)` |
+| 2026-12-03 | 11 | Copy no longer credits Spotify for the server's streams, playback or likes | `fix(strings)` |
+| 2026-12-03 | 11 | Setup's companion step turns its Connect button into Continue once connected | `fix(setup)` |
+| 2026-12-03 | — | Extensions store, discovery, ratings and repositories removed; install from file/address stays | `refactor(extensions)` |
+| 2026-12-03 | — | Third-party extensions removed end to end: engine, sandbox, hooks, UI, audio/lyrics/download sources | `refactor(extensions)!` |
+| 2026-12-03 | 11 | Download bytes verified against the announced length; budget counts the new file | `fix(offline)` |
+| 2026-12-03 | 11 | Interrupted uploads recover; the upload index is written atomically | `fix(upload)` |
+| 2026-12-03 | 11 | A server change clears the previous caches; stream cache emptied through its API | `fix(subsonic)` |
+| 2026-12-03 | 11 | Clear cache asks first and never deletes the open stream cache | `fix(storage)` |
+| 2026-12-03 | 11 | Saved-in playlist row, About sheet, Profiles/recents/category/releases states | `fix(ui)` |
+| 2026-12-03 | 11 | Genres merged by spelling; grid tiles get the row menu; tab strip opaque | `fix(ui)` |
+| 2026-12-03 | 11 | Sliders named, tabs selectable, larger targets, cutout and RTL | `fix(a11y)` |
+| 2026-12-03 | 11 | Language picker lists translated locales; plural-hostile strings reworded | `fix(i18n)` |
+| 2026-12-03 | 11 | Dead bottom-bar state and player route removed; cold-start links handled | `refactor(nav)` |
+| 2026-12-03 | 11 | Podcast downloads obey Wi-Fi only and the download budget | `fix(podcast)` |
+| 2026-12-03 | — | Prerelease tags skip the stable release and ingest-image workflows | `ci(release)` |
+| 2026-12-03 | 11 | The companion form in Settings says Reconnect after a successful connection | `fix(upload)` |
+| 2026-12-03 | 11 | Resetting the certificate trust asks first; a mis-tap no longer breaks every request | `fix(settings)` |
+| 2026-12-03 | 11 | Immersive player uses the heart for Liked Songs, as the album pages do | `fix(player)` |
+| 2026-12-03 | 11 | Play/pause stays tappable while buffering; a ring shows the wait | `fix(player)` |
 
 ## Decisions and risks
 

@@ -326,13 +326,6 @@ fun MiniPlayer(navController: NavHostController) {
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
                                 // The extension the sound comes from, discreet, as the output's name.
-                                playingExtensionName()?.let { name ->
-                                    Text(
-                                        text = " · $name", color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp,
-                                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                        modifier = Modifier.widthIn(max = 110.dp),
-                                    )
-                                }
                                 if (routeLabel != null) {
                                     Icon(
                                         imageVector = if (route.kind == AudioRoute.Kind.BLUETOOTH) Icons.Filled.BluetoothAudio else Icons.Filled.Headphones,

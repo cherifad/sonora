@@ -66,7 +66,7 @@ import com.adlen.sonora.app.ui.navigation.PlayerSheet
 import com.adlen.sonora.app.ui.viewmodel.PlayerViewModel
 import kotlin.math.abs
 
-private val GLYPH_SLOT = 40.dp
+private val GLYPH_SLOT = 48.dp
 private val GLYPH_SIZE = 32.dp
 private val ART_CORNER = 8.dp
 private val MINI_HEIGHT = 56.dp
@@ -136,27 +136,29 @@ fun ImmersiveMiniPlayer(navController: NavController, modifier: Modifier = Modif
                 Text(text = singer, style = Immersive.Subhead.copy(lineHeight = 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (buffering) {
-            Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Immersive.Text, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
-            }
-        } else {
-            Box(
-                Modifier.size(GLYPH_SLOT).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                    Haptics.click()
-                    // The same optimistic update as the Classic mini player: the glyph flips at once.
-                    if (playing) SongPlayer.pause() else SongPlayer.play()
-                    vm.updateSongState(cover, vm.currentSongTitle.value, vm.currentSongSinger.value, !playing, vm.currentSongId.value, vm.currentSongIndex.value, vm.currentSongAlbum.value)
-                },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = stringResource(if (playing) R.string.immersive_player_pause else R.string.immersive_player_play),
-                    tint = Immersive.Text,
-                    modifier = Modifier.size(GLYPH_SIZE),
+        Box(
+            Modifier.size(GLYPH_SLOT).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                Haptics.click()
+                // The same optimistic update as the Classic mini player: the glyph flips at once.
+                if (playing) SongPlayer.pause() else SongPlayer.play()
+                vm.updateSongState(cover, vm.currentSongTitle.value, vm.currentSongSinger.value, !playing, vm.currentSongId.value, vm.currentSongIndex.value, vm.currentSongAlbum.value)
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            // A ring, not a spinner instead of the button: a buffering stream stays pauseable.
+            if (buffering) {
+                CircularProgressIndicator(
+                    color = Immersive.Text.copy(alpha = 0.55f),
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(GLYPH_SIZE + 8.dp),
                 )
             }
+            Icon(
+                imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(if (playing) R.string.immersive_player_pause else R.string.immersive_player_play),
+                tint = Immersive.Text,
+                modifier = Modifier.size(GLYPH_SIZE),
+            )
         }
         Box(
             Modifier.size(GLYPH_SLOT).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {

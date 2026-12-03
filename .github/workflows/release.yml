@@ -19,6 +19,9 @@ jobs:
   # is installed in the car. (Android Automotive OS — the car running Android itself — is a
   # separate, rare target: see automotive.yml.)
   build:
+    # Prereleases (v1.7.0-beta.1…) are published by hand with their own notes: this
+    # pipeline is for a stable tag on main, or a manual run.
+    if: ${{ github.ref_type != 'tag' || !contains(github.ref_name, '-') }}
     strategy:
       fail-fast: false
       matrix:

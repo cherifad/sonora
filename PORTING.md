@@ -15,9 +15,9 @@ backend Spotify a été remplacé par un backend **Subsonic/OpenSubsonic** pour 
 | Configuration serveur | Oui : écran natif au premier lancement + dialog depuis Settings / menu profil |
 | Authentification | Token Subsonic `u`/`t = md5(password + salt)`/`s`, ou clé API OpenSubsonic (`apiKey`) quand le serveur l'annonce ; identifiants chiffrés (Keystore) |
 | Menu profil | Oui : Settings / Server / About (plus d'entrées Spotify ni de « Log out ») |
-| Settings | Oui : serveur, apparence, à propos ; onglets Downloads/Extensions masqués |
+| Settings | Oui : serveur, lecture, téléchargements, apparence, à propos |
 | Filtres Home | Oui : All / Music seulement (pas de podcasts/audiobooks) |
-| Onboarding | Oui, **une seule séquence** : serveur Subsonic (étape 1) → look (Immersive/Classic) → permissions ; étapes Spotify (intro/qualité/extensions) sautées |
+| Onboarding | Oui, **une seule séquence** : serveur Subsonic (étape 1) → look (Immersive/Classic) → stockage → compagnon → permissions |
 | Menu profil | Oui, Classic et Immersive : Settings / Server / About |
 | Sortie audio | Oui : « This phone » local ; plus de liste Connect ni de sonde qualité Spotify |
 | Look | Oui : **Immersive par défaut** (celui du README) ; Classic dans Settings → Display → Look |
@@ -40,7 +40,7 @@ backend Spotify a été remplacé par un backend **Subsonic/OpenSubsonic** pour 
 | Téléchargements / hors ligne | Oui : le serveur sert lui-même le fichier (`stream`, original ou transcodé), file `OfflineDownloader` + WorkManager (notification de progression), fichiers chiffrés, reprise HTTP `Range`, quota (8 Go / 500 Mo libres), Wi-Fi only ; hors ligne, seuls les titres téléchargés jouent (bandeau + message pour les autres) |
 | Stockage | Oui : téléchargements (nombre/taille), cache + vider, espace libre, tout supprimer |
 | Partage | Oui : feuille de partage Android native (`titre — artiste`), sans Spotify Code ni lien `open.spotify.com` |
-| Podcasts, Connect, Jam, Blends, Canvas, Genius, extensions, pubs/DRM | **Désactivés / stubs** |
+| Podcasts, Connect, Jam, Blends, Canvas, Genius, extensions, pubs/DRM | **Désactivés / stubs / retirés** |
 
 Le lecteur est un simple `ExoPlayer` dans le module `:api-subsonic` ; il n'y a plus de
 WebView, de DRM Widevine ni de blocage de pubs.
@@ -103,7 +103,7 @@ Exemples d'URL :
 
 1. ~~Écran de configuration serveur + auth par token~~ ✅ (M1).
 2. Remplacer/retirer les écrans et le code Spotify-only (Connect, Jam, Blends, podcasts,
-   Canvas, Genius, extensions, pubs, DRM) — ils restent dans ce fork.
+   Canvas, Genius, extensions, pubs, DRM) — les extensions ont été retirées du fork.
 3. MediaSession + notification + lecture en arrière-plan (le spike n'a qu'un ExoPlayer
    en processus).
 4. CRUD playlists, favoris, downloads/offline. ✅ (M4/M5)

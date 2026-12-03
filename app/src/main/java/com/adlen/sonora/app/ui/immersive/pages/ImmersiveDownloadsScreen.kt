@@ -164,14 +164,6 @@ fun ImmersiveDownloadsScreen(navController: NavController) {
                         modifier = Modifier.padding(horizontal = Immersive.Gutter, vertical = 6.dp),
                     )
                 }
-                // No extension gives download files: say it where downloads would fail.
-                if (!com.adlen.sonora.host.android.SonoraRuntime.isSubsonic && !com.adlen.sonora.app.extensions.Extensions.hasDownloadSource()) item(key = "source") {
-                    NoticeCard(
-                        title = stringResource(R.string.downloads_need_source),
-                        detail = null,
-                        onClick = { navController.navigate(Routes.Extensions.route) },
-                    )
-                }
                 // One tap empties the queue; the songs already downloaded stay untouched.
                 if (stoppable > 0) item(key = "stop_all") {
                     NoticeCard(

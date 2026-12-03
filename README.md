@@ -131,12 +131,11 @@ api-subsonic/   Subsonic/OpenSubsonic backend + Media3 player
 api-spotify/    upstream Spotify engine (kept for reference, never started)
 host-android/   Android runtime (SonoraRuntime, playback service)
 host-cdp/       upstream CDP tooling (reference)
-extensions/     upstream extension sandbox (reference)
 docs/           testing, releasing, Navidrome compatibility, screenshots
 tools/          emulator, AVD and device scripts
 ```
 
-The `api-spotify`, `host-cdp` and `extensions` modules are still compiled because the upstream
+The `api-spotify` and `host-cdp` modules are still compiled because the upstream
 UI references them; the app itself only starts the Subsonic backend.
 
 ## Docs

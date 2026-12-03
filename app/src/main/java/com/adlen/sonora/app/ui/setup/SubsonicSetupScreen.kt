@@ -46,12 +46,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.adlen.sonora.engine.R
 import com.adlen.sonora.host.android.SonoraRuntime
 import com.adlen.sonora.subsonic.SubsonicClient
 import com.adlen.sonora.subsonic.SubsonicConfig
-import com.adlen.sonora.subsonic.SubsonicFailure
+import com.adlen.sonora.subsonic.SubsonicException
+import com.adlen.sonora.subsonic.SubsonicNetworkException
 import com.adlen.sonora.subsonic.SubsonicSettings
 import com.adlen.sonora.app.data.preferences.Look
 import com.adlen.sonora.app.data.preferences.LookPref
@@ -75,7 +78,7 @@ fun SubsonicSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             Box(Modifier.fillMaxSize().background(Immersive.Page)) {
-                ImmersivePage(title = "Server", onBack = onDismiss) {
+                ImmersivePage(title = stringResource(R.string.server_title), onBack = onDismiss) {
                     item(key = "server-form") {
                         Column(Modifier.padding(horizontal = Immersive.Gutter)) {
                             SubsonicServerForm(
@@ -107,7 +110,7 @@ fun SubsonicSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
                         .padding(24.dp),
                 ) {
                     Text(
-                        text = "Server",
+                        text = stringResource(R.string.server_title),
                         color = AppText,
                         fontFamily = AppSans,
                         fontWeight = FontWeight.Bold,
@@ -201,7 +204,7 @@ internal fun SubsonicServerForm(
     fun connect() {
         val trimmedUrl = url.trim()
         if (trimmedUrl.isBlank() || username.isBlank() || password.isBlank()) {
-            error = "Fill in the server URL, username and password."
+            error = context.getString(R.string.server_form_fill_required)
             return
         }
         val config = SubsonicConfig(
@@ -223,15 +226,13 @@ internal fun SubsonicServerForm(
                 SonoraRuntime.updateSubsonicConfig(config)
                 onSaved()
             }.onFailure {
-                error = (it as? SubsonicFailure)?.userMessage
-                    ?: it.message
-                    ?: "Could not connect to the server."
+                error = failureText(context, it)
             }
         }
     }
 
     ServerField(
-        label = "Server URL",
+        label = stringResource(R.string.server_form_url),
         value = url,
         onValueChange = { url = it },
         immersive = immersive,
@@ -240,19 +241,19 @@ internal fun SubsonicServerForm(
     if (url.trim().startsWith("http://")) {
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "HTTP sends the password and the token in clear text on the network. Use HTTPS when the server supports it.",
+            text = stringResource(R.string.server_form_http_warning),
             style = if (immersive) Immersive.Caption else TextStyle(fontFamily = AppSans, fontSize = 12.sp, lineHeight = 16.sp),
             color = Color(0xFFFFB74D),
         )
     }
     ServerField(
-        label = "Username",
+        label = stringResource(R.string.server_form_username),
         value = username,
         onValueChange = { username = it },
         immersive = immersive,
     )
     ServerField(
-        label = "Password / app password",
+        label = stringResource(R.string.server_form_password),
         value = password,
         onValueChange = { password = it },
         immersive = immersive,
@@ -260,7 +261,7 @@ internal fun SubsonicServerForm(
         password = true,
     )
     ServerField(
-        label = "API key (optional)",
+        label = stringResource(R.string.server_form_api_key),
         value = apiKey,
         onValueChange = { apiKey = it },
         immersive = immersive,
@@ -268,7 +269,7 @@ internal fun SubsonicServerForm(
         password = true,
         supporting = {
             Text(
-                "Only for servers that advertise OpenSubsonic API-key login; it replaces the password.",
+                stringResource(R.string.server_form_api_key_detail),
                 style = if (immersive) Immersive.Caption else TextStyle(fontFamily = AppSans, fontSize = 12.sp),
                 color = if (immersive) Immersive.TextSecondary else AppMuted,
             )
@@ -287,7 +288,7 @@ internal fun SubsonicServerForm(
     Spacer(Modifier.height(20.dp))
     if (immersive) {
         ImmersiveButton(
-            text = "Connect",
+            text = stringResource(R.string.server_form_connect),
             onClick = { connect() },
             filled = true,
             enabled = !busy,
@@ -295,7 +296,7 @@ internal fun SubsonicServerForm(
         )
         if (onCancel != null) {
             ImmersiveButton(
-                text = "Cancel",
+                text = stringResource(R.string.server_form_cancel),
                 onClick = onCancel,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
@@ -319,13 +320,31 @@ internal fun SubsonicServerForm(
                     color = Color.Black,
                 )
             } else {
-                Text("Connect", fontFamily = AppSans, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.server_form_connect), fontFamily = AppSans, fontWeight = FontWeight.Bold)
             }
         }
         if (onCancel != null) {
             TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                Text("Cancel", color = AppMuted, fontFamily = AppSans)
+                Text(stringResource(R.string.server_form_cancel), color = AppMuted, fontFamily = AppSans)
             }
         }
     }
+}
+
+/** The server's answer in the user's language; only a server-sent message is shown as it came. */
+private fun failureText(context: android.content.Context, error: Throwable): String = when (error) {
+    is SubsonicException.Auth -> context.getString(R.string.server_error_auth)
+    is SubsonicException.NotFound -> context.getString(R.string.server_error_not_found)
+    is SubsonicException.Protocol -> context.getString(R.string.server_error_not_subsonic)
+    is SubsonicException.Unsupported -> context.getString(R.string.server_error_unsupported, error.feature)
+    is SubsonicException.Server -> when {
+        !error.fromHttp -> error.message?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.server_error_refused)
+        error.code == 401 || error.code == 403 -> context.getString(R.string.server_error_credentials)
+        error.code == 429 -> context.getString(R.string.server_error_rate_limited)
+        error.code in 500..599 -> context.getString(R.string.server_error_internal, error.code)
+        else -> context.getString(R.string.server_error_http, error.code)
+    }
+    is SubsonicNetworkException -> context.getString(R.string.server_error_unreachable)
+    else -> context.getString(R.string.server_error_generic)
 }

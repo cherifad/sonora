@@ -10,13 +10,13 @@ object AppLanguage {
     /** Follow the phone. */
     const val SYSTEM = ""
 
-    /** Languages the app has strings for, as BCP 47 tags, after "automatic". */
-    val AVAILABLE: List<String> = listOf(SYSTEM) + listOf(
-        "af", "am", "ar", "az", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "en", "en-GB", "es", "es-AR", "es-MX",
-        "et", "eu", "fa", "fi", "fr", "fr-CA", "gl", "gu", "hi", "hr", "hu", "id", "is", "it", "he", "ja", "kn", "ko",
-        "lt", "lv", "mk", "ml", "mr", "ms", "nb", "ne", "nl", "or", "pa", "pl", "pt", "pt-BR", "pt-PT", "ro", "ru", "sk", "sl",
-        "sr", "sv", "sw", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "zh", "zh-HK", "zh-TW", "zu",
-    ).sortedBy { nativeName(it).lowercase() }
+    /**
+     * Languages the app is actually translated into (a `sonora_strings.xml` with the screens'
+     * strings), plus English. Offering the other locales only gave an English app under a
+     * translated name.
+     */
+    val AVAILABLE: List<String> = listOf(SYSTEM, "en", "de", "el", "es", "fr", "it", "pl", "pt", "pt-BR", "pt-PT", "ru", "zh")
+        .sortedBy { nativeName(it).lowercase() }
 
     fun current(context: Context): String =
         AppCompatDelegate.getApplicationLocales().takeIf { !it.isEmpty }?.get(0)?.toLanguageTag() ?: SYSTEM

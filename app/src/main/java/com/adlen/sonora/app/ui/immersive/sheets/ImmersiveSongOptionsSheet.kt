@@ -175,7 +175,7 @@ fun ImmersiveSongOptionsSheet(
                 }
             }
         }
-        ImmersiveSheetRow(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.context_menu_add_to_playlist), enabled = hasId) { showSavedIn = true }
+        ImmersiveSheetRow(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.context_menu_saved_in_playlists), enabled = hasId) { showSavedIn = true }
         ImmersiveSheetRow(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.context_menu_add_to_another_playlist), enabled = hasId) { showAddTo = true }
         if (onRemoveFromPlaylist != null) {
             ImmersiveSheetRow(Icons.Rounded.DeleteOutline, stringResource(R.string.context_menu_remove_from_playlist), enabled = hasId) {
@@ -380,10 +380,6 @@ fun ImmersiveSongOptionsSheet(
             }
             ImmersiveSheetRow(Icons.Rounded.Analytics, stringResource(R.string.nerd_title)) { showNerd = true }
         }
-        // Entries from extensions (menu.items), after the app's own; each names its extension.
-        if (hasId) com.adlen.sonora.app.extensions.ExtensionMenuEntries(
-            com.adlen.sonora.extensions.Surface.TRACK_MENU, trackUri, song.title, song.singer, onDone = onDismiss,
-        )
         Spacer(Modifier.height(12.dp))
     }
 }

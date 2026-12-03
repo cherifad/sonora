@@ -93,13 +93,6 @@ class TestControlReceiver : BroadcastReceiver() {
                     .onFailure { Log.i("MspPlayer", "friendActivity failed: $it") }
             }
             // Debug: the account's Spotify top lists per window (counts and totals only).
-            "extlist" -> com.adlen.sonora.app.extensions.Extensions.registry.value.extensions
-                .forEach { Log.i("MspPlayer", "extension ${it.id} ${it.version} enabled=${it.enabled} source=${it.source}") }
-            "extuninstall" -> com.adlen.sonora.host.android.SonoraRuntime.scope.launch {
-                val id = intent.getStringExtra("id").orEmpty()
-                if (com.adlen.sonora.app.extensions.Extensions.registry.value.find(id) == null) Log.i("MspPlayer", "extension $id: not installed")
-                else { com.adlen.sonora.app.extensions.Extensions.uninstall(id); Log.i("MspPlayer", "extension $id: uninstalled") }
-            }
             "top" -> com.adlen.sonora.host.android.SonoraRuntime.scope.launch {
                 com.adlen.sonora.api.TimeRange.entries.forEach { r ->
                     runCatching { com.adlen.sonora.host.android.SonoraRuntime.api.users.top(r, 50) }

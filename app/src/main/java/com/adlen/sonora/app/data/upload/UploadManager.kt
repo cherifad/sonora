@@ -79,6 +79,7 @@ object UploadManager {
     suspend fun run(context: Context) {
         if (!running.compareAndSet(false, true)) return
         try {
+            recoverInterrupted()
             val target = UploadSettings.load(context) ?: return
             if (UploadSettings.isWifiOnly(context) && DataSaver.metered) return
             var client = UploadClient(target)
@@ -120,6 +121,22 @@ object UploadManager {
         } finally {
             running.set(false)
         }
+    }
+
+    /**
+     * A process death leaves its file UPLOADING (or waiting for a scan it may still be having):
+     * with an upload id, poll that upload; without one, it never reached the server, so it failed.
+     */
+    private fun recoverInterrupted() {
+        LocalUploadIndex.entries.value
+            .filterValues { it.state == UploadState.UPLOADING || (it.state == UploadState.WAITING_SCAN && it.uploadId == null) }
+            .forEach { (key, entry) ->
+                LocalUploadIndex.set(
+                    key,
+                    if (entry.uploadId != null) entry.copy(state = UploadState.WAITING_SCAN)
+                    else entry.copy(state = UploadState.FAILED, reason = entry.reason ?: "the upload was interrupted"),
+                )
+            }
     }
 
     private suspend fun process(

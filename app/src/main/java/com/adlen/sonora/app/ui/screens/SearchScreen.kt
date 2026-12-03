@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Search
@@ -192,6 +193,7 @@ fun SumUpSearchScreen(
             .fillMaxSize()
             .background(Color(AppBackground.toArgb()))
             .statusBarsPadding()
+            .imePadding()
 
     ){
         item{
@@ -321,6 +323,9 @@ fun SumUpSearchScreen(
                 SearchStatus(text, loading, failed) { searchViewModel.retry() }
             }
             if (filter == SearchFilter.Profiles) {
+                if (profiles.isEmpty()) item {
+                    SearchStatus(text, loading, failed) { searchViewModel.retry() }
+                }
                 items(profiles.size) { i ->
                     val u = profiles[i]
                     SearchProfileRow(u.title, u.images.firstOrNull()?.url) {
@@ -393,14 +398,6 @@ fun SumUpSearchScreen(
                         recordRecent(ep.toRecentItem())
                     }, onLongClick = { menuSong = ep })
                 }
-            }
-            // What extensions add for this search (search.provide), under Spotify's results.
-            if (filter != SearchFilter.Profiles) item {
-                com.adlen.sonora.app.extensions.ExtensionBlocks(
-                    com.adlen.sonora.extensions.Hook.SEARCH, com.adlen.sonora.extensions.Surface.SEARCH,
-                    kotlinx.serialization.json.buildJsonObject { put("query", kotlinx.serialization.json.JsonPrimitive(text.trim())) }.toString(),
-                    delayMs = 400,
-                )
             }
             }
         }

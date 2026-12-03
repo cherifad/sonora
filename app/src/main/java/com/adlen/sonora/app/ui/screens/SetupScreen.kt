@@ -92,7 +92,6 @@ import com.adlen.sonora.app.ui.navigation.isImmersive
  */
 object Setup {
     private const val KEY = "SetupDone"
-    private const val EXTENSIONS_KEY = "SetupExtensionsSeen"
     private const val UPLOAD_KEY = "SetupUploadSeen"
     /** The permissions step, the sound quality one, the look one or the extensions one (each new step is shown once after the update too). */
     fun needed(context: Context): Boolean {
@@ -102,7 +101,7 @@ object Setup {
                 !com.adlen.sonora.app.data.preferences.LookPref.isChosen(context) || !uploadSeen(context)
         }
         return !permissionsDone(context) || !com.adlen.sonora.app.data.preferences.isQualityChosen(context) ||
-            !com.adlen.sonora.app.data.preferences.LookPref.isChosen(context) || !extensionsSeen(context)
+            !com.adlen.sonora.app.data.preferences.LookPref.isChosen(context)
     }
     fun permissionsDone(context: Context) = prefs(context).getBoolean(KEY, false)
     fun done(context: Context) = prefs(context).edit().putBoolean(KEY, true).apply()
@@ -110,8 +109,6 @@ object Setup {
     fun uploadSeen(context: Context) = prefs(context).getBoolean(UPLOAD_KEY, false) ||
         com.adlen.sonora.app.data.upload.UploadSettings.load(context) != null
     fun setUploadSeen(context: Context) = prefs(context).edit().putBoolean(UPLOAD_KEY, true).apply()
-    fun extensionsSeen(context: Context) = prefs(context).getBoolean(EXTENSIONS_KEY, false)
-    fun setExtensionsSeen(context: Context) = prefs(context).edit().putBoolean(EXTENSIONS_KEY, true).apply()
     private fun prefs(context: Context) = context.getSharedPreferences("sonora_prefs", Context.MODE_PRIVATE)
 
     /** A page to open once the app shows (the extensions step's "See the extensions"); taken by [App]. */
@@ -134,7 +131,6 @@ fun SetupScreen(onDone: () -> Unit) {
     // the file, the phone only decides what to keep and how much room it takes).
     val needStorage = remember { subsonic && !com.adlen.sonora.app.data.preferences.isQualityChosen(context) }
     val needLook = remember { !com.adlen.sonora.app.data.preferences.LookPref.isChosen(context) }
-    val needExtensions = remember { !subsonic && !Setup.extensionsSeen(context) }
     val needIntro = !subsonic && needPerms
     val needServer = subsonic && com.adlen.sonora.subsonic.SubsonicSettings.load(context) == null
     // The companion ingest is optional, but a fresh install is asked once: skipping it is one
@@ -146,7 +142,6 @@ fun SetupScreen(onDone: () -> Unit) {
             STEP_QUALITY.takeIf { needQuality }, STEP_STORAGE.takeIf { needStorage },
             STEP_UPLOAD.takeIf { needUpload },
             STEP_PERMISSIONS.takeIf { needPerms },
-            STEP_EXTENSIONS.takeIf { needExtensions },
         ).ifEmpty { listOf(STEP_SERVER, STEP_LOOK, STEP_PERMISSIONS) }
     }
     var index by remember { mutableIntStateOf(0) }
@@ -197,14 +192,6 @@ fun SetupScreen(onDone: () -> Unit) {
                         Setup.setUploadSeen(context)
                         next()
                     })
-                    STEP_EXTENSIONS -> ExtensionsStep(
-                        onBrowse = {
-                            Setup.setExtensionsSeen(context)
-                            Setup.openAfter = com.adlen.sonora.app.ui.navigation.Routes.Extensions.route
-                            next()
-                        },
-                        onLater = { Setup.setExtensionsSeen(context); next() },
-                    )
                     else -> PermissionsStep(onNext = { Setup.done(context); next() })
                 }
             }
@@ -253,8 +240,8 @@ private fun ServerStep(onNext: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         var row = 0
-        SetupTitle("Connect to your server", Modifier.riseIn(row++))
-        SetupSubtitle("Subsonic / OpenSubsonic — Jellyfin + Subfin or Navidrome.", Modifier.riseIn(row++))
+        SetupTitle(stringResource(R.string.server_connect_title), Modifier.riseIn(row++))
+        SetupSubtitle(stringResource(R.string.server_connect_subtitle), Modifier.riseIn(row++))
         Spacer(Modifier.height(8.dp))
         Column(Modifier.riseIn(row++)) {
             com.adlen.sonora.app.ui.setup.SubsonicServerForm(
@@ -379,36 +366,6 @@ private fun IntroStep(onNext: () -> Unit) {
     }
 }
 
-/**
- * What extensions are, shown once to everyone (new installs and updates) as the last step: optional,
- * written by the community, permission-checked, and where downloads come from (Mornye is the one
- * most people install). "See the extensions" ends the setup on their page (the Store, in the chosen
- * look); "Skip to Home" ends it on Home.
- */
-@Composable
-private fun ExtensionsStep(onBrowse: () -> Unit, onLater: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        var row = 0
-        SetupTitle(stringResource(R.string.setup_ext_title), Modifier.riseIn(row++))
-        SetupSubtitle(stringResource(R.string.setup_ext_subtitle), Modifier.riseIn(row++))
-        Spacer(Modifier.height(8.dp))
-        InfoRow(Icons.Rounded.Download, stringResource(R.string.setup_ext_download_title), stringResource(R.string.setup_ext_download_mornye_detail), Modifier.riseIn(row++))
-        InfoRow(Icons.Rounded.Headphones, stringResource(R.string.setup_ext_audio_title), stringResource(R.string.setup_ext_audio_detail), Modifier.riseIn(row++))
-        InfoRow(Icons.Rounded.Widgets, stringResource(R.string.setup_ext_more_title), stringResource(R.string.setup_ext_more_detail), Modifier.riseIn(row++))
-        InfoRow(Icons.Rounded.VerifiedUser, stringResource(R.string.setup_ext_safe_title), stringResource(R.string.setup_ext_safe_detail), Modifier.riseIn(row++))
-        SetupSubtitle(stringResource(R.string.setup_ext_where), Modifier.padding(horizontal = 4.dp).riseIn(row++), size = 13.sp)
-        Spacer(Modifier.height(4.dp))
-        Column(Modifier.riseIn(row), horizontalAlignment = Alignment.CenterHorizontally) {
-            SetupButton(stringResource(R.string.setup_ext_browse), onBrowse, Modifier.fillMaxWidth().height(50.dp))
-            SetupLinkButton(stringResource(R.string.setup_ext_home), onLater, Modifier.fillMaxWidth().height(48.dp))
-        }
-    }
-}
-
-/** The setup's title, drawn in the chosen look. */
 @Composable
 private fun SetupTitle(text: String, modifier: Modifier = Modifier) {
     if (isImmersive()) Text(text, style = Immersive.Title.copy(fontSize = 26.sp, fontWeight = FontWeight.SemiBold), modifier = modifier)
@@ -527,11 +484,12 @@ private fun UploadStep(onNext: () -> Unit) {
                     ?: suggestion,
                 onConnected = {},
                 immersive = immersive,
+                // Connected: the form's own button turns into "Continue", so the step can go on.
+                onContinue = onNext,
                 trailing = { connected ->
-                    TextButton(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
+                    if (!connected) TextButton(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            if (connected) stringResource(R.string.setup_continue)
-                            else stringResource(R.string.setup_upload_skip),
+                            stringResource(R.string.setup_upload_skip),
                             style = if (immersive) Immersive.BodyStrong.copy(color = Immersive.TextSecondary)
                             else TextStyle(fontFamily = com.adlen.sonora.app.ui.theme.AppSans),
                             color = if (immersive) Immersive.TextSecondary else AppMuted,

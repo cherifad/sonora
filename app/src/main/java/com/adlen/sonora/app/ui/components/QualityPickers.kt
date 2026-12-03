@@ -137,30 +137,14 @@ private fun <T> QualityGroup(
  */
 object DownloadAsk {
     internal var pending by mutableStateOf<((DownloadQuality) -> Unit)?>(null)
-    /** No download extension is installed: the pointer to the Extensions store is shown instead of a download that cannot run. */
-    internal var needSource by mutableStateOf(false)
-    /** Route the pointer's button asks the app to open (taken by [com.adlen.sonora.app.App]). */
-    val openRoute = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)
-
     /** Runs [start] now with the Settings quality (null), or after the user picked one. */
     fun start(context: android.content.Context, start: (DownloadQuality?) -> Unit) {
-        if (com.adlen.sonora.app.data.preferences.isDownloadsEnabled(context) &&
-            !com.adlen.sonora.host.android.SonoraRuntime.isSubsonic &&
-            !com.adlen.sonora.app.extensions.Extensions.hasDownloadSource()
-        ) {
-            needSource = true
-            return
-        }
         if (getDownloadQuality(context) == DownloadQuality.ASK) pending = { start(it) } else start(null)
     }
 }
 
 @Composable
 fun DownloadAskHost() {
-    // A download extension was installed meanwhile: the pointer to the store has done its job.
-    val hasSource = com.adlen.sonora.app.extensions.Extensions.hasDownloadSource()
-    LaunchedEffect(hasSource) { if (hasSource) DownloadAsk.needSource = false }
-    if (DownloadAsk.needSource) NeedSourceDialog()
     val action = DownloadAsk.pending ?: return
     val choices = listOf(
         Option(DownloadQuality.SMALL, R.string.quality_download_small, R.string.quality_download_small_detail),
@@ -193,31 +177,6 @@ fun DownloadAskHost() {
             androidx.compose.material3.TextButton(onClick = { DownloadAsk.pending = null }) {
                 Text(stringResource(R.string.add_to_playlist_button_cancel), color = AppText)
             }
-        },
-    )
-}
-
-/** Downloads come from extensions: say so where the tap happened, and lead to the store. */
-@Composable
-private fun NeedSourceDialog() {
-    val immersive = com.adlen.sonora.app.ui.navigation.isImmersive()
-    val close = { DownloadAsk.needSource = false }
-    val ink = if (immersive) Immersive.Text else AppText
-    val accent = if (immersive) Immersive.Accent else AppAccent
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = close,
-        containerColor = if (immersive) Color(0xFF2C2C2E) else tone(0xFF282828),
-        shape = if (immersive) androidx.compose.foundation.shape.RoundedCornerShape(20.dp) else androidx.compose.material3.AlertDialogDefaults.shape,
-        title = { Text(stringResource(R.string.downloads_need_source_title), color = ink) },
-        text = { Text(stringResource(R.string.downloads_need_source_detail), color = if (immersive) Immersive.TextSecondary else AppMuted, fontSize = 14.sp) },
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = {
-                close()
-                DownloadAsk.openRoute.tryEmit(com.adlen.sonora.app.ui.navigation.Routes.Extensions.route)
-            }) { Text(stringResource(R.string.setup_ext_browse), color = accent, fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = {
-            androidx.compose.material3.TextButton(onClick = close) { Text(stringResource(R.string.add_to_playlist_button_cancel), color = ink) }
         },
     )
 }

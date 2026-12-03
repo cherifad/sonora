@@ -167,10 +167,6 @@ class MainActivity : AppCompatActivity() {
                         }
                         // "Ask each time": the download quality question, above every screen.
                         com.adlen.sonora.app.ui.components.DownloadAskHost()
-                        // An extension about to change the Spotify account waits for the user's yes.
-                        com.adlen.sonora.app.extensions.ExtensionConfirmHost()
-                        // An extension's sign-in page, in a web view of its own.
-                        com.adlen.sonora.app.extensions.ExtensionAuthHost()
                         // Beta and dev builds only: hold the faint dot to copy the recent logs.
                         if (com.adlen.sonora.app.data.api.UpdateChecker.isBeta || com.adlen.sonora.engine.BuildConfig.DEBUG)
                             com.adlen.sonora.app.ui.components.BetaLogButton(
@@ -207,10 +203,11 @@ class MainActivity : AppCompatActivity() {
             watchSession()
             watchLoginReturn()
             watchLogout()
-            // Only on a fresh start: on recreation (theme, locale, process restore)
-            // the same intent would play its link again. New links arrive in onNewIntent.
-            if (savedInstanceState == null) handle(intent)
         }
+        // Only on a fresh start: on recreation (theme, locale, process restore) the same intent
+        // would play its link again. New links arrive in onNewIntent. A Subsonic build handles
+        // voice search here too; the Spotify link branches only match Spotify links.
+        if (savedInstanceState == null) handle(intent)
     }
 
     /**
@@ -534,11 +531,6 @@ class MainActivity : AppCompatActivity() {
                 // episode still plays.
                 if (uri.split(':').getOrNull(1) in setOf("playlist", "album", "artist", "show")) {
                     com.adlen.sonora.app.data.api.InviteLinks.page.value = uri
-                    return
-                }
-                // A song, with an audio-source extension on: asked there first, like any play.
-                if (uri.startsWith("spotify:track:") && com.adlen.sonora.app.extensions.Extensions.hasAudioSource()) {
-                    com.adlen.sonora.app.di.SongPlayer.playSong(uri)
                     return
                 }
                 lifecycleScope.launch {

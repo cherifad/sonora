@@ -48,6 +48,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
@@ -130,12 +131,14 @@ import com.adlen.sonora.app.data.local.LibraryChips
 import androidx.compose.runtime.saveable.rememberSaveable
 
 /** The chips under the title, in the Classic order; their logic is the shared [LibraryChips]. */
-private val LibraryChipLabels = listOf(
+private val LibraryChipLabels = listOfNotNull(
     LibraryChip.PLAYLISTS to R.string.library_chip_playlists,
     LibraryChip.BY_ME to R.string.library_chip_by_me,
     LibraryChip.ARTISTS to R.string.library_chip_artists,
     LibraryChip.ALBUMS to R.string.library_chip_albums,
-    LibraryChip.PODCASTS to R.string.library_chip_podcasts,
+    // No podcast support in this backend: the chip would open an empty list.
+    (LibraryChip.PODCASTS to R.string.library_chip_podcasts)
+        .takeIf { com.adlen.sonora.app.data.api.Features.PODCASTS },
     LibraryChip.SONGS to R.string.library_chip_songs,
 )
 
@@ -249,6 +252,7 @@ fun ImmersiveLibraryScreen(navController: NavController) {
                 navController = navController,
                 reorderLevel = reorderLevel,
                 pinned = pinned,
+                onMenu = { itemMenu = it },
             )
         } else {
             LibraryList(
@@ -690,6 +694,7 @@ private fun LibraryGrid(
     navController: NavController,
     reorderLevel: String?,
     pinned: Int,
+    onMenu: (LibraryEntry) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -816,10 +821,25 @@ private fun LibraryGrid(
                         },
                     ),
             ) {
-                LibraryEntryCover(
-                    entry,
-                    Modifier.fillMaxWidth().aspectRatio(1f).clip(shape).background(Immersive.Raised).immersiveThumbnailBorder(shape),
-                )
+                Box {
+                    LibraryEntryCover(
+                        entry,
+                        Modifier.fillMaxWidth().aspectRatio(1f).clip(shape).background(Immersive.Raised).immersiveThumbnailBorder(shape),
+                    )
+                    if (!movable) {
+                        // The list rows have this menu; the grid tiles had no way to rename, pin or delete.
+                        androidx.compose.material3.IconButton(
+                            onClick = { onMenu(entry) },
+                            modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).size(36.dp),
+                        ) {
+                            androidx.compose.material3.Icon(
+                                Icons.Rounded.MoreHoriz,
+                                contentDescription = stringResource(R.string.immersive_detail_more),
+                                tint = Immersive.Text,
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = entry.name,

@@ -71,7 +71,7 @@ class SubsonicApi(
     override val search: Search = SubsonicSearch(client)
     override val library: Library = SubsonicLibrary(client)
     override val playlists: Playlists = playlistsImpl
-    override val users: Users = SubsonicUsers(config, client)
+    override val users: Users = SubsonicUsers(client)
     override val podcasts: Podcasts = SubsonicPodcasts()
     override val extras: TrackExtras = SubsonicExtras(client) { _capabilities.value }
     override val devices: Devices = SubsonicDevices()
@@ -93,6 +93,9 @@ class SubsonicApi(
 
     /** Cover art for a song, album or artist id (the `getCoverArt` id the server gave). */
     fun coverUrl(id: String, size: Int = 600): String? = client.coverUrl(id, size)
+
+    /** Empties the stream cache while the player keeps using it (no released index). */
+    fun clearStreamCache() = StreamCache.clearEntries(appContext)
 
     /** True when the server answers: detects it coming back while the app is offline. */
     suspend fun ping(): Boolean = runCatching { client.call("ping") }.isSuccess
@@ -124,6 +127,9 @@ class SubsonicApi(
         client.updateConfig(config)
         _capabilities.value = null
         _isAdmin.value = null
+        // The caches were filled from the previous server or account.
+        (library as? SubsonicLibrary)?.invalidateAll()
+        playlistsImpl.invalidateAll()
         playerImpl.invalidateBookmarks()
         scope.launch {
             val caps = runCatching { client.probeCapabilities() }.getOrNull()

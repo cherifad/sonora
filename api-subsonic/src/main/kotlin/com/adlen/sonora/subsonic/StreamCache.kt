@@ -81,6 +81,15 @@ internal object StreamCache {
             )
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
+    /**
+     * Empties the cache without closing it: the player may be using it right now, and a released
+     * [SimpleCache] would leave its index pointing at deleted spans.
+     */
+    fun clearEntries(context: Context) {
+        val c = runCatching { get(context) }.getOrNull() ?: return
+        runCatching { c.keys.toList() }.getOrDefault(emptyList()).forEach { key -> runCatching { c.removeResource(key) } }
+    }
+
     fun isCached(context: Context, key: String): Boolean =
         runCatching { get(context).isCached(key, 0, 1) }.getOrDefault(false)
 

@@ -229,7 +229,7 @@ fun SongOptionsSheet(
                     }
                 }
             }
-            MenuRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.context_menu_add_to_playlist), enabled = hasId) { showSavedIn = true }
+            MenuRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.context_menu_saved_in_playlists), enabled = hasId) { showSavedIn = true }
             // Copy into another playlist: one tap, one target, said out loud by the toast.
             MenuRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.context_menu_add_to_another_playlist), enabled = hasId) { showAddTo = true }
             // Only where a playlist is on screen (A11): the row disappears at once, the
@@ -397,10 +397,6 @@ fun SongOptionsSheet(
                 }
                 MenuRow(Icons.Outlined.Analytics, stringResource(R.string.nerd_title)) { showNerd = true }
             }
-            // Entries from extensions (menu.items), after the app's own; each names its extension.
-            if (hasId) com.adlen.sonora.app.extensions.ExtensionMenuEntries(
-                com.adlen.sonora.extensions.Surface.TRACK_MENU, "spotify:track:${song.spotifyTrackId}", song.title, song.singer, onDone = onDismiss,
-            )
             Spacer(Modifier.height(12.dp))
         }
     }
@@ -466,16 +462,6 @@ internal fun CreditsSheet(song: SongsModel, onDismiss: () -> Unit) {
                     Text(role.artists.joinToString(", ") { it.name }, color = AppText, fontSize = 16.sp)
                     Text(role.role, color = AppMuted, fontSize = 13.sp)
                 }
-            }
-            // What extensions add about the song (trackinfo.provide), under Spotify's credits.
-            if (song.spotifyTrackId.isNotBlank()) {
-                val info = androidx.compose.runtime.remember(song.spotifyTrackId) {
-                    com.adlen.sonora.app.extensions.Extensions.trackInfo(song.spotifyTrackId, song.title, song.singer, song.album, song.durationMs.toLong(), song.coverUri)
-                }
-                com.adlen.sonora.app.extensions.ExtensionBlocks(
-                    com.adlen.sonora.extensions.Hook.TRACK_INFO, com.adlen.sonora.extensions.Surface.TRACK_INFO, info.toJson(),
-                    context = com.adlen.sonora.app.extensions.placeJson("track", info.uri, info.title, info.artist),
-                )
             }
         }
     }

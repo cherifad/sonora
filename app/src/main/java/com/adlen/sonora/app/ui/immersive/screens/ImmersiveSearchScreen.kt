@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -180,7 +181,7 @@ fun ImmersiveSearchScreen(navController: NavController) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(top = immersiveTopContentPadding(), bottom = Immersive.BottomChrome),
-            modifier = Modifier.fillMaxSize().immersiveHazeSource().immersiveChromeScroll(),
+            modifier = Modifier.fillMaxSize().imePadding().immersiveHazeSource().immersiveChromeScroll(),
         ) {
             immersiveLargeTitle(title)
             stickyHeader(key = "search:field") {
@@ -470,6 +471,20 @@ private fun LazyListScope.searchResults(
     }
 
     if (filter == SearchFilter.Profiles) {
+        when {
+            loading -> immersiveSongListSkeleton(keyPrefix = "skeleton:profiles")
+            failed -> item(key = "profiles:failed") {
+                ImmersiveMessageState(
+                    message = stringResource(R.string.search_failed),
+                    actionLabel = stringResource(R.string.home_retry),
+                    onAction = onRetry,
+                )
+            }
+            profiles.isEmpty() -> item(key = "profiles:empty") {
+                ImmersiveMessageState(stringResource(R.string.assisted_curation_search_empty_view_no_result_title, text.trim()))
+            }
+        }
+        if (loading || failed || profiles.isEmpty()) return
         items(profiles.size, key = { "profile:${profiles[it].uri}" }) { i ->
             val card = profiles[i]
             ImmersiveListRow(
@@ -561,14 +576,6 @@ private fun LazyListScope.searchResults(
             SongResultRow(ep, currentSongId, playing, onClick = { onSong(ep) }, onMore = { onSongMore(ep) })
             if (n < range.count() - 1) RowDivider()
         }
-    }
-    // What extensions add for this search (search.provide), under Spotify's results.
-    if (filter != SearchFilter.Profiles && text.isNotBlank()) item(key = "search:extensions") {
-        com.adlen.sonora.app.extensions.ExtensionBlocks(
-            com.adlen.sonora.extensions.Hook.SEARCH, com.adlen.sonora.extensions.Surface.SEARCH,
-            kotlinx.serialization.json.buildJsonObject { put("query", kotlinx.serialization.json.JsonPrimitive(text.trim())) }.toString(),
-            delayMs = 400,
-        )
     }
 }
 

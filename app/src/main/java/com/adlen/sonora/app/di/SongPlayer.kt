@@ -472,7 +472,7 @@ object SongPlayer {
         _queue.value = EngineQueue(); apiQueue = null; _nowPlaying.value = NowPlaying()
         lastTrackPrefs().edit().clear().apply(); savedLast = ""; resumeWhenReady = false
         savedSource = com.adlen.sonora.app.data.preferences.LastSession.SOURCE_SPOTIFY; savedAtMs = 0L; restoredLocal = false
-        _activeDevice.value = null; _sleepEndsAt.value = null; sleepFade?.cancel(); main.removeCallbacks(sleepFadeRunnable); sleepTrackId = null; spotifyFallbackId = null
+        _activeDevice.value = null; _sleepEndsAt.value = null; sleepFade?.cancel(); main.removeCallbacks(sleepFadeRunnable); sleepTrackId = null
         _video.value = VideoState(); videoFullscreen.value = false
         boundState?.let { state ->
             state.updateQueue(emptyList())
@@ -620,8 +620,6 @@ object SongPlayer {
         val item = s.item
         val uri = item?.uri.orEmpty()
         if (uri.isNotEmpty()) lastPageUri = uri
-        // The song the extensions are asked for shows meanwhile, not what the engine paused on.
-        if (routing && !LocalPlayer.active.value) return
         val id = trackIdOf(uri)
         val pending = pendingTrackId
         if (pending != null) {
@@ -689,7 +687,7 @@ object SongPlayer {
         val moved = trackChanged || (!wasPlaying && playing)
         if (!SonoraRuntime.isSubsonic && (moved || ConnectMirror.waitsBack)) {
             val intended = engineIntended()
-            main.post { if (!LocalPlayer.active.value && !routing) ConnectMirror.onEngine(s, moved, intended) }
+            main.post { if (!LocalPlayer.active.value) ConnectMirror.onEngine(s, moved, intended) }
         }
         val state = boundState ?: return
         val holding = SystemClock.elapsedRealtime() < shuffleWantedUntil
@@ -736,10 +734,6 @@ object SongPlayer {
         if (trackChanged) {
             refreshCurrentLiked()
             refreshDevice()
-            // The engine moved on by itself from a song no extension had: the new one is asked there.
-            if (playing && !adState.value) main.post {
-                if (_nowPlaying.value.uri == uri) backToExtensions(song, leftId, upcomingSongs(song)) { intendPlaying(); playing = true; transport { api.player.resume() } }
-            }
         }
         val mv = com.adlen.sonora.app.video.MusicVideoController
         mv.onAudioBuffering(isBuffering, song.spotifyTrackId)
@@ -817,7 +811,7 @@ object SongPlayer {
 
     /** Back from the local player: the page is heard again if a mirror (an extension's, or the Connect mirror) had muted it. */
     fun unmuteMirror() {
-        com.adlen.sonora.app.extensions.Extensions.mirrorReset("the local player stopped")
+        
         // The Connect mirror unmutes the page itself, after pausing the song it mirrored.
         if (!ConnectMirror.stop("the local player stopped")) unmuteMirrorNow()
     }
@@ -1075,16 +1069,12 @@ object SongPlayer {
      */
     /**
      * [order]: the context's track uris in the order to play them (a sorted playlist).
-     * [songs]: what the caller knows of the song (and of its list, in play order), for the
-     * audio-source extensions: asked first when one is on ([askExtensions]), they play it in the
-     * local player with the rest as the queue; a miss plays on Spotify as before. Without
-     * [songs], the song is looked up on Spotify (a link, Recents, an extension's block).
      * [alone]: no list at all, not even the one that registered the track (a search hit), so
      * Spotify goes on with its own autoplay of related songs instead of, say, Liked Songs.
      */
     fun playSong(
         song: String, context: Context? = null, contextUri: String? = null, order: List<String>? = null, positionMs: Long? = null,
-        songs: List<SongsModel>? = null, askExtensions: Boolean = true, alone: Boolean = false,
+        songs: List<SongsModel>? = null, alone: Boolean = false,
     ) {
         // Subsonic, offline (or the data saver on mobile data): the server cannot stream, so a
         // downloaded song plays from its file and anything else says why it cannot.
@@ -1112,19 +1102,6 @@ object SongPlayer {
             }
             return
         }
-        val routedId = if (song.startsWith("episode:")) null else spotifyTrackIdForPlayback(song)
-        if (askExtensions && com.adlen.sonora.app.extensions.AudioRoute.asks(routedId, com.adlen.sonora.app.extensions.Extensions.hasAudioSource())) {
-            val ctx = if (alone) "" else (contextUri ?: contextRegistry[song]).orEmpty()
-            val shuffle = isShuffleOn()
-            playThroughExtensions(routedId!!, songs?.firstOrNull { it.spotifyTrackId == routedId }, knownContextName(ctx), { playSong(song, context, contextUri, order, positionMs, askExtensions = false, alone = alone) }) { isLatest, shown ->
-                com.adlen.sonora.app.extensions.ExtensionAudio.route(routedId, songs, knownContextName(ctx), shuffle, ctx, isLatest, shown, positionMs ?: 0L)
-            }
-            return
-        }
-        if (askExtensions && routedId != null) com.adlen.sonora.app.extensions.Extensions.audioSkipped()?.let {
-            com.adlen.sonora.host.android.Logbook.log("audio: $it, Spotify plays $routedId")
-        }
-        routeAsk.incrementAndGet(); routingState.value = null
         LocalPlayer.stop()
         cancelBurst()
         val episodeId = song.removePrefix("episode:").takeIf { song.startsWith("episode:") }
@@ -1152,358 +1129,11 @@ object SongPlayer {
         }
     }
 
-    // ── A song sent to the audio-source extensions ──
-    /** Bumped by every play; a resolution that finishes after a newer one was asked plays nothing. */
-    private val routeAsk = java.util.concurrent.atomic.AtomicInteger()
-    /** The Spotify id of the song the extensions are being asked for, shown loading meanwhile. */
-    private val routingState = mutableStateOf<String?>(null)
-    private var routingUntil = 0L
-    private var routingContext = ""
-    /** A song is shown loading while the extensions are asked for its audio (nothing plays yet). */
-    val routing: Boolean get() = routingState.value != null && SystemClock.elapsedRealtime() < routingUntil
-
-    /**
-     * Plays the song [trackId] through the audio-source extensions ([play]: ExtensionAudio, told
-     * whether its answer is still the latest ask and how to show the song once it knows it).
-     * What played pauses and the song shows at once, loading, under its own Spotify uri: its
-     * lyrics, Canvas, artists and colours load while the extensions answer. The latest pick wins:
-     * an older answer plays nothing. [contextName]: the list it is played from, shown meanwhile.
-     * [fallback] (on the main thread): they had nothing, Spotify plays.
-     */
-    fun playThroughExtensions(
-        trackId: String, song: SongsModel?, contextName: String, fallback: () -> Unit,
-        play: suspend (isLatest: () -> Boolean, shown: (SongsModel) -> Unit) -> Boolean,
-    ) {
-        val ask = routeAsk.incrementAndGet()
-        val isLatest = { routeAsk.get() == ask }
-        spotifyFallbackId = null; fallbackRest = null
-        cancelBurst()
-        if (LocalPlayer.active.value) LocalPlayer.pause()
-        else if (playing) { intendPaused(); transport(pullBack = false) { api.player.pause() } }
-        playing = false; bufferingState.value = true
-        positionMs = 0; positionAt = SystemClock.elapsedRealtime()
-        routingState.value = trackId; routingUntil = SystemClock.elapsedRealtime() + ROUTE_HOLD_MS
-        routingContext = contextName
-        song?.let(::showRouted)
-        scope.launch {
-            val played = runCatching { play(isLatest) { s -> main.post { if (isLatest()) showRouted(s) } } }
-                .onFailure { com.adlen.sonora.host.android.Logbook.log("audio: asking the extensions for $trackId failed: $it") }
-                .getOrDefault(false)
-            if (!played) main.post {
-                if (isLatest()) {
-                    com.adlen.sonora.host.android.Logbook.log("audio: no extension had ${song?.title ?: trackId}, Spotify plays")
-                    spotifyPlayed.add(trackId)
-                    routingState.value = null; spotifyFallbackId = trackId; fallback()
-                }
-            }
-        }
-    }
-
-    /**
-     * A song of the local queue an extension streams had no audio there, or would not play: Spotify
-     * plays it from [positionMs], in the list it came from, and goes on with that list (as a miss
-     * at the pick does). False: it cannot (no Spotify id, data saver), the caller skips it.
-     */
-    fun playUnavailableOnSpotify(t: com.adlen.sonora.app.data.local.LocalTrack, positionMs: Long): Boolean =
-        playLocalOnSpotify(t, positionMs, "not available from extensions")
-
-    private fun playLocalOnSpotify(t: com.adlen.sonora.app.data.local.LocalTrack, positionMs: Long, why: String): Boolean {
-        val id = streamedTrackId(t)
-        if (id.isBlank() || com.adlen.sonora.app.data.DataSaver.active) return false
-        com.adlen.sonora.host.android.Logbook.log("local: ${t.title} $why, Spotify plays it")
-        spotifyPlayed.add(id)
-        spotifyFallbackId = id
-        // The local queue after it, for the extensions to go on with once Spotify has played it.
-        fallbackRest = Triple(id, LocalPlayer.upcoming().map { (_, u) -> localSong(u).copy(spotifyTrackId = LocalPlayer.spotifyIdOf(u)) }, LocalPlayer.contextName)
-        playSong(buildSpotifyPlayQuery(id, t.title, t.artist), contextUri = LocalPlayer.contextUri.ifBlank { null },
-            positionMs = positionMs.takeIf { it > 0 }, askExtensions = false)
-        return true
-    }
-
-    /** What picking an audio source in the quality sheet did to the song playing ([switchSource]). */
-    enum class SourceSwitch {
-        /** The song plays from it, from where it was (or already did). */
-        PLAYING,
-        /** It does not have the song (or cannot answer now): the song goes on where it played, the order is the one before. */
-        MISSING,
-        /** The song goes on as it plays (its download, another device, a cast, the song changed): the songs after it come from it. */
-        NEXT_SONG,
-    }
-
-    /**
-     * The audio source [id] (an extension, or [com.adlen.sonora.app.extensions.SPOTIFY_SOURCE]) picked
-     * in the quality sheet: first of the order for this session (Extensions.setSessionSource, never
-     * saved) and the song playing plays from it, from where it is. An extension is asked for the
-     * song alone first, nothing stopping meanwhile: without it ([SourceSwitch.MISSING]) the song
-     * goes on and the order stays as it was. Spotify picked while an extension streams: Spotify
-     * plays the song from there, in its list. Picked while paused, the song stays paused: put on
-     * the new source where it was, it starts at the user's next play ([putPausedOnExtension],
-     * [spotifyDue]). [done] on the main thread.
-     */
-    fun switchSource(id: String, done: (SourceSwitch) -> Unit) {
-        val ext = com.adlen.sonora.app.extensions.Extensions
-        spotifyDue = null
-        val local = LocalPlayer.active.value
-        val t = if (local) LocalPlayer.current() else null
-        val streamed = t?.let(::streamedTrackId).orEmpty()
-        val trackId = if (local) streamed else trackIdOf(_nowPlaying.value.uri)
-        val elsewhere = _activeDevice.value != null || routing || com.adlen.sonora.app.data.DataSaver.active || com.adlen.sonora.app.cast.CastPlayback.active
-        if (id == com.adlen.sonora.app.extensions.SPOTIFY_SOURCE) {
-            ext.setSessionSource(id)
-            done(when {
-                !local -> SourceSwitch.PLAYING
-                t == null || streamed.isBlank() || elsewhere -> SourceSwitch.NEXT_SONG
-                // Paused: it stays paused where it is, the user's next play plays it on Spotify from there.
-                !LocalPlayer.playWhenReady() -> {
-                    spotifyDue = streamed
-                    com.adlen.sonora.host.android.Logbook.log("local: ${t.title} paused, Spotify plays it at the next play")
-                    SourceSwitch.PLAYING
-                }
-                playLocalOnSpotify(t, LocalPlayer.position(), "picked in the player") -> SourceSwitch.PLAYING
-                else -> SourceSwitch.NEXT_SONG
-            })
-            return
-        }
-        if (local && streamed.isNotBlank() && com.adlen.sonora.app.extensions.ExtensionAudio.providerOf(streamed) == id) { ext.setSessionSource(id); done(SourceSwitch.PLAYING); return }
-        val song = when {
-            trackId.isBlank() || elsewhere -> null
-            t != null -> localSong(t)
-            else -> _queue.value.current?.takeIf { it.spotifyTrackId == trackId }
-        }
-        if (song == null) { ext.setSessionSource(id); done(SourceSwitch.NEXT_SONG); return }
-        com.adlen.sonora.host.android.Logbook.log("audio: ${song.title} asked to $id, picked in the player")
-        scope.launch {
-            val stream = runCatching {
-                ext.audioFrom(id, ext.trackInfo(trackId, song.title, song.singer, song.album, song.durationMs.toLong(), song.coverUri))
-            }.getOrNull()
-            main.post {
-                if (stream == null) { done(SourceSwitch.MISSING); return@post }
-                ext.setSessionSource(id)
-                // Another song meanwhile: it plays as it was asked; the songs after it follow the new order.
-                val nowLocal = LocalPlayer.active.value
-                val nowId = if (nowLocal) LocalPlayer.current()?.let(::streamedTrackId).orEmpty() else trackIdOf(_nowPlaying.value.uri)
-                if (nowId != trackId || routing) { done(SourceSwitch.NEXT_SONG); return@post }
-                com.adlen.sonora.app.extensions.ExtensionAudio.use(trackId, stream)
-                if (nowLocal) { done(if (LocalPlayer.reopen()) SourceSwitch.PLAYING else SourceSwitch.NEXT_SONG); return@post }
-                // Spotify played it: the extension plays it from there, the engine's queue after it, as a resume does.
-                val np = _nowPlaying.value
-                val q = _queue.value
-                val songs = (listOfNotNull(q.current) + (q.queued + q.nextUp).map { it.song }).takeIf { l -> l.any { it.spotifyTrackId == trackId } }
-                if (!isPlaying()) { putPausedOnExtension(trackId, songs ?: listOf(song), done); return@post }
-                playSong(np.uri, contextUri = np.contextUri.ifBlank { null }, positionMs = getCurrentPosition(), songs = songs)
-                done(SourceSwitch.PLAYING)
-            }
-        }
-    }
-
-    /**
-     * An extension picked in the player while Spotify had the song [trackId] paused, its answer kept
-     * (ExtensionAudio.use): the local player takes it from where Spotify was, with [songs] as its
-     * queue (as ExtensionAudio.playList does), paused; nothing plays until the user's play (the page
-     * stays paused, the Connect mirror starts only with it). At once, on the main thread: the
-     * sources changing next keep the answer of the song the local player is on.
-     */
-    private fun putPausedOnExtension(trackId: String, songs: List<SongsModel>, done: (SourceSwitch) -> Unit) {
-        if (_activeDevice.value != null) { done(SourceSwitch.NEXT_SONG); return }
-        val np = _nowPlaying.value
-        val picked = songs.first { it.spotifyTrackId == trackId }
-        val ctx = np.contextUri.ifBlank { contextRegistry[np.uri].orEmpty() }
-        val at = getCurrentPosition()
-        com.adlen.sonora.host.android.Logbook.log("audio: ${picked.title} paused, put on the extension at $at ms, still paused")
-        val (list, index) = com.adlen.sonora.app.extensions.AudioRoute.queue(songs, picked)
-        LocalPlayer.play(list.map(com.adlen.sonora.app.extensions.ExtensionAudio::localTrack), index, shuffle = isShuffleOn(), context = knownContextName(ctx),
-            contextUri = ctx, startMs = at, continues = true, paused = true)
-        done(SourceSwitch.PLAYING)
-    }
-
-    /**
-     * The song an extension streams that Spotify was picked for while it was paused (see
-     * [switchSource]): the user's next play plays it on Spotify from where it is, the local player
-     * stays on it paused until then. Null: none.
-     */
-    private var spotifyDue: String? = null
-
-    /** The user's play on the song [spotifyDue] names: Spotify plays it from where it is. False: the local player resumes as usual. */
-    private fun playDueOnSpotify(): Boolean {
-        val due = spotifyDue.also { spotifyDue = null } ?: return false
-        val t = LocalPlayer.current() ?: return false
-        val first = com.adlen.sonora.app.extensions.Extensions.sourceLine(com.adlen.sonora.extensions.Action.AUDIO_SOURCE).firstOrNull()
-        if (!com.adlen.sonora.app.extensions.SessionSource.spotifyDue(due, streamedTrackId(t), first)) return false
-        if (_activeDevice.value != null || routing || com.adlen.sonora.app.cast.CastPlayback.active) return false
-        return playLocalOnSpotify(t, LocalPlayer.position(), "picked in the player while paused")
-    }
-
-    /**
-     * The local queue the extensions played ended with no song radio to go on with: Spotify goes
-     * on after its last song [t] ([trackId]) as after a song played alone (its autoplay), from the
-     * song's last second; the song it moves on to is asked to the extensions again (backToExtensions).
-     */
-    fun continueOnSpotify(t: com.adlen.sonora.app.data.local.LocalTrack, trackId: String) {
-        if (trackId.isBlank() || com.adlen.sonora.app.data.DataSaver.active) return
-        com.adlen.sonora.host.android.Logbook.log("local: queue ended, Spotify continues")
-        spotifyFallbackId = trackId
-        val end = (t.durationMs.takeIf { it > 0 } ?: LocalPlayer.duration()) - END_LEAD_MS
-        playSong(buildSpotifyPlayQuery(trackId, t.title, t.artist), contextUri = SPOTIFY_TRACK_PREFIX + trackId,
-            positionMs = end.takeIf { it > 0 }, askExtensions = false)
-    }
-
-    /** How long before its end the last song is played by Spotify, so its autoplay goes on at once. */
-    private const val END_LEAD_MS = 1_000L
-
-    /**
-     * The audio-source extensions changed (one installed, turned on, updated or removed, or the
-     * order of the sources): [added] gives audio now and did not, [any]: one gives audio. The songs
-     * they had nothing for this session are asked again; the answers kept for the songs to come are
-     * dropped (asked again in the new order). The local queue asks again for its next song, and the
-     * song it stopped on for want of a source; with a new source while Spotify plays, the song after
-     * the one playing goes to the extensions (as after a fallback), asked ahead. On the main thread.
-     */
-    fun audioSourcesChanged(added: List<String>, any: Boolean) {
-        spotifyPlayed.clear()
-        if (!any) return
-        val local = LocalPlayer.active.value
-        // The song playing, or the one being asked (a source picked for it in the player), keeps its answer.
-        com.adlen.sonora.app.extensions.ExtensionAudio.forgetAllBut(if (local) LocalPlayer.current()?.let(LocalPlayer::spotifyIdOf) else routingState.value)
-        if (local) { LocalPlayer.sourcesChanged(); return }
-        if (added.isEmpty() || _activeDevice.value != null || routing || com.adlen.sonora.app.data.DataSaver.active) return
-        val id = trackIdOf(_nowPlaying.value.uri).ifBlank { return }
-        spotifyFallbackId = id
-        val next = _queue.value.let { it.queued + it.nextUp }.map { it.song }.firstOrNull { it.spotifyTrackId.isNotBlank() && it.spotifyTrackId != id }
-        com.adlen.sonora.host.android.Logbook.log("audio: ${added.joinToString()} gives audio now: the song after $id goes to the extensions${next?.let { ", ${it.title} asked ahead" } ?: ""}")
-        if (next != null) scope.launch { runCatching { com.adlen.sonora.app.extensions.ExtensionAudio.warm(listOf(next)) } }
-    }
-
-    /** The songs the extensions had nothing for this session: a resume of one goes straight to Spotify. */
-    private val spotifyPlayed = java.util.Collections.synchronizedSet(HashSet<String>())
-
-    /**
-     * The song Spotify plays because no extension had it: only that one falls back, the song after
-     * it (a next, a previous, the engine moving on) is asked to the extensions again ([backToExtensions]).
-     */
-    private var spotifyFallbackId: String? = null
-
-    /**
-     * The song Spotify plays for want of the extensions while the local player played a queue, the
-     * songs that came after it there, and that queue's name: the extensions go on with them
-     * ([backToExtensions]) rather than with the engine's list, which has neither the songs the
-     * user queued, nor the local order, nor the song radio.
-     */
-    private var fallbackRest: Triple<String, List<SongsModel>, String>? = null
-
-    /**
-     * [target], played after [leftId], asked to the extensions as a pick is, with [songs] (from it
-     * on) as the list, when [leftId] is the song Spotify played for want of them. A song they
-     * missed lately is not asked: Spotify plays it, and the one after it is asked. [fallback] (on
-     * the main thread): they had nothing, the engine goes on. False: the engine goes on as usual.
-     * Going [forward] off a song of the local queue, the song after it there is asked, not the engine's.
-     */
-    private fun backToExtensions(asked: SongsModel, leftId: String, songs: List<SongsModel>, forward: Boolean = true, fallback: () -> Unit): Boolean {
-        val target = fallbackRest?.takeIf { forward && it.first == leftId }?.second?.firstOrNull() ?: asked
-        val id = target.spotifyTrackId
-        val remote = _activeDevice.value != null || routing || LocalPlayer.active.value
-        if (!com.adlen.sonora.app.extensions.AudioRoute.backFromFallback(spotifyFallbackId, leftId, id,
-                com.adlen.sonora.app.extensions.Extensions.hasAudioSource(), remote)) return false
-        if (id in spotifyPlayed || com.adlen.sonora.app.extensions.Extensions.missedLately(id)) {
-            spotifyFallbackId = id
-            // Spotify plays this one too: the local queue goes on after it.
-            fallbackRest = fallbackRest?.takeIf { it.first == leftId }?.let { (_, rest, n) ->
-                com.adlen.sonora.app.extensions.AudioRoute.resumeList(rest, id)?.let { Triple(id, it.drop(1), n) }
-            }
-            return false
-        }
-        com.adlen.sonora.host.android.Logbook.log("audio: back to the extensions for ${target.title}")
-        val ctx = _nowPlaying.value.contextUri
-        val local = fallbackRest?.takeIf { it.first == leftId }?.let { (_, rest, name) ->
-            com.adlen.sonora.app.extensions.AudioRoute.resumeList(rest, id)?.let { it to name }
-        }
-        val name = local?.second ?: knownContextName(ctx)
-        val shuffle = isShuffleOn()
-        playThroughExtensions(id, target, name, fallback) { isLatest, shown ->
-            com.adlen.sonora.app.extensions.ExtensionAudio.route(id, local?.first ?: songs, name, shuffle, ctx, isLatest, shown)
-        }
-        return true
-    }
-
-    /** [first] then the engine's songs after it, for the extensions' list. */
-    private fun upcomingSongs(first: SongsModel): List<SongsModel> {
-        val up = _queue.value.let { it.queued + it.nextUp }.map { it.song }.filter { it.spotifyTrackId.isNotBlank() }
-        val from = up.indexOfFirst { it.spotifyTrackId == first.spotifyTrackId }
-        return listOf(first) + if (from >= 0) up.drop(from + 1) else up.filter { it.spotifyTrackId != first.spotifyTrackId }
-    }
-
-    /**
-     * A resume of the engine's paused song with an audio-source extension on (after a launch, the
-     * mini player, the notification, headphones) is asked there first, from where it was, with
-     * the engine's queue after it; Spotify resumes when they have nothing. False: Spotify resumes.
-     */
-    private fun resumeThroughExtensions(): Boolean {
-        val np = _nowPlaying.value
-        if (!np.uri.startsWith(SPOTIFY_TRACK_PREFIX) || _activeDevice.value != null || routing) return false
-        val id = trackIdOf(np.uri)
-        if (id.isBlank() || id in spotifyPlayed || !com.adlen.sonora.app.extensions.Extensions.hasAudioSource()) return false
-        val q = _queue.value
-        val songs = (listOfNotNull(q.current) + (q.queued + q.nextUp).map { it.song }).takeIf { l -> l.any { it.spotifyTrackId == id } }
-        com.adlen.sonora.host.android.Logbook.log("audio: resume of $id asked to the extensions")
-        playSong(np.uri, contextUri = np.contextUri.ifBlank { null }, positionMs = getCurrentPosition(), songs = songs)
-        return true
-    }
-
-    /**
-     * A song picked on another device while the Connect mirror played: asked to the extensions as a
-     * pick here is, from where the page is, with the page's queue after it; Spotify plays it when they
-     * have nothing. An episode is Spotify's own and already plays there: it is only heard again.
-     */
-    fun followRemotePlay(item: com.adlen.sonora.api.NowPlaying, contextUri: String?, positionMs: Long) {
-        if (!item.uri.startsWith(SPOTIFY_TRACK_PREFIX)) {
-            ConnectMirror.stop("${item.uri} picked on another device", pausePage = false)
-            LocalPlayer.stop()
-            return
-        }
-        val after = apiQueue?.let { it.queued + it.nextUp }.orEmpty().filter { it.uri.startsWith(SPOTIFY_TRACK_PREFIX) && it.uri != item.uri }
-        playSong(item.uri, contextUri = contextUri?.ifBlank { null }, positionMs = positionMs.takeIf { it > 0 },
-            songs = listOf(songOf(item)) + after.map(::songOf))
-    }
-
-    /**
-     * Playback came back to this phone (a transfer from another device, or picked here) after the
-     * Connect mirror had handed it away: Spotify plays it here now, heard; the song goes back to the
-     * extensions from where it is, as a resume does.
-     */
-    fun backThroughExtensions() {
-        if (LocalPlayer.active.value || routing || !com.adlen.sonora.app.data.preferences.ConnectMirrorPref.on) return
-        if (api.player.state.value?.isPaused != false) return
-        _activeDevice.value = null
-        if (resumeThroughExtensions()) com.adlen.sonora.host.android.Logbook.log("mirror: playback back on this phone, the extensions play it again")
-    }
-
-    /** The song being resolved, as if it played (paused, loading): screens, notification, lyrics. */
-    private fun showRouted(song: SongsModel) {
-        val uri = SPOTIFY_TRACK_PREFIX + song.spotifyTrackId
-        currentTrackId = song.spotifyTrackId
-        durationMs = song.durationMs.toLong()
-        val changed = _nowPlaying.value.uri != uri
-        if (changed) _nowPlaying.value = NowPlaying(uri = uri, contextName = routingContext)
-        // Its real saved state, as for a song Spotify plays: known at once when seen, else asked.
-        val liked = likedFor(uri, library[uri] ?: false)
-        // Its large cover, as a song Spotify plays shows (the list gave the small one).
-        val cover = com.adlen.sonora.host.android.Covers.large(song.coverUri)
-        boundState?.let { st ->
-            st.likeState.value = liked
-            st.updateSongState(cover, song.title, song.singer, false, songIdFor(song.spotifyTrackId, uri), 0, song.album)
-        }
-        pushNotification(song.copy(coverUri = cover), liked)
-        if (changed) refreshCurrentLiked()
-        if (com.adlen.sonora.app.video.MusicVideoController.inForeground && com.adlen.sonora.power.EnergySettings.state.value.policy.allowBackgroundLookups)
-            com.adlen.sonora.app.data.api.LyricsApi.prefetch(lyricsTrack(song))
-    }
-
     /** [by]: who asked, for the diagnostic (the app's screens, the media session, an extension...). */
     fun play(by: String = "user") {
         com.adlen.sonora.host.android.Logbook.log("play asked by $by")
-        if (routing) return // the song asked for starts by itself
-        if (LocalPlayer.active.value) { Haptics.click(); if (!playDueOnSpotify()) LocalPlayer.resume(); return }
+        if (LocalPlayer.active.value) { Haptics.click(); LocalPlayer.resume(); return }
         if (resumeRestoredLocal()) { Haptics.click(); return }
-        if (resumeThroughExtensions()) { Haptics.click(); return }
         // Smart shuffle was turned off while paused: the list's order comes back as it plays on.
         plainOrderDue?.let { if (restorePlainOrder(it)) return }
         // Sonora's shuffle turned on or off while paused: the song goes on in the list's new order.
@@ -1561,17 +1191,12 @@ object SongPlayer {
         Haptics.click()
         if (LocalPlayer.active.value) { LocalPlayer.next(); return }
         cancelRepeatOnce("next")
-        com.adlen.sonora.app.extensions.Extensions.skipAsked("forward")
         // Spotify is refusing licences: every skip asks for one more and makes the limit last
         // (a tester's log: 183 refusals in 8 min of fast skipping, the page then skipping on its
         // own through songs it could not play). Nothing is sent until the limit is over.
         if (SonoraRuntime.isStarted && SonoraRuntime.host.licenseLimited()) {
             android.widget.Toast.makeText(Graph.app, com.adlen.sonora.engine.R.string.spotify_limited, android.widget.Toast.LENGTH_SHORT).show()
             return
-        }
-        // Off a song Spotify played for want of an extension: the next one is asked there first.
-        if (pendingSkips == 0) _queue.value.let { it.queued + it.nextUp }.firstOrNull()?.song?.let { t ->
-            if (backToExtensions(t, trackIdOf(_nowPlaying.value.uri), upcomingSongs(t)) { intendPlaying(); transport { api.player.next() } }) return
         }
         intendPlaying()
         tapSeq++
@@ -1764,7 +1389,6 @@ object SongPlayer {
         Haptics.click()
         if (LocalPlayer.active.value) { LocalPlayer.previous(); return }
         cancelRepeatOnce("previous")
-        if (getCurrentPosition() <= 3_000) com.adlen.sonora.app.extensions.Extensions.skipAsked("backward")
         intendPlaying()
         // A previous counts as -1 in the burst. Skips still waiting to be sent (nexts tapped
         // within SKIP_BURST_MS) just lose one: next, next, previous is one next, and nothing
@@ -1777,11 +1401,6 @@ object SongPlayer {
             burstAt = SystemClock.elapsedRealtime()
             if (pendingSkips == 0) main.removeCallbacks(sendSkips)
             return
-        }
-        // Off a song Spotify played for want of an extension (a previous that goes back a song).
-        if (getCurrentPosition() <= 3_000) _nowPlaying.value.prev?.let { t ->
-            val songs = listOf(t) + upcomingSongs(_queue.value.current ?: t).filter { it.spotifyTrackId != t.spotifyTrackId }
-            if (backToExtensions(t, trackIdOf(_nowPlaying.value.uri), songs, forward = false) { intendPlaying(); transport { api.player.previous() } }) return
         }
         cancelBurst()
         skipSentAt = SystemClock.elapsedRealtime()
@@ -1813,20 +1432,8 @@ object SongPlayer {
      * audio-source extension on, it is asked first for a random song of the list, which then
      * plays shuffled in the local player.
      */
-    fun shufflePlay(songs: List<SongsModel>, askExtensions: Boolean = true) {
+    fun shufflePlay(songs: List<SongsModel>) {
         if (songs.isEmpty()) return
-        val first = if (askExtensions && com.adlen.sonora.app.extensions.Extensions.hasAudioSource()) com.adlen.sonora.app.extensions.AudioRoute.shufflePick(songs) else null
-        if (askExtensions && first == null) com.adlen.sonora.app.extensions.Extensions.audioSkipped()?.let {
-            com.adlen.sonora.host.android.Logbook.log("audio: $it, Spotify shuffles the list")
-        }
-        if (first != null) {
-            val ctx = contextRegistry[songs.first().url].orEmpty()
-            playThroughExtensions(first.spotifyTrackId, first, knownContextName(ctx), { shufflePlay(songs, askExtensions = false) }) { isLatest, _ ->
-                com.adlen.sonora.app.extensions.ExtensionAudio.playList(songs, first, knownContextName(ctx), true, ctx, isLatest)
-            }
-            return
-        }
-        routeAsk.incrementAndGet(); routingState.value = null
         LocalPlayer.stop()
         val ctx = contextRegistry[songs.first().url]
         cancelBurst()
@@ -1995,7 +1602,7 @@ object SongPlayer {
     /** Save / remove the current track in Liked Songs. */
     fun setLiked(on: Boolean) {
         // A file of the device is not in the Spotify library; a stream or a download is.
-        if (LocalPlayer.active.value && !routing && localSpotifyUri(LocalPlayer.current()) == null) {
+        if (LocalPlayer.active.value && localSpotifyUri(LocalPlayer.current()) == null) {
             com.adlen.sonora.host.android.Logbook.log("library: like not sent, the local song has no Spotify id (${LocalPlayer.current()?.uri?.scheme})")
             return
         }
@@ -2605,7 +2212,6 @@ object SongPlayer {
      */
     private fun localQueue(trackId: String, next: Boolean) {
         scope.launch {
-            if (com.adlen.sonora.app.extensions.ExtensionAudio.enqueue(trackId, next)) return@launch
             val uris = listOf(SPOTIFY_TRACK_PREFIX + trackId)
             command { if (next) api.player.playNext(uris) else api.player.addToQueue(uris) }
         }
@@ -2640,8 +2246,7 @@ object SongPlayer {
                     s.spotifyTrackId.isNotBlank() -> SPOTIFY_TRACK_PREFIX + s.spotifyTrackId
                     else -> continue
                 }
-                val own = if (local && !s.url.startsWith("episode:")) com.adlen.sonora.app.extensions.ExtensionAudio.queueTrack(s) else null
-                if (own != null) toLocal += own else toSpotify += uri
+                toSpotify += uri
             }
             if (toLocal.isNotEmpty()) withContext(Dispatchers.Main) { LocalPlayer.enqueueAll(toLocal, next) }
             if (toSpotify.isNotEmpty()) {
@@ -2748,11 +2353,11 @@ object SongPlayer {
         }
     }
 
-    fun isPlaying(): Boolean = if (LocalPlayer.active.value && !routing) LocalPlayer.isPlaying() else playing
-    fun getDuration(): Long = if (LocalPlayer.active.value && !routing) LocalPlayer.duration() else durationMs
+    fun isPlaying(): Boolean = if (LocalPlayer.active.value) LocalPlayer.isPlaying() else playing
+    fun getDuration(): Long = if (LocalPlayer.active.value) LocalPlayer.duration() else durationMs
 
     fun getCurrentPosition(): Long {
-        if (LocalPlayer.active.value && !routing) return LocalPlayer.position()
+        if (LocalPlayer.active.value) return LocalPlayer.position()
         val base = positionMs
         if (!playing || isBuffering) return base
         val now = base + (SystemClock.elapsedRealtime() - positionAt)
@@ -2765,7 +2370,7 @@ object SongPlayer {
      * stands still too, for seconds with an extension's stream; the lyrics hold meanwhile.
      */
     fun positionMoving(): Boolean =
-        if (LocalPlayer.active.value && !routing) LocalPlayer.isPlaying() else playing && !isBuffering
+        if (LocalPlayer.active.value) LocalPlayer.isPlaying() else playing && !isBuffering
 
     /**
      * A tap on a synced lyric line, for the diagnostic: where it jumps, which player plays (and
@@ -2774,7 +2379,6 @@ object SongPlayer {
     fun logLyricJump(targetMs: Long) {
         val log = com.adlen.sonora.host.android.Logbook::log
         val player = when {
-            routing -> "spotify, an extension being asked"
             LocalPlayer.active.value -> "local, ${LocalPlayer.describe()}"
             _activeDevice.value != null -> "spotify connect"
             else -> "spotify"
@@ -2788,8 +2392,6 @@ object SongPlayer {
 
     /** A local file starts: Spotify pauses (wherever it plays). */
     fun pauseEngineForLocal() {
-        // A song the extensions were asked for has its answer, or other files play: older answers play nothing.
-        routeAsk.incrementAndGet(); routingState.value = null
         localStartedAt = SystemClock.elapsedRealtime()
         // What the page reported last (the screens may already show the song asked for).
         engineUriBeforeLocal = lastPageUri
@@ -2838,13 +2440,12 @@ object SongPlayer {
     fun onLocalState(t: com.adlen.sonora.app.data.local.LocalTrack, isPlaying: Boolean, pos: Long, dur: Long) {
         main.post {
             // A state of what played before the song now being asked for, or of a song already left.
-            if (routing || LocalPlayer.current() !== t) return@post
+            if (LocalPlayer.current() !== t) return@post
             val trackId = streamedTrackId(t)
             // A download keeps its Spotify id too (likes, menu): only a file of the device has none.
             currentTrackId = trackId.ifBlank { localSpotifyUri(t)?.let(::trackIdOf).orEmpty() }
             playing = isPlaying; positionMs = pos; positionAt = SystemClock.elapsedRealtime(); durationMs = dur
             // Played on here (another device's resume through the Connect mirror): Spotify no longer waits for a play.
-            if (isPlaying) spotifyDue = null
             bufferingState.value = false
             // A song an extension streams keeps its Spotify uri: its lyrics, Canvas and artists load as for Spotify.
             val uri = if (trackId.isNotBlank()) SPOTIFY_TRACK_PREFIX + trackId else "local:${t.id}"
@@ -2868,7 +2469,6 @@ object SongPlayer {
             // Connect (Spotify's own playback) and its extensions do not exist in Subsonic mode:
             // a local song there must not reach for the (never started) Spotify session.
             if (!com.adlen.sonora.host.android.SonoraRuntime.isSubsonic) {
-                com.adlen.sonora.app.extensions.Extensions.mirrorTick(isPlaying, uri)
                 ConnectMirror.onLocal(t, isPlaying, pos, dur)
             }
             val source = if (t.uri.scheme == "file") com.adlen.sonora.app.data.local.ListenHistory.Source.DOWNLOAD
@@ -2907,7 +2507,6 @@ object SongPlayer {
 
     /** The uri a like of the song shown saves ("" or a local: uri for a file of the device). */
     private fun currentLikeUri(): String = when {
-        routing -> _nowPlaying.value.uri
         LocalPlayer.active.value -> localSpotifyUri(LocalPlayer.current()).orEmpty()
         else -> pendingItemUri ?: _nowPlaying.value.uri
     }
@@ -2922,9 +2521,8 @@ object SongPlayer {
         return uri.removePrefix("local:").toLongOrNull()?.let { com.adlen.sonora.app.data.offline.OfflineStore.byLocalId(it) } != null
     }
 
-    /** The Spotify id of a song an extension streams (audio-source), "" for files. */
-    private fun streamedTrackId(t: com.adlen.sonora.app.data.local.LocalTrack) =
-        t.uri.takeIf { it.scheme == com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME }?.lastPathSegment.orEmpty()
+    /** Files and downloads have no Spotify id: the extension streams that had one are gone. */
+    private fun streamedTrackId(@Suppress("UNUSED_PARAMETER") t: com.adlen.sonora.app.data.local.LocalTrack): String = ""
 
     private fun localSong(t: com.adlen.sonora.app.data.local.LocalTrack, dur: Long = t.durationMs): SongsModel {
         val trackId = streamedTrackId(t)

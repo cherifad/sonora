@@ -68,7 +68,6 @@ fun AboutSheet(onDismiss: () -> Unit) {
             }
         }
     }
-    com.adlen.sonora.app.extensions.ProtectedSurfaceEffect(com.adlen.sonora.extensions.ProtectedSurface.ABOUT)
     // Opened in full: half open, it hid the update row at the bottom.
     LookSheet(
         onDismissRequest = onDismiss,

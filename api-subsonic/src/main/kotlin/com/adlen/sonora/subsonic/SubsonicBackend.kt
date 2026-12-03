@@ -55,7 +55,9 @@ import com.adlen.sonora.api.UserProfile
 import com.adlen.sonora.api.UserRef
 import com.adlen.sonora.api.Users
 import com.adlen.sonora.api.sortedFor
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
 import java.time.LocalTime
@@ -331,7 +333,12 @@ internal class SubsonicCatalog(private val client: SubsonicClient) : Catalog {
 
 internal class SubsonicLibrary(private val client: SubsonicClient) : Library {
 
-    private val changeFlow = MutableStateFlow(Unit)
+    // A SharedFlow, not a StateFlow: re-emitting the same Unit to a StateFlow is a no-op, so
+    // a like after the first never reached the screens.
+    private val changeFlow = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
     private val cacheLock = Any()
     private var artistsCache: Pair<Long, List<Artist>>? = null
     private var playlistsCache: Pair<Long, List<Playlist>>? = null
@@ -344,16 +351,24 @@ internal class SubsonicLibrary(private val client: SubsonicClient) : Library {
         return uris.map { it.substringAfterLast(':') in ids }
     }
 
-    override suspend fun add(uris: List<Uri>) {
-        uris.forEach { star(it, true) }
-        invalidateStarred()
-        changeFlow.tryEmit(Unit)
-    }
+    override suspend fun add(uris: List<Uri>) = edit(uris, true)
 
-    override suspend fun remove(uris: List<Uri>) {
-        uris.forEach { star(it, false) }
+    override suspend fun remove(uris: List<Uri>) = edit(uris, false)
+
+    /** Stars or unstars every id, then reports the first failure (after trying them all). */
+    private suspend fun edit(uris: List<Uri>, on: Boolean) {
+        var failure: Throwable? = null
+        uris.forEach { uri ->
+            try {
+                star(uri, on)
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                if (failure == null) failure = t
+            }
+        }
         invalidateStarred()
         changeFlow.tryEmit(Unit)
+        failure?.let { throw it }
     }
 
     private suspend fun star(uri: Uri, on: Boolean) {
@@ -364,7 +379,9 @@ internal class SubsonicLibrary(private val client: SubsonicClient) : Library {
             uri.startsWith("spotify:artist:") -> mapOf("artistId" to id)
             else -> mapOf("id" to id)
         }
-        runCatching { client.call(method, params) }
+        // A refusal or a network failure escapes: the player rolls the optimistic like back and
+        // keeps the edit in the offline outbox while this layer is offline.
+        client.call(method, params)
     }
 
     override suspend fun items(
@@ -436,6 +453,15 @@ internal class SubsonicLibrary(private val client: SubsonicClient) : Library {
         return snapshot
     }
 
+    /** The server or the account changed: nothing cached belongs to it any more. */
+    internal fun invalidateAll() {
+        synchronized(cacheLock) {
+            artistsCache = null
+            playlistsCache = null
+            starredCache = null
+        }
+    }
+
     private fun invalidateStarred() {
         synchronized(cacheLock) { starredCache = null }
     }
@@ -505,6 +531,11 @@ internal class SubsonicPlaylists(private val client: SubsonicClient) : Playlists
         synchronized(playlistCache) { playlistCache.remove(id) }
     }
 
+    /** The server or the account changed: every cached playlist came from the old one. */
+    internal fun invalidateAll() {
+        synchronized(playlistCache) { playlistCache.clear() }
+    }
+
     override suspend fun playlist(uri: Uri): Playlist {
         val id = uri.substringAfterLast(':')
         return client.playlistOf(playlistJson(id))
@@ -515,7 +546,11 @@ internal class SubsonicPlaylists(private val client: SubsonicClient) : Playlists
         val playlist = playlistJson(id)
         val image = client.imageOf(playlist.optString("coverArt").takeIf { it.isNotBlank() }, 300)
         val name = playlist.optString("name")
-        val tracks = playlist.array("entry").map { client.trackOf(it, albumName = name, albumImages = image) }
+        // The row id is the entry's index, not the song id: a playlist can hold the same song
+        // twice, and removing "the song" took both rows.
+        val tracks = playlist.array("entry").mapIndexed { index, entry ->
+            client.trackOf(entry, albumName = name, albumImages = image).copy(uid = index.toString())
+        }
         return pageOf(tracks, offset, limit)
     }
 
@@ -625,9 +660,10 @@ internal class SubsonicPlaylists(private val client: SubsonicClient) : Playlists
 }
 
 internal class SubsonicUsers(
-    private val config: SubsonicConfig,
     private val client: SubsonicClient,
 ) : Users {
+
+    private val config: SubsonicConfig get() = client.config
 
     override suspend fun me(): Account = Account(
         uri = "spotify:user:${config.username}",
@@ -899,4 +935,6 @@ private suspend fun SubsonicClient.genres(): List<String> {
     val root = call("getGenres")
     return root.optJSONObject("genres")?.array("genre").orEmpty()
         .mapNotNull { it.optString("value").takeIf { value -> value.isNotBlank() } }
+        // Servers list the same genre under several spellings ("Hip Hop", "Hip-Hop"): one row.
+        .distinctBy { it.trim().lowercase().replace(Regex("[\\s-]+"), "") }
 }
