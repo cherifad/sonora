@@ -52,8 +52,6 @@ fun App() {
         com.adlen.sonora.app.ui.screens.Setup.openAfter?.let { r -> com.adlen.sonora.app.ui.screens.Setup.openAfter = null; runCatching { navController.navigate(r) } }
     }
 
-    // "See the extensions" in the dialog a download shows when no download extension is installed.
-    LaunchedEffect(Unit) { com.adlen.sonora.app.ui.components.DownloadAsk.openRoute.collect { r -> runCatching { navController.navigateSingleTop(r) } } }
 
     UpdatePrompt()
     // The playlists at the top of the library, fetched ahead on Wi-Fi (see PagePrefetch).
@@ -204,7 +202,6 @@ private fun UpdatePrompt() {
         }
     }
     val r = release ?: return
-    com.adlen.sonora.app.extensions.ProtectedSurfaceEffect(com.adlen.sonora.extensions.ProtectedSurface.UPDATE)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val updater = com.adlen.sonora.app.data.api.AppUpdater
     val state by updater.state.collectAsState()

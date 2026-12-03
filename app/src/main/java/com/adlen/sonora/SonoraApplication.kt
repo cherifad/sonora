@@ -38,21 +38,16 @@ class SonoraApplication : Application() {
                 AutoBrowser.children(context, parentId)
             override suspend fun search(query: String): List<MediaBrowserCompat.MediaItem> = AutoBrowser.search(query)
         }
-        // The report's header: the extensions installed, with their versions.
+        // The report's header: the server type and its OpenSubsonic extensions.
         com.adlen.sonora.host.android.Logbook.headerExtras = {
-            val all = com.adlen.sonora.app.extensions.Extensions.registry.value.extensions
-            val server = com.adlen.sonora.host.android.SonoraRuntime.subsonicApi?.capabilities?.value?.let { caps ->
-                "server" to buildString {
+            com.adlen.sonora.host.android.SonoraRuntime.subsonicApi?.capabilities?.value?.let { caps ->
+                listOf("server" to buildString {
                     append(caps.label)
                     if (caps.extensions.isNotEmpty()) {
                         append(" · ").append(caps.extensions.sorted().joinToString(", "))
                     }
-                }
-            }
-            listOfNotNull(server) +
-                listOf("extensions" to (all.joinToString { "${it.id} ${it.version}${if (it.enabled) "" else " (off)"}" }.ifEmpty { "none" })) +
-                // The last plays through the extensions, newest first, masked (no query strings, headers or stored values).
-                com.adlen.sonora.app.extensions.Extensions.attempts.last().map { "play attempt" to it.summary() }
+                })
+            }.orEmpty()
         }
         prefetch()
     }

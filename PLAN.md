@@ -414,6 +414,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 11 | Copy no longer credits Spotify for the server's streams, playback or likes | `fix(strings)` |
 | 2026-12-03 | 11 | Setup's companion step turns its Connect button into Continue once connected | `fix(setup)` |
 | 2026-12-03 | — | Extensions store, discovery, ratings and repositories removed; install from file/address stays | `refactor(extensions)` |
+| 2026-12-03 | — | Third-party extensions removed end to end: engine, sandbox, hooks, UI, audio/lyrics/download sources | `refactor(extensions)!` |
 | 2026-12-03 | 11 | The companion form in Settings says Reconnect after a successful connection | `fix(upload)` |
 | 2026-12-03 | 11 | Resetting the certificate trust asks first; a mis-tap no longer breaks every request | `fix(settings)` |
 | 2026-12-03 | 11 | Immersive player uses the heart for Liked Songs, as the album pages do | `fix(player)` |

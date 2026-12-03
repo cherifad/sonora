@@ -252,8 +252,6 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
         items(carousels.size, key = { carouselKeys[it] }) { i ->
             HomeFeedSection(navController, carousels[i])
         }
-        // Sections from extensions (home.sections), after Spotify's own, each under its extension's name.
-        item { com.adlen.sonora.app.extensions.ExtensionBlocks(com.adlen.sonora.extensions.Hook.HOME, com.adlen.sonora.extensions.Surface.HOME, "{}") }
     }
 }
 

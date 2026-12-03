@@ -190,10 +190,6 @@ fun ImmersiveHomeScreen(navController: NavController) {
                             if (hero) HeroSection(navController, section, playingContext) else ShelfSection(navController, section, playingContext)
                         }
                     }
-                    // Sections from extensions (home.sections), after Spotify's own.
-                    item(key = "home:extensions") {
-                        com.adlen.sonora.app.extensions.ExtensionBlocks(com.adlen.sonora.extensions.Hook.HOME, com.adlen.sonora.extensions.Surface.HOME, "{}")
-                    }
                 }
                 home is Response.Loading -> immersiveFeedSkeleton(firstIsHero = true)
                 else -> item(key = "home:message") {

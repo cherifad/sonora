@@ -62,7 +62,7 @@ object QueueSync {
     }
 
     private fun usable(): Boolean =
-        (ConnectMirrorPref.on || com.adlen.sonora.app.data.preferences.DownloadSyncPref.on) && LocalPlayer.active.value && ConnectMirror.running && !SongPlayer.routing &&
+        (ConnectMirrorPref.on || com.adlen.sonora.app.data.preferences.DownloadSyncPref.on) && LocalPlayer.active.value && ConnectMirror.running && !false &&
             api.ready.value && !page.playsElsewhere.value && !page.adPlaying.value
 
     private val sync = Runnable {
@@ -122,9 +122,7 @@ object QueueSync {
         if (queued.isEmpty()) return list to emptyList()
         val next = list.drop(at + 1)
         val ways = QueueSyncRules.adopt(next.map { t -> LocalPlayer.spotifyIdOf(t).let { if (it.isBlank()) "" else TRACK_PREFIX + it } }, queued.map { it.uri })
-        val taken = ways.mapIndexedNotNull { i, k ->
-            k?.let(next::get) ?: com.adlen.sonora.app.extensions.ExtensionAudio.queueTrack(SongPlayer.songOf(queued[i]))
-        }
+        val taken = ways.mapIndexedNotNull { i, k -> k?.let(next::get) }
         if (taken.isEmpty()) return list to emptyList()
         val matched = ways.count { it != null }
         synchronized(owned) {

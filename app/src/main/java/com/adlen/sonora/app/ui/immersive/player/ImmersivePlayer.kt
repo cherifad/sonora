@@ -676,10 +676,6 @@ private fun PlayerControlsBlock(
         onCycleRepeat = actions.cycleRepeat,
         onOpenDevices = onOpenDevices,
     )
-    // Buttons from extensions (player.buttons), under the player's own controls.
-    val extTrack = remember(state.title, state.artist) { com.adlen.sonora.app.extensions.Extensions.currentTrack() }
-    com.adlen.sonora.app.extensions.MirrorIndicator()
-    com.adlen.sonora.app.extensions.ExtensionPlayerButtons(extTrack)
     Spacer(Modifier.height(18.dp))
 }
 

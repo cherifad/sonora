@@ -563,14 +563,6 @@ private fun LazyListScope.searchResults(
             if (n < range.count() - 1) RowDivider()
         }
     }
-    // What extensions add for this search (search.provide), under Spotify's results.
-    if (filter != SearchFilter.Profiles && text.isNotBlank()) item(key = "search:extensions") {
-        com.adlen.sonora.app.extensions.ExtensionBlocks(
-            com.adlen.sonora.extensions.Hook.SEARCH, com.adlen.sonora.extensions.Surface.SEARCH,
-            kotlinx.serialization.json.buildJsonObject { put("query", kotlinx.serialization.json.JsonPrimitive(text.trim())) }.toString(),
-            delayMs = 400,
-        )
-    }
 }
 
 /** A section's heading (when the page is sectioned) and its rows; nothing when it has none. */

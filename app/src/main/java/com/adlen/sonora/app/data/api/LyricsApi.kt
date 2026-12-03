@@ -94,13 +94,12 @@ object LyricsApi {
     /** A setting changed what is looked for: every song is read again when next shown. */
     fun forgetAll() { cache.clear(); health.forgetAll(); scope.launch { LyricsDisk.clear() } }
 
-    /** Bumped when the lyrics extensions changed and the cache was dropped: an open lyrics view reads its song again. */
+    /** Bumped when the provider set changed and the cache was dropped: an open lyrics view reads its song again. */
     val sourcesTick = kotlinx.coroutines.flow.MutableStateFlow(0L)
 
     /**
-     * The lyrics extensions changed (one installed, turned on or off, updated, removed): the songs
-     * not found are asked again, and, but for [keepFound] (the ones on at launch just loaded), the
-     * lyrics found too, from memory and storage, so the new set of sources answers. Off the main thread.
+     * The provider set changed: the songs not found are asked again, and, but for [keepFound],
+     * the lyrics found too, from memory and storage, so the new set answers.
      */
     fun sourcesChanged(keepFound: Boolean) {
         if (keepFound) synchronized(cache) { cache.values.removeAll { it is Miss } }
@@ -140,7 +139,7 @@ object LyricsApi {
 
     private val WORD_SOURCES = setOf("lyricsplus", "lrcred", "kugou")
 
-    /** The providers that can be tried for [track], in the order the resolver prefers them; the extensions giving lyrics come last (`ext:<id>`). */
+    /** The providers that can be tried for [track], in the order the resolver prefers them. */
     fun sources(track: Track): List<Source> = buildList {
         if (track.trackId.isNotBlank()) add(Source("spotify", "Spotify", words = true))
         add(Source("lyricsplus", "LyricsPlus", true, allSetAside(*LYRICS_PLUS.toTypedArray())))
@@ -149,11 +148,9 @@ object LyricsApi {
         add(Source("lrclib", "LRCLIB", false, allSetAside("lrclib")))
         add(Source("netease", "NetEase", false, allSetAside("netease")))
         add(Source("genius", "Genius", false, allSetAside("genius")))
-        runCatching { com.adlen.sonora.app.extensions.Extensions.lyricsSources() }.getOrDefault(emptyList())
-            .forEach { (id, name) -> add(Source("ext:$id", name)) }
     }
 
-    /** The [Source.id] the shown [lyrics] came from, or null when it cannot tell (an extension's own provider name). */
+    /** The [Source.id] the shown [lyrics] came from, or null when it cannot tell. */
     fun sourceOf(lyrics: Lyrics): String? {
         val p = lyrics.provider.orEmpty().lowercase()
         return when {
@@ -184,8 +181,6 @@ object LyricsApi {
         val found = try {
             when {
                 sourceId == "spotify" -> fromSpotify(track)
-                sourceId.startsWith("ext:") -> com.adlen.sonora.app.extensions.Extensions.lyricsFromExtension(
-                    sourceId.removePrefix("ext:"), track.trackId, track.title, track.artist, track.album, durationMs, track.coverUrl)
                 sourceId == "lyricsplus" -> byHand { fromLyricsPlus(asked, title, artist, durationMs) }
                 sourceId == "lrcred" -> byHand { fromLrcRed(asked, title, artist, durationMs) }
                 sourceId == "kugou" -> byHand { fromKugou(title, artist, durationMs) }
@@ -209,21 +204,7 @@ object LyricsApi {
     }
 
     private suspend fun resolve(track: Track): Lyrics? = coroutineScope {
-        // Extensions that provide lyrics are asked at the same time as the app's own sources
-        // (each within its time limit); the better answer is kept (LyricsMerge), Spotify's own
-        // complete lyrics first at the same level, and then the extensions are not waited for.
-        val ext = if (extensionsAsked()) async {
-            runCatching {
-                com.adlen.sonora.app.extensions.Extensions.lyricsFor(track.trackId, track.title, track.artist, track.album, track.durationMs, track.coverUrl)
-            }.getOrNull()
-        } else null
-        val own = if (wordSync) wordFirst(track) else fromSpotify(track) ?: lineFallbacks(track)
-        val fromExt = when {
-            ext == null -> null
-            own != null && com.adlen.sonora.app.extensions.LyricsMerge.rank(own) == 3 && com.adlen.sonora.app.extensions.LyricsMerge.isSpotifyComplete(own) -> { ext.cancel(); null }
-            else -> ext.await()
-        }
-        val result = com.adlen.sonora.app.extensions.LyricsMerge.choose(own, fromExt)
+        val result = if (wordSync) wordFirst(track) else fromSpotify(track) ?: lineFallbacks(track)
         cache[track.key] = result ?: Miss()
         result?.let { LyricsDisk.write(track.key, it) }
         Log.d("LyricsApi", "${track.title}: ${result?.let { "${it.lines.size} lines from ${it.provider}, synced=${it.synced}, words=${it.wordSynced}" } ?: "none"}")
@@ -320,9 +301,6 @@ object LyricsApi {
                 translationLanguage = o.optString("trl").takeIf { it.isNotEmpty() && it != "null" })
         }
     }
-
-    /** Whether lyrics extensions are installed and running (false in unit tests: no app). */
-    private fun extensionsAsked(): Boolean = runCatching { com.adlen.sonora.app.extensions.Extensions.hasLyrics() }.getOrDefault(false)
 
     /**
      * "Word by word" (the setting): the sources with each word's time come first — Spotify's own

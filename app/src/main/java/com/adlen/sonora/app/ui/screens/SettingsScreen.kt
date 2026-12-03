@@ -84,7 +84,6 @@ fun SettingsScreen(navController: NavController) {
             R.string.settings_section_playback,
             R.string.settings_section_downloads,
             R.string.settings_tab_appearance,
-            R.string.extensions_title,
             R.string.settings_tab_about,
         )
         androidx.compose.material3.ScrollableTabRow(
@@ -104,10 +103,6 @@ fun SettingsScreen(navController: NavController) {
             }
         }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            // The first source of each order, when it is an extension announcing settings in that tab.
-            val registry by com.adlen.sonora.app.extensions.Extensions.registry.collectAsStateWithLifecycle()
-            // A source picked in the player for this session leads too ([com.adlen.sonora.app.extensions.SessionSource]).
-            val session by com.adlen.sonora.app.extensions.Extensions.sessionSource.collectAsStateWithLifecycle()
             if (tab == 0) {
             Section(R.string.settings_section_playback)
             // The Subsonic server: the same dialog as the cloud icon and the profile menu.
@@ -164,33 +159,7 @@ fun SettingsScreen(navController: NavController) {
             }
             if (tab == 1) {
             Section(R.string.settings_section_downloads)
-            // Its role quality takes the place of the app's (kept, and still passed to every extension as `quality`).
-            val subsonic = com.adlen.sonora.host.android.SonoraRuntime.isSubsonic
-            val ext = remember(registry) {
-                if (subsonic) null
-                else com.adlen.sonora.app.extensions.Extensions.sectionPlacement(com.adlen.sonora.extensions.SettingSection.DOWNLOADS)
-            }
-            if (ext?.hidesAppQuality != true) DownloadQualityPicker()
-            ext?.let { ExtensionSectionSettings(it) }
-            // Where downloads come from: the download-source extensions, in the order they are asked.
-            // Subsonic serves its own files, so there is no source to choose.
-            if (!subsonic) {
-                if (com.adlen.sonora.app.extensions.Extensions.sources(com.adlen.sonora.extensions.Action.DOWNLOAD_SOURCE).isNotEmpty())
-                    SourcesBlock(com.adlen.sonora.extensions.Action.DOWNLOAD_SOURCE, navController)
-                else Column(
-                    Modifier.fillMaxWidth().clickable { navController.navigate(com.adlen.sonora.app.ui.navigation.Routes.Extensions.route) }
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                ) {
-                    Text(stringResource(R.string.downloads_source_row_title), color = AppText, fontSize = 16.sp)
-                    Text(
-                        stringResource(
-                            if (com.adlen.sonora.app.extensions.Extensions.hasDownloadSource()) R.string.downloads_source_row_on
-                            else R.string.downloads_source_row_off,
-                        ),
-                        color = AppMuted, fontSize = 12.sp,
-                    )
-                }
-            }
+            DownloadQualityPicker()
             if (com.adlen.sonora.app.data.offline.OfflineStore.tracks.isNotEmpty()) RemoveDownloadsRow()
             }
             if (tab == 2) {
@@ -220,17 +189,6 @@ fun SettingsScreen(navController: NavController) {
             LanguageRow()
             }
             if (tab == 3) {
-            ExtensionSettingsRows(navController)
-            // Third-party extensions: lyrics, a song's audio, scripts reacting to the music.
-            Column(
-                Modifier.fillMaxWidth().clickable { navController.navigate(com.adlen.sonora.app.ui.navigation.Routes.Extensions.route) }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.extensions_title), color = AppText, fontSize = 16.sp)
-                Text(stringResource(R.string.extensions_row_detail), color = AppMuted, fontSize = 12.sp)
-            }
-            }
-            if (tab == 4) {
             Section(R.string.settings_section_app)
             val lockReady = com.adlen.sonora.app.data.preferences.LockPref.deviceLocked(ctx)
             OptionRow(
@@ -289,43 +247,6 @@ fun SettingsScreen(navController: NavController) {
             },
         )
     }
-}
-
-/**
- * The installed extensions that declare settings (manifest `settings`), each one opening its page,
- * where they are edited. Nothing when none has any.
- */
-@Composable
-private fun ExtensionSettingsRows(navController: NavController) {
-    val registry by com.adlen.sonora.app.extensions.Extensions.registry.collectAsStateWithLifecycle()
-    val withSettings = registry.extensions.mapNotNull { e ->
-        com.adlen.sonora.app.extensions.Extensions.manifest(e.id)?.settings?.takeIf { it.isNotEmpty() }?.let { e to it }
-    }
-    if (withSettings.isEmpty()) return
-    Section(R.string.extensions_title)
-    withSettings.forEach { (e, settings) ->
-        Column(
-            Modifier.fillMaxWidth().clickable { navController.navigate(installedRoute(e.id)) }
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-        ) {
-            Text(e.name, color = AppText, fontSize = 16.sp)
-            Text(settings.joinToString { it.label }, color = AppMuted, fontSize = 12.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
-    }
-    Divider()
-}
-
-/** The order a source action asks extensions in ([SourceOrderList]); nothing without any such extension. */
-@Composable
-private fun SourcesBlock(action: com.adlen.sonora.extensions.Action, navController: NavController) {
-    val registry by com.adlen.sonora.app.extensions.Extensions.registry.collectAsStateWithLifecycle()
-    val audio = action == com.adlen.sonora.extensions.Action.AUDIO_SOURCE
-    if (remember(registry) { com.adlen.sonora.app.extensions.Extensions.sources(action).isEmpty() }) return
-    Section(if (audio) R.string.sources_audio_title else R.string.sources_download_title)
-    SourceOrderList(action, spotifyLast = audio, look = SourceLook.Classic, onOpen = { navController.navigate(installedRoute(it)) })
-    Text(stringResource(if (audio) R.string.sources_audio_footer else R.string.sources_download_footer), color = AppMuted, fontSize = 12.sp,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-    if (audio) Divider()
 }
 
 @Composable

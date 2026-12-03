@@ -157,11 +157,7 @@ object ConnectMirror {
     /** The local player's song or state changed (SongPlayer.onLocalState, main thread). */
     fun onLocal(t: LocalTrack, playing: Boolean, positionMs: Long, durationMs: Long) {
         val id = LocalPlayer.spotifyIdOf(t)
-        val origin = when (t.uri.scheme) {
-            com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME -> MirrorRules.Origin.AUDIO_SOURCE
-            "file" -> MirrorRules.Origin.DOWNLOAD
-            else -> MirrorRules.Origin.LOCAL_FILE
-        }
+        val origin = if (t.uri.scheme == "file") MirrorRules.Origin.DOWNLOAD else MirrorRules.Origin.LOCAL_FILE
         val uri = SPOTIFY_TRACK_PREFIX + id
         val now = SystemClock.elapsedRealtime()
         val expected = if (uri != localUri) null else localAtMs + if (localWasPlaying) now - localAtTime else 0L
@@ -172,16 +168,14 @@ object ConnectMirror {
         val download = origin == MirrorRules.Origin.DOWNLOAD
         // A download is mirrored by its own setting, only online (offline, the page cannot stream).
         val online = !download || com.adlen.sonora.app.data.offline.OfflineStore.isOnline(com.adlen.sonora.app.di.Graph.app)
-        // An extension that mirrors the download itself (playback.mirror) keeps the page, as before that setting.
-        val extensionHolds = download && (yieldedUri == uri || com.adlen.sonora.app.extensions.Extensions.mirror.active != null)
         // Played off 1× (the equalizer's speed): Spotify's page plays music at 1× only, it would
         // be put back every few seconds; the song plays alone, as with the setting off.
         if (LocalPlayer.rate() != 1f) {
             if (running) stop("the song plays at ${LocalPlayer.rate()}×, Spotify plays at 1× only")
             return
         }
-        if (extensionHolds || !MirrorRules.eligible(origin, id, ConnectMirrorPref.on, com.adlen.sonora.app.data.DataSaver.active, DownloadSyncPref.on, online)) {
-            if (running) stop(if (origin == MirrorRules.Origin.AUDIO_SOURCE) "not mirrored: ${t.title}" else "a download or a file of the phone plays")
+        if (!MirrorRules.eligible(origin, id, ConnectMirrorPref.on, com.adlen.sonora.app.data.DataSaver.active, DownloadSyncPref.on, online)) {
+            if (running) stop("a download or a file of the phone plays")
             return
         }
         if (running) trackStall(playing)
@@ -284,19 +278,19 @@ object ConnectMirror {
                 log("the page is still on ${web.uri}, played earlier by the mirror: ${w.uri} sent again")
                 playNow(w.uri, w.uri)
             } else backOff(w)
-            is Follow.Play -> { moved(web, s); followIfHere(f.uri, "${f.uri} picked on another device") { SongPlayer.followRemotePlay(item, s.contextUri, f.positionMs) } }
             is Follow.Align -> command(ECHO_MS) { api.player.seek(f.ms) }
             Follow.Back -> if (pendingContext != null) Unit else {
                 log("the page went on to ${web.uri} by itself while ${t.title} is to play again here: put back on ${w.uri}, not followed")
                 playNow(w.uri, w.uri)
             }
+            else -> Unit
         }
     }
 
     /** The page's latest state, judged again when the echo window that hid it is over. */
     private val recheck: Runnable = object : Runnable {
         override fun run() {
-            if (!running || !LocalPlayer.active.value || SongPlayer.routing) return
+            if (!running || !LocalPlayer.active.value) return
             // Renewed meanwhile (the page answered late): looked at once that one is over.
             if (echo.quiet()) { main.postDelayed(this, echo.remainingMs() + RECHECK_SLACK_MS); return }
             page.state.value?.let(::onWeb)
@@ -377,8 +371,6 @@ object ConnectMirror {
         if (!running) {
             running = true
             firstPlay = true
-            // An extension's own mirror (playback.mirror) gives way: two would fight over the page.
-            com.adlen.sonora.app.extensions.Extensions.mirrorReset("Sonora plays the song on Spotify itself")
             // The page asks Android for the audio focus as it plays: the local player must not yield it.
             LocalPlayer.setMirrorFocus(true)
             startDriftCheck()
@@ -558,7 +550,7 @@ object ConnectMirror {
      * by another device, goes back through the extensions (the mirror starts with the local player).
      */
     fun onEngine(s: PlayerState, moved: Boolean, intended: Boolean) {
-        if (LocalPlayer.active.value || SongPlayer.routing) return
+        if (LocalPlayer.active.value) return
         val playingHere = !s.isPaused && !s.isBuffering && s.item != null && !page.playsElsewhere.value
         if (!playingHere) return
         val back = MirrorRules.backHere(playingHere, handedAway, moved, intended, ConnectMirrorPref.on)
@@ -569,7 +561,7 @@ object ConnectMirror {
         SonoraRuntime.scope.launch {
             val device = activeElsewhere()
             main.post {
-                if (MirrorRules.backHere(playingHere, true, moved, intended, ConnectMirrorPref.on, activeElsewhere = device != null)) SongPlayer.backThroughExtensions()
+                if (MirrorRules.backHere(playingHere, true, moved, intended, ConnectMirrorPref.on, activeElsewhere = device != null)) { /* playback is back here: the page plays it */ }
                 else if (device != null) {
                     // Still away: its next state here (a real transfer back) is judged again.
                     handedAway = true
@@ -581,7 +573,7 @@ object ConnectMirror {
 
     /** The local player as it is now, judged as a state of it. */
     private fun poke() {
-        if (!LocalPlayer.active.value || SongPlayer.routing) return
+        if (!LocalPlayer.active.value) return
         val t = LocalPlayer.current() ?: return
         onLocal(t, LocalPlayer.playWhenReady(), LocalPlayer.position(), LocalPlayer.duration())
     }

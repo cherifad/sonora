@@ -28,8 +28,6 @@ dependencyResolutionManagement {
 rootProject.name = "Sonora"
 include(":app")
 include(":api")
-include(":extensions")
-include(":extensions-cli")
 include(":api-spotify")
 include(":host-cdp")
 include(":host-android")

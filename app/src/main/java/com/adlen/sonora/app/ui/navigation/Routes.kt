@@ -35,8 +35,6 @@ sealed class Routes(
     object Recap : Routes(0, "Recap", "recap")
     object Recent : Routes(0, "Recent", "recent")
     object Settings : Routes(0, "Settings", "settings")
-    object Extensions : Routes(0, "Extensions", "extensions")
-    object Extension : Routes(0, "Extension", "extension")
     object Profile : Routes(0, "Profile", "profile")
 }
 

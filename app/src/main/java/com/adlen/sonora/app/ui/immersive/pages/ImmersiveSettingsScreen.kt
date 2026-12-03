@@ -68,7 +68,6 @@ import com.adlen.sonora.app.data.preferences.setStreamingQuality
 import com.adlen.sonora.app.ui.immersive.Immersive
 import com.adlen.sonora.app.ui.look.rememberReduceMotion
 import com.adlen.sonora.app.ui.navigation.Routes
-import com.adlen.sonora.app.ui.screens.installedRoute
 import com.adlen.sonora.app.ui.screens.shareDiagnosticReport
 import kotlinx.coroutines.launch
 
@@ -216,24 +215,6 @@ private fun SettingsRoot(navController: NavController, open: (SettingsPage) -> U
 
 // ---------------------------------------------------------------- Playback
 
-private val ImmersiveSourceLook = com.adlen.sonora.app.ui.screens.SourceLook(
-    Immersive.Text, Immersive.TextSecondary, Immersive.Accent, Immersive.BodyStrong, Immersive.Caption)
-
-/** The order a source action asks extensions in, as a card ([com.adlen.sonora.app.ui.screens.SourceOrderList]); nothing without any such extension. */
-private fun androidx.compose.foundation.lazy.LazyListScope.sourcesGroup(action: com.adlen.sonora.extensions.Action, navController: NavController) {
-    if (com.adlen.sonora.app.extensions.Extensions.sources(action).isEmpty()) return
-    val audio = action == com.adlen.sonora.extensions.Action.AUDIO_SOURCE
-    immersiveGroup("sources:${action.key}",
-        headerRes = if (audio) R.string.sources_audio_title else R.string.sources_download_title,
-        footerRes = if (audio) R.string.sources_audio_footer else R.string.sources_download_footer) {
-        row {
-            com.adlen.sonora.app.ui.screens.SourceOrderList(action, spotifyLast = audio, look = ImmersiveSourceLook,
-                onOpen = { navController.navigate(com.adlen.sonora.app.ui.screens.installedRoute(it)) },
-                rowPadding = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        }
-    }
-}
-
 @Composable
 private fun PlaybackPage(navController: NavController, open: (SettingsPage) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
@@ -337,36 +318,12 @@ private fun DownloadsPage(navController: NavController, open: (SettingsPage) -> 
     val count = com.adlen.sonora.app.data.offline.OfflineStore.tracks.size
     val cache = android.text.format.Formatter.formatShortFileSize(ctx, cacheBytes)
     val free = android.text.format.Formatter.formatShortFileSize(ctx, com.adlen.sonora.app.data.offline.StorageInfo.freeBytes(ctx))
-    // The first extension of the download order, when it announces settings here; its role quality
-    // takes the place of the app's (kept, and still passed to every extension as `quality`).
-    val registry by com.adlen.sonora.app.extensions.Extensions.registry.collectAsStateWithLifecycle()
-    val subsonic = com.adlen.sonora.host.android.SonoraRuntime.isSubsonic
-    val ext = remember(registry) { if (subsonic) null else com.adlen.sonora.app.extensions.Extensions.sectionPlacement(com.adlen.sonora.extensions.SettingSection.DOWNLOADS) }
-    val extHeader = ext?.let { stringResource(R.string.ext_section_settings, it.name) }
     ImmersivePage(title = stringResource(R.string.settings_section_downloads), onBack = back) {
-        if (ext?.hidesAppQuality != true) immersiveGroup("quality", footerRes = R.string.quality_download_detail) {
+        immersiveGroup("quality", footerRes = R.string.quality_download_detail) {
             row {
                 ImmersiveGroupRow(stringResource(R.string.quality_download_title),
                     value = stringResource(DownloadChoices.first { it.first == quality }.second), chevron = true,
                     onClick = { open(SettingsPage.DownloadQuality) })
-            }
-        }
-        if (ext != null && extHeader != null) extensionSectionGroup(ext, extHeader)
-        // Where downloads come from: the download-source extensions, in the order they are asked.
-        // Subsonic serves its own files, so there is no source to choose.
-        if (!subsonic) {
-            sourcesGroup(com.adlen.sonora.extensions.Action.DOWNLOAD_SOURCE, navController)
-            if (com.adlen.sonora.app.extensions.Extensions.sources(com.adlen.sonora.extensions.Action.DOWNLOAD_SOURCE).isEmpty()) immersiveGroup("source") {
-                row {
-                    ImmersiveGroupRow(
-                        stringResource(R.string.downloads_source_row_title),
-                        detail = stringResource(
-                            if (com.adlen.sonora.app.extensions.Extensions.hasDownloadSource()) R.string.downloads_source_row_on
-                            else R.string.downloads_source_row_off,
-                        ),
-                        chevron = true, onClick = { navController.navigate(Routes.Extensions.route) },
-                    )
-                }
             }
         }
         immersiveGroup("storage") {

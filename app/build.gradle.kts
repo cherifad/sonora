@@ -124,8 +124,6 @@ android {
 
 dependencies {
     implementation(project(":host-android"))
-    // Third-party extensions: the sandbox (Rhino), manifests, packages and catalogues.
-    implementation(project(":extensions"))
     // Jam: scan the invite QR code (Google code scanner, no camera permission).
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     testImplementation("junit:junit:4.13.2")

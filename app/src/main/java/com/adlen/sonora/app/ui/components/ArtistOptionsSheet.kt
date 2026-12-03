@@ -93,7 +93,6 @@ fun ArtistOptionsSheet(artistId: String, artistName: String, artistImage: String
                 com.adlen.sonora.app.di.Haptics.confirm()
                 onDismiss()
             }
-            com.adlen.sonora.app.extensions.ExtensionMenuEntries(com.adlen.sonora.extensions.Surface.ARTIST_MENU, if (artistId.isBlank()) "" else uri, artistName, onDone = onDismiss)
             Spacer(Modifier.height(12.dp))
         }
     }

@@ -223,11 +223,6 @@ fun PlaylistOptionsSheet(
                     onDismiss(); onProfile(page.ownerUri.substringAfterLast(':'))
                 }
             }
-            // Entries from extensions (menu.items), after the app's own.
-            com.adlen.sonora.app.extensions.ExtensionMenuEntries(
-                if (page.type == "album") com.adlen.sonora.extensions.Surface.ALBUM_MENU else com.adlen.sonora.extensions.Surface.PLAYLIST_MENU,
-                page.uri, page.name, page.ownerName, onDone = onDismiss,
-            )
         }
     }
 

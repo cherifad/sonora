@@ -131,22 +131,14 @@ fun activeDeviceIcon(): ImageVector {
 }
 
 /**
- * Where the sound comes from while Sonora's own player plays a song (an extension's stream: its
- * name and the quality it announced; a download; Spotify's codec and bitrate), shown under the
- * output device; "" while a song is being asked for or on another device.
+ * Where the sound comes from while Sonora's own player plays a song: a downloaded file, else "".
  */
 @Composable
 fun playingSourceLabel(): String {
-    val uri = SongPlayer.nowPlaying.value.uri
-    val answers = com.adlen.sonora.app.extensions.ExtensionAudio.answers.intValue
-    val downloaded = stringResource(R.string.player_source_downloaded)
-    // A source picked in the quality sheet for this session: said, discreetly, at the line's end.
-    val temporary = com.adlen.sonora.app.extensions.Extensions.sessionSource.collectAsState().value?.let { stringResource(R.string.source_pick_tag) }
-    if (SongPlayer.routing) return ""
-    val label = if (!com.adlen.sonora.app.di.LocalPlayer.active.value) spotifyQualityLabel(uri) else remember(uri, answers, downloaded) {
-        com.adlen.sonora.app.di.LocalPlayer.current()?.let { com.adlen.sonora.app.extensions.ExtensionAudio.sourceLabel(it, downloaded) }.orEmpty()
-    }
-    return if (temporary == null || label.isBlank() || uri.startsWith("spotify:episode:")) label else "$label · $temporary"
+    if (!com.adlen.sonora.app.di.LocalPlayer.active.value) return ""
+    val t = com.adlen.sonora.app.di.LocalPlayer.current() ?: return ""
+    return if (com.adlen.sonora.app.data.offline.OfflineStore.byLocalId(t.id) != null)
+        stringResource(R.string.player_source_downloaded) else ""
 }
 
 /**
@@ -174,14 +166,9 @@ private fun spotifyQualityLabel(uri: String): String {
     return if (label.isBlank()) "" else stringResource(R.string.player_source_spotify, label)
 }
 
-/** The name of the extension streaming the song playing, for the mini player; null otherwise (see [playingSourceLabel]). */
+/** Extensions are gone: nothing streams the song but the app's own player. */
 @Composable
-fun playingExtensionName(): String? {
-    val uri = SongPlayer.nowPlaying.value.uri
-    val answers = com.adlen.sonora.app.extensions.ExtensionAudio.answers.intValue
-    if (!com.adlen.sonora.app.di.LocalPlayer.active.value || SongPlayer.routing) return null
-    return remember(uri, answers) { com.adlen.sonora.app.di.LocalPlayer.current()?.let(com.adlen.sonora.app.extensions.ExtensionAudio::streamedBy) }
-}
+fun playingExtensionName(): String? = null
 
 private fun deviceIcon(type: String): ImageVector = when (type.uppercase()) {
     "SMARTPHONE", "TABLET" -> Icons.Default.Smartphone
@@ -333,17 +320,11 @@ internal fun streamingLabel(q: com.adlen.sonora.app.data.preferences.StreamingQu
 @Composable
 fun QualitySheet(onDismiss: () -> Unit) {
     val local = com.adlen.sonora.app.di.LocalPlayer.active.value
-    // Read again when another source plays the song (picked below, see SourcePicker).
-    val answers = com.adlen.sonora.app.extensions.ExtensionAudio.answers.intValue
-    val now by androidx.compose.runtime.produceState<String?>(null, local, answers) {
+    val now by androidx.compose.runtime.produceState<String?>(null, local) {
         value = if (local) {
             val t = com.adlen.sonora.app.di.LocalPlayer.current()
             val file = t?.let { com.adlen.sonora.app.data.offline.OfflineStore.byLocalId(it.id) }
-            file?.let { "${it.file.substringAfterLast('.').uppercase()} · ${it.source}" }
-                // A stream an extension gives: the quality it announced, as it said it.
-                ?: t?.uri?.takeIf { it.scheme == com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME }
-                    ?.let { com.adlen.sonora.app.extensions.ExtensionAudio.qualityOf(it.lastPathSegment.orEmpty()) }
-                ?: ""
+            file?.let { "${it.file.substringAfterLast('.').uppercase()} · ${it.source}" } ?: ""
         } else {
             val (bitrate, mime) = com.adlen.sonora.host.android.SonoraRuntime.spotify.player.audioInfo()
             if (bitrate <= 0) "" else "${codecName(mime)} · ${bitrate / 1000} kbit/s"
@@ -362,17 +343,6 @@ fun QualitySheet(onDismiss: () -> Unit) {
                 },
                 color = Green, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             )
-            // A song an extension gives: the sources asked for it, and why this one plays.
-            val extId = if (local) com.adlen.sonora.app.di.LocalPlayer.current()?.uri
-                ?.takeIf { it.scheme == com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME }?.lastPathSegment else null
-            var why by remember { androidx.compose.runtime.mutableStateOf(false) }
-            if (extId != null) {
-                Text(stringResource(R.string.why_source_title), color = AppText, fontSize = 15.sp,
-                    modifier = Modifier.fillMaxWidth().clickable { why = true }.padding(horizontal = 20.dp, vertical = 12.dp))
-                if (why) WhySourceSheet(extId, detectedLabel(com.adlen.sonora.app.di.LocalPlayer.audioFormat())) { why = false }
-            }
-            // Another audio source for this song and the next ones, until the app restarts.
-            SourcePicker(Modifier.padding(top = 12.dp))
             // The level of the network in use now (Wi-Fi and mobile data each keep their own).
             if (!local) StreamingQualityPicker(Modifier.padding(top = 12.dp), cellular = com.adlen.sonora.app.data.DataSaver.metered,
                 title = if (com.adlen.sonora.app.data.DataSaver.metered) R.string.quality_streaming_cell_title else R.string.quality_streaming_wifi_title)

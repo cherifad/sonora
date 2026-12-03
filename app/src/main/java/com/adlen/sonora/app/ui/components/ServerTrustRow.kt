@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,7 +27,6 @@ import com.adlen.sonora.app.ui.immersive.pages.ImmersiveGroupRow
 import com.adlen.sonora.app.ui.theme.AppMuted
 import com.adlen.sonora.app.ui.theme.AppSans
 import com.adlen.sonora.app.ui.theme.AppText
-import com.adlen.sonora.app.ui.screens.Warning
 import com.adlen.sonora.engine.R
 import com.adlen.sonora.host.android.SonoraRuntime
 import com.adlen.sonora.subsonic.SubsonicTls
@@ -78,7 +78,7 @@ private fun ResetTrustDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
         title = { Text(stringResource(R.string.tls_reset_title), color = AppText) },
         text = { Text(stringResource(R.string.tls_reset_confirm), color = AppMuted) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.tls_reset_confirm_button), color = Warning) }
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.tls_reset_confirm_button), color = Color(0xFFFFA42B)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = AppText) } },
     )

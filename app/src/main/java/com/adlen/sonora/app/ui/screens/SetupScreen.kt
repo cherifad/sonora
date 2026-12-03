@@ -134,7 +134,6 @@ fun SetupScreen(onDone: () -> Unit) {
     // the file, the phone only decides what to keep and how much room it takes).
     val needStorage = remember { subsonic && !com.adlen.sonora.app.data.preferences.isQualityChosen(context) }
     val needLook = remember { !com.adlen.sonora.app.data.preferences.LookPref.isChosen(context) }
-    val needExtensions = remember { !subsonic && !Setup.extensionsSeen(context) }
     val needIntro = !subsonic && needPerms
     val needServer = subsonic && com.adlen.sonora.subsonic.SubsonicSettings.load(context) == null
     // The companion ingest is optional, but a fresh install is asked once: skipping it is one
@@ -146,7 +145,6 @@ fun SetupScreen(onDone: () -> Unit) {
             STEP_QUALITY.takeIf { needQuality }, STEP_STORAGE.takeIf { needStorage },
             STEP_UPLOAD.takeIf { needUpload },
             STEP_PERMISSIONS.takeIf { needPerms },
-            STEP_EXTENSIONS.takeIf { needExtensions },
         ).ifEmpty { listOf(STEP_SERVER, STEP_LOOK, STEP_PERMISSIONS) }
     }
     var index by remember { mutableIntStateOf(0) }
@@ -197,14 +195,6 @@ fun SetupScreen(onDone: () -> Unit) {
                         Setup.setUploadSeen(context)
                         next()
                     })
-                    STEP_EXTENSIONS -> ExtensionsStep(
-                        onBrowse = {
-                            Setup.setExtensionsSeen(context)
-                            Setup.openAfter = com.adlen.sonora.app.ui.navigation.Routes.Extensions.route
-                            next()
-                        },
-                        onLater = { Setup.setExtensionsSeen(context); next() },
-                    )
                     else -> PermissionsStep(onNext = { Setup.done(context); next() })
                 }
             }
