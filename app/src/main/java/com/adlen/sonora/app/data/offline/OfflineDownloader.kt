@@ -92,8 +92,10 @@ fun withinDownloadBudget(
     freeBytes: Long,
     maxBytes: Long,
     keepFreeBytes: Long,
-): Boolean = (maxBytes <= 0 || usedBytes < maxBytes) &&
-    (keepFreeBytes <= 0 || freeBytes > keepFreeBytes)
+    /** The file about to be written: it must fit too, not only what is already there. */
+    expectedBytes: Long = 0,
+): Boolean = (maxBytes <= 0 || usedBytes + expectedBytes < maxBytes) &&
+    (keepFreeBytes <= 0 || freeBytes - expectedBytes > keepFreeBytes)
 
     /** Two AAC encodes at once at most: the CPU stays free for the rest of the app. */
     private val encodeSlots = kotlinx.coroutines.sync.Semaphore(2)
@@ -335,14 +337,16 @@ fun withinDownloadBudget(
         running.remove(r.trackId, job)
     }
 
-    private fun checkBudget() {
+    private fun checkBudget(expectedBytes: Long = 0) {
         val context = Graph.app
         val used = OfflineStore.totalBytes()
         val max = com.adlen.sonora.app.data.preferences.maxDownloadBytes(context)
         val free = context.filesDir.usableSpace
         val keep = com.adlen.sonora.app.data.preferences.keepFreeBytes(context)
-        if (!withinDownloadBudget(used, free, max, keep)) {
-            throw StorageFull(if (max > 0 && used >= max) "download limit reached" else "not enough free space")
+        if (!withinDownloadBudget(used, free, max, keep, expectedBytes)) {
+            throw StorageFull(
+                if (max > 0 && used + expectedBytes > max) "download limit reached" else "not enough free space",
+            )
         }
     }
 
@@ -412,6 +416,8 @@ fun withinDownloadBudget(
             }
             if (!fetched) throw Unavailable(lastError)
             currentCoroutineContext().ensureActive()
+            // The file is on disk now: it must fit in the limit and leave the phone its reserve.
+            checkBudget(tmp.length())
             val out = File(OfflineStore.audioDir, "$name.${sniffAudioExtension(tmp)}")
             if (!tmp.renameTo(out)) throw IOException("could not move the file")
             // The audio is complete on disk: "stop all" must not leave it out of the index.
@@ -475,7 +481,15 @@ fun withinDownloadBudget(
                     if (!append && start > 0) out.delete()
                     val already = if (append) start else 0L
                     copied.set(already)
-                    total.set(if (body.contentLength() > 0) already + body.contentLength() else -1)
+                    val announced = body.contentLength()
+                    val rangeTotal = res.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
+                    total.set(
+                        when {
+                            announced > 0 -> already + announced
+                            rangeTotal != null && rangeTotal > 0 -> rangeTotal
+                            else -> -1L
+                        },
+                    )
                     java.io.FileOutputStream(out, append).use { output ->
                         body.byteStream().use { input ->
                             val buf = ByteArray(256 * 1024)
@@ -486,6 +500,11 @@ fun withinDownloadBudget(
                                 copied.addAndGet(n.toLong())
                             }
                         }
+                    }
+                    val expected = total.get()
+                    if (expected > 0 && copied.get() != expected) {
+                        // Keep the partial: the next attempt resumes it instead of starting over.
+                        throw IOException("truncated: ${copied.get()} of $expected bytes")
                     }
                 }
                 true

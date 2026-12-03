@@ -11,6 +11,9 @@ class DownloadBudgetTest {
     @Test
     fun `under the limit and above the reserve`() {
         assertTrue(OfflineDownloader.withinDownloadBudget(usedBytes = 1_000L, freeBytes = 10_000L, maxBytes = 8_000L, keepFreeBytes = 500L))
+        // The incoming file counts: 1 GB + 7.5 GB does not fit under 8 GB.
+        assertFalse(OfflineDownloader.withinDownloadBudget(usedBytes = 1_000L, freeBytes = 10_000L, maxBytes = 8_000L, keepFreeBytes = 500L, expectedBytes = 7_500L))
+        assertFalse(OfflineDownloader.withinDownloadBudget(usedBytes = 1_000L, freeBytes = 1_000L, maxBytes = 0L, keepFreeBytes = 500L, expectedBytes = 600L))
     }
 
     @Test
