@@ -118,6 +118,7 @@
     <string name="download_kept_by_named">Still downloaded: “%1$s” is downloaded and holds it</string>
     <string name="supporter_accent">Accent colour</string>
     <string name="color_green">Green</string>
+    <string name="color_default">Default</string>
     <string name="color_blue">Blue</string>
     <string name="color_purple">Purple</string>
     <string name="color_pink">Pink</string>

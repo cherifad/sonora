@@ -106,6 +106,7 @@
     <string name="download_kept_by_named">Reste téléchargé : « %1$s » est téléchargé et le contient</string>
     <string name="supporter_accent">Couleur d\'accent</string>
     <string name="color_green">Vert</string>
+    <string name="color_default">Par défaut</string>
     <string name="color_blue">Bleu</string>
     <string name="color_purple">Violet</string>
     <string name="color_pink">Rose</string>

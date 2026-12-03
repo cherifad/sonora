@@ -589,9 +589,21 @@ private fun AccentRow(look: com.adlen.sonora.app.data.preferences.Look) {
     val ctx = LocalContext.current
     androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(stringResource(R.string.supporter_accent), style = Immersive.Body)
+        val default = look == com.adlen.sonora.app.data.preferences.Look.IMMERSIVE &&
+            !com.adlen.sonora.app.data.api.SupportReminder.immersiveAccentChosen
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 10.dp)) {
+            // The look's own pink is not in the palette: a swatch of its own, so a fresh
+            // install marks the colour it actually draws instead of marking Green.
+            if (look == com.adlen.sonora.app.data.preferences.Look.IMMERSIVE) {
+                AccentSwatch(
+                    color = Immersive.AccentDefault,
+                    name = stringResource(R.string.color_default),
+                    selected = default,
+                    onClick = { com.adlen.sonora.app.data.api.SupportReminder.resetImmersiveAccent(ctx) },
+                )
+            }
             for (a in com.adlen.sonora.app.data.api.SupportReminder.Accent.entries) {
-                val selected = com.adlen.sonora.app.data.api.SupportReminder.accentOf(look) == a
+                val selected = !default && com.adlen.sonora.app.data.api.SupportReminder.accentOf(look) == a
                 val name = stringResource(when (a) {
                     com.adlen.sonora.app.data.api.SupportReminder.Accent.GREEN -> R.string.color_green
                     com.adlen.sonora.app.data.api.SupportReminder.Accent.BLUE -> R.string.color_blue
@@ -599,16 +611,26 @@ private fun AccentRow(look: com.adlen.sonora.app.data.preferences.Look) {
                     com.adlen.sonora.app.data.api.SupportReminder.Accent.PINK -> R.string.color_pink
                     com.adlen.sonora.app.data.api.SupportReminder.Accent.ORANGE -> R.string.color_orange
                 })
-                Box(
-                    Modifier.size(38.dp)
-                        .semantics { contentDescription = name; role = Role.RadioButton }
-                        .clip(CircleShape).background(a.color)
-                        .then(if (selected) Modifier.border(3.dp, Immersive.Text, CircleShape) else Modifier)
-                        .clickable { com.adlen.sonora.app.data.api.SupportReminder.setAccent(ctx, look, a) },
+                AccentSwatch(
+                    color = a.color,
+                    name = name,
+                    selected = selected,
+                    onClick = { com.adlen.sonora.app.data.api.SupportReminder.setAccent(ctx, look, a) },
                 )
             }
         }
     }
+}
+
+@Composable
+private fun AccentSwatch(color: Color, name: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(38.dp)
+            .semantics { contentDescription = name; role = Role.RadioButton }
+            .clip(CircleShape).background(color)
+            .then(if (selected) Modifier.border(3.dp, Immersive.Text, CircleShape) else Modifier)
+            .clickable(onClick = onClick),
+    )
 }
 
 @Composable

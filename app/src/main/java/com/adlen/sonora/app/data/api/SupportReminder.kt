@@ -69,4 +69,10 @@ object SupportReminder {
             prefs(context).edit().putString(KEY_ACCENT_CLASSIC, value.key).apply()
         }
     }
+
+    /** Back to the look's own default (the Immersive pink), so the picker can show it again. */
+    fun resetImmersiveAccent(context: Context) {
+        immersiveAccentChosen = false
+        prefs(context).edit().remove(KEY_ACCENT_IMMERSIVE).apply()
+    }
 }

@@ -28,8 +28,9 @@ object Immersive {
     val TextSecondary = Color.White.copy(alpha = 0.60f)
     val TextTertiary = Color.White.copy(alpha = 0.38f)
     /** The look's own pink until an Immersive accent colour is chosen in Settings, then that colour (links, the selected tab, toggles). */
+    val AccentDefault = Color(0xFFFF4F7B)
     val Accent: Color get() = com.adlen.sonora.app.data.api.SupportReminder.run {
-        if (immersiveAccentChosen) immersiveAccent.color else Color(0xFFFF4F7B)
+        if (immersiveAccentChosen) immersiveAccent.color else AccentDefault
     }
     val GlassFill = Color(0xFF2C2C34).copy(alpha = 0.88f)
     val GlassEdge = Color.White.copy(alpha = 0.12f)
