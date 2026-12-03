@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Cloud
@@ -236,26 +237,49 @@ private fun androidx.compose.foundation.lazy.LazyListScope.sourcesGroup(action: 
 @Composable
 private fun PlaybackPage(navController: NavController, open: (SettingsPage) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
-    val config = com.adlen.sonora.subsonic.SubsonicSettings.load(context)
-    var showServer by remember { mutableStateOf(false) }
-    if (showServer) {
-        com.adlen.sonora.app.ui.setup.SubsonicSetupDialog(
-            onDismiss = { showServer = false },
-            onSaved = {
-                showServer = false
-                (context as? android.app.Activity)?.recreate()
-            },
-        )
-    }
+    val wifi = getStreamingQuality(context, cellular = false)
+    val cellular = getStreamingQuality(context, cellular = true)
+    val wifiLabel = stringResource(StreamingChoices.first { it.first == wifi }.second)
+    val cellularLabel = stringResource(StreamingChoices.first { it.first == cellular }.second)
+    val crossfade = com.adlen.sonora.app.data.preferences.CrossfadePref.seconds
     ImmersivePage(title = stringResource(R.string.settings_section_playback), onBack = back) {
-        immersiveGroup("server") {
+        immersiveGroup("streaming", footerRes = R.string.quality_streaming_detail) {
             row {
                 ImmersiveGroupRow(
-                    "Server",
-                    detail = config?.baseUrl ?: "No server configured",
-                    icon = Icons.Rounded.Cloud,
+                    stringResource(R.string.quality_streaming_wifi_title),
+                    value = wifiLabel,
                     chevron = true,
-                    onClick = { showServer = true },
+                    onClick = { open(SettingsPage.StreamingWifi) },
+                )
+            }
+            row {
+                ImmersiveGroupRow(
+                    stringResource(R.string.quality_streaming_cell_title),
+                    value = cellularLabel,
+                    chevron = true,
+                    onClick = { open(SettingsPage.StreamingCell) },
+                )
+            }
+        }
+        immersiveGroup("crossfade", footerRes = R.string.settings_crossfade_detail) {
+            row {
+                ImmersiveGroupRow(
+                    stringResource(R.string.settings_crossfade_title),
+                    value = if (crossfade <= 0) stringResource(R.string.settings_crossfade_off)
+                        else stringResource(R.string.settings_crossfade_seconds, crossfade),
+                    chevron = true,
+                    onClick = { open(SettingsPage.Crossfade) },
+                )
+            }
+        }
+        immersiveGroup("equalizer") {
+            row {
+                ImmersiveGroupRow(
+                    stringResource(R.string.equalizer_title),
+                    detail = stringResource(R.string.equalizer_settings_detail),
+                    icon = Icons.Rounded.GraphicEq,
+                    chevron = true,
+                    onClick = { navController.navigate(Routes.Equalizer.route) },
                 )
             }
         }
