@@ -75,7 +75,7 @@ fun SettingsScreen(navController: NavController) {
             Text(stringResource(R.string.settings_title), color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { showServer = true }) {
-                Icon(Icons.Filled.Cloud, contentDescription = "Server", tint = AppText)
+                Icon(Icons.Filled.Cloud, contentDescription = stringResource(R.string.server_title), tint = AppText)
             }
         }
         // One tab per group, so the page is no longer one long list.
@@ -116,8 +116,8 @@ fun SettingsScreen(navController: NavController) {
                 Modifier.fillMaxWidth().clickable { showServer = true }
                     .padding(horizontal = 20.dp, vertical = 10.dp),
             ) {
-                Text("Server", color = AppText, fontSize = 16.sp)
-                Text(serverConfig?.baseUrl ?: "No server configured", color = AppMuted, fontSize = 12.sp)
+                Text(stringResource(R.string.server_title), color = AppText, fontSize = 16.sp)
+                Text(serverConfig?.baseUrl ?: stringResource(R.string.server_no_server), color = AppMuted, fontSize = 12.sp)
             }
             com.adlen.sonora.app.ui.components.ServerScanRow()
             com.adlen.sonora.app.ui.components.NowPlayingSettingsRow()

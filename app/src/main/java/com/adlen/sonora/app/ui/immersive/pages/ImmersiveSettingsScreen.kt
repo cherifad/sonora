@@ -168,8 +168,8 @@ private fun SettingsRoot(navController: NavController, open: (SettingsPage) -> U
         immersiveGroup("root") {
             row {
                 ImmersiveGroupRow(
-                    "Server",
-                    detail = config?.baseUrl ?: "No server configured",
+                    stringResource(R.string.server_title),
+                    detail = config?.baseUrl ?: stringResource(R.string.server_no_server),
                     icon = Icons.Rounded.Cloud,
                     chevron = true,
                     onClick = { showServer = true },

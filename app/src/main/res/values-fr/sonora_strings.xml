@@ -657,4 +657,30 @@
     <string name="settings_storage_cache_clear">Vider le cache</string>
     <string name="settings_storage_cache_cleared">Cache vidé</string>
     <string name="settings_storage_free_title">Espace libre</string>
+
+    <!-- Serveur : formulaire et erreurs -->
+    <string name="server_title">Serveur</string>
+    <string name="server_no_server">Aucun serveur configuré</string>
+    <string name="server_form_url">Adresse du serveur</string>
+    <string name="server_form_username">Nom d\'utilisateur</string>
+    <string name="server_form_password">Mot de passe / mot de passe d\'application</string>
+    <string name="server_form_api_key">Clé API (facultatif)</string>
+    <string name="server_form_api_key_detail">Uniquement pour les serveurs qui annoncent la connexion par clé API OpenSubsonic ; elle remplace le mot de passe.</string>
+    <string name="server_form_http_warning">HTTP envoie le mot de passe et le jeton en clair sur le réseau. Utilisez HTTPS quand le serveur le prend en charge.</string>
+    <string name="server_form_connect">Se connecter</string>
+    <string name="server_form_cancel">Annuler</string>
+    <string name="server_form_fill_required">Renseignez l\'adresse du serveur, le nom d\'utilisateur et le mot de passe.</string>
+    <string name="server_error_auth">Nom d\'utilisateur ou mot de passe incorrect.</string>
+    <string name="server_error_not_found">Le serveur n\'a pas trouvé cet élément.</string>
+    <string name="server_error_not_subsonic">Cette adresse ne ressemble pas à un serveur Subsonic.</string>
+    <string name="server_error_unsupported">Ce serveur ne prend pas en charge %1$s.</string>
+    <string name="server_error_refused">Le serveur a refusé la requête.</string>
+    <string name="server_error_credentials">Le serveur a refusé les identifiants.</string>
+    <string name="server_error_rate_limited">Le serveur limite les requêtes. Réessayez dans une minute.</string>
+    <string name="server_error_internal">Le serveur a une erreur interne (%1$d).</string>
+    <string name="server_error_http">Le serveur a répondu par une erreur (%1$d).</string>
+    <string name="server_error_unreachable">Impossible de joindre le serveur. Vérifiez l\'adresse et le réseau.</string>
+    <string name="server_error_generic">Impossible de se connecter au serveur.</string>
+    <string name="server_connect_title">Connectez votre serveur</string>
+    <string name="server_connect_subtitle">Subsonic / OpenSubsonic — Jellyfin + Subfin ou Navidrome.</string>
 </resources>

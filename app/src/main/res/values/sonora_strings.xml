@@ -749,4 +749,30 @@
     <string name="upload_state_review">Review</string>
     <string name="upload_state_failed">Failed</string>
     <string name="upload_state_skipped">Skipped</string>
+
+    <!-- Server form and its errors -->
+    <string name="server_title">Server</string>
+    <string name="server_no_server">No server configured</string>
+    <string name="server_form_url">Server URL</string>
+    <string name="server_form_username">Username</string>
+    <string name="server_form_password">Password / app password</string>
+    <string name="server_form_api_key">API key (optional)</string>
+    <string name="server_form_api_key_detail">Only for servers that advertise OpenSubsonic API-key login; it replaces the password.</string>
+    <string name="server_form_http_warning">HTTP sends the password and the token in clear text on the network. Use HTTPS when the server supports it.</string>
+    <string name="server_form_connect">Connect</string>
+    <string name="server_form_cancel">Cancel</string>
+    <string name="server_form_fill_required">Fill in the server URL, username and password.</string>
+    <string name="server_error_auth">Wrong username or password.</string>
+    <string name="server_error_not_found">The server could not find that item.</string>
+    <string name="server_error_not_subsonic">This address does not look like a Subsonic server.</string>
+    <string name="server_error_unsupported">This server does not support %1$s.</string>
+    <string name="server_error_refused">The server refused the request.</string>
+    <string name="server_error_credentials">The server refused the credentials.</string>
+    <string name="server_error_rate_limited">The server is rate-limiting requests. Try again in a minute.</string>
+    <string name="server_error_internal">The server has an internal error (%1$d).</string>
+    <string name="server_error_http">The server answered with an error (%1$d).</string>
+    <string name="server_error_unreachable">Could not reach the server. Check the address and the network.</string>
+    <string name="server_error_generic">Could not connect to the server.</string>
+    <string name="server_connect_title">Connect to your server</string>
+    <string name="server_connect_subtitle">Subsonic / OpenSubsonic — Jellyfin + Subfin or Navidrome.</string>
 </resources>

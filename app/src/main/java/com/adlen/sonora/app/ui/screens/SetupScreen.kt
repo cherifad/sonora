@@ -253,8 +253,8 @@ private fun ServerStep(onNext: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         var row = 0
-        SetupTitle("Connect to your server", Modifier.riseIn(row++))
-        SetupSubtitle("Subsonic / OpenSubsonic — Jellyfin + Subfin or Navidrome.", Modifier.riseIn(row++))
+        SetupTitle(stringResource(R.string.server_connect_title), Modifier.riseIn(row++))
+        SetupSubtitle(stringResource(R.string.server_connect_subtitle), Modifier.riseIn(row++))
         Spacer(Modifier.height(8.dp))
         Column(Modifier.riseIn(row++)) {
             com.adlen.sonora.app.ui.setup.SubsonicServerForm(

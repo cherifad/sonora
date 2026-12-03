@@ -159,7 +159,7 @@ internal fun ImmersiveProfileSheet(onOpen: (route: String) -> Unit, onDismiss: (
             SheetRow(stringResource(R.string.settings_title), stringResource(R.string.settings_detail)) {
                 onOpen(Routes.Settings.route)
             }
-            SheetRow("Server", config?.baseUrl ?: "No server configured") { showServer = true }
+            SheetRow(stringResource(R.string.server_title), config?.baseUrl ?: stringResource(R.string.server_no_server)) { showServer = true }
             if (about) AboutSheet(onDismiss = { about = false })
             SheetRow(stringResource(R.string.creator_biography_section_title), stringResource(R.string.about_detail)) {
                 about = true

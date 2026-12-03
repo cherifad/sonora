@@ -520,7 +520,7 @@ private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> 
                 )
                 androidx.compose.foundation.layout.Column(Modifier.padding(start = 14.dp)) {
                     Text(config?.username ?: "Subsonic", color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(config?.baseUrl ?: "No server configured", color = AppMuted, fontSize = 12.sp)
+                    Text(config?.baseUrl ?: stringResource(R.string.server_no_server), color = AppMuted, fontSize = 12.sp)
                 }
             }
             androidx.compose.material3.HorizontalDivider(
@@ -537,7 +537,7 @@ private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> 
             androidx.compose.foundation.layout.Column(
                 Modifier.fillMaxWidth().clickable { showServer = true }.padding(horizontal = 20.dp, vertical = 10.dp),
             ) {
-                Text("Server", color = AppText, fontSize = 16.sp)
+                Text(stringResource(R.string.server_title), color = AppText, fontSize = 16.sp)
                 Text("Change the Subsonic / Jellyfin server", color = AppMuted, fontSize = 12.sp)
             }
             androidx.compose.foundation.layout.Column(
