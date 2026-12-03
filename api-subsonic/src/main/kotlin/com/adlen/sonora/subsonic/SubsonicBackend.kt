@@ -532,7 +532,11 @@ internal class SubsonicPlaylists(private val client: SubsonicClient) : Playlists
         val playlist = playlistJson(id)
         val image = client.imageOf(playlist.optString("coverArt").takeIf { it.isNotBlank() }, 300)
         val name = playlist.optString("name")
-        val tracks = playlist.array("entry").map { client.trackOf(it, albumName = name, albumImages = image) }
+        // The row id is the entry's index, not the song id: a playlist can hold the same song
+        // twice, and removing "the song" took both rows.
+        val tracks = playlist.array("entry").mapIndexed { index, entry ->
+            client.trackOf(entry, albumName = name, albumImages = image).copy(uid = index.toString())
+        }
         return pageOf(tracks, offset, limit)
     }
 
