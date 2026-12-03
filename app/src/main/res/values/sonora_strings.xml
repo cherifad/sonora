@@ -724,12 +724,15 @@
     <string name="tls_reset_title">Reset server certificate trust</string>
     <string name="tls_reset_detail">After the server\'s certificate changed: the next connection pins the new one.</string>
     <string name="tls_reset_done">Server trust reset</string>
+    <string name="tls_reset_confirm">Forget the pinned certificate? The next connection trusts whatever certificate the server presents.</string>
+    <string name="tls_reset_confirm_button">Reset</string>
     <string name="upload_settings_title">Server upload</string>
     <string name="upload_settings_not_set">Not configured</string>
     <string name="upload_settings_url">Ingest URL</string>
     <string name="upload_settings_wifi">Wi-Fi only</string>
     <string name="upload_settings_wifi_detail">Uploads wait for an unmetered network.</string>
     <string name="upload_settings_connect">Connect</string>
+    <string name="upload_settings_reconnect">Reconnect</string>
     <string name="upload_settings_connecting">Connecting…</string>
     <string name="upload_settings_connected">Connected as %1$s (%2$s)</string>
     <string name="upload_settings_cancel">Cancel</string>

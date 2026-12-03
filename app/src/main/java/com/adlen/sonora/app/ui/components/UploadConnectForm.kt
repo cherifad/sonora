@@ -214,7 +214,13 @@ fun UploadConnectForm(
                 )
             } else {
                 Text(
-                    stringResource(if (done) R.string.setup_continue else R.string.upload_settings_connect),
+                    stringResource(
+                        when {
+                            done -> R.string.setup_continue
+                            connectedAs != null -> R.string.upload_settings_reconnect
+                            else -> R.string.upload_settings_connect
+                        },
+                    ),
                     style = if (immersive) Immersive.BodyStrong.copy(color = Color.Black) else TextStyle(fontFamily = AppSans, fontWeight = FontWeight.Bold, color = Color.Black),
                 )
             }

@@ -684,4 +684,8 @@
     <string name="server_error_generic">Impossible de se connecter au serveur.</string>
     <string name="server_connect_title">Connectez votre serveur</string>
     <string name="server_connect_subtitle">Subsonic / OpenSubsonic — Jellyfin + Subfin ou Navidrome.</string>
+    <string name="upload_settings_connect">Se connecter</string>
+    <string name="upload_settings_reconnect">Se reconnecter</string>
+    <string name="tls_reset_confirm">Oublier le certificat épinglé ? La prochaine connexion fera confiance au certificat que le serveur présente.</string>
+    <string name="tls_reset_confirm_button">Réinitialiser</string>
 </resources>
