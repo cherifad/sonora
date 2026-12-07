@@ -436,6 +436,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-07 | 14 | Live pass on v3.4.0: song asks carry `kind` on cancel/retry/clear; a row is listed once; minimal track intake still confirms | `fix(requests)` |
 | 2026-12-07 | 14 | Phone pass: link, search, request, cancel, retry and remove work; token survives a restart; unlink revokes it; link state refreshes on both Home cards | `fix(requests)` |
 | 2026-12-07 | 14 | A library search with no results offers the same query to the catalog, opening Requests on it | `feat(requests)` |
+| 2026-12-07 | 14 | Artist pages list the albums and EPs the library lacks (by MusicBrainz id) with one-tap requests | `feat(requests)` |
 
 ## Decisions and risks
 
@@ -517,6 +518,9 @@ playback.
       server.
 - [x] From the library's own search: when nothing matches, the same words go to the catalog
       ("Request “…” on DroppedNeedle"), opening Requests on that query in both looks.
+- [x] Artist pages: the artist's MusicBrainz id (now carried from `getArtist`) drives a
+      "Missing from your library" section of albums and EPs with one-tap requests, in both
+      looks; singles stay out of the count.
 
 **Done when:** a user on a DroppedNeedle server can request a missing album from the app,
 watch it reach the library, and no screen appears on a Navidrome or Jellyfin server.

@@ -66,6 +66,24 @@ class DroppedNeedleParsingTest {
     }
 
     @Test
+    fun `a discography page keeps held and asked releases out of the missing list`() {
+        val page = parseArtistReleases(
+            org.json.JSONObject(
+                """{"albums":[{"id":"rg-1","title":"Power Up","year":2020,"type":"Album",
+                     "in_library":false,"requested":false}],
+                   "eps":[],
+                   "singles":[{"id":"rg-2","title":"Shot in the Dark","in_library":false,"requested":true}],
+                   "warming":true,"has_more":false}""",
+            ),
+        )
+
+        assertEquals(2, page.items.size)
+        assertEquals(listOf("rg-1"), page.missing.map { it.id })
+        assertTrue(page.warming)
+        assertEquals("2020", page.albums.single().year.toString())
+    }
+
+    @Test
     fun `a song ask is named by its song`() {
         val request = parseRequests(
             org.json.JSONObject(

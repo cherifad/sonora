@@ -186,6 +186,32 @@ class DroppedNeedleContractTest {
     }
 
     @Test
+    fun `an artist's discography goes through the artist route`() = runBlocking {
+        val fake = FakeDroppedNeedle {
+            ok(
+                """{"albums":[
+                     {"id":"rg-1","title":"Power Up","year":2020,"type":"Album","in_library":false,"requested":false},
+                     {"id":"rg-2","title":"Stiff Upper Lip","year":2000,"type":"Album","in_library":true,"requested":false}
+                   ],
+                   "eps":[],
+                   "singles":[{"id":"rg-3","title":"Shot in the Dark","year":2020,"type":"Single","in_library":false,"requested":true}],
+                   "warming":false,"has_more":true}""",
+            )
+        }
+
+        val releases = fake.client().artistReleases("artist-1")
+
+        val seen = fake.requests.single()
+        assertEquals("GET", seen.method)
+        assertEquals("/api/v3/artists/artist-1/releases", seen.url.encodedPath)
+        assertEquals("0", seen.url.queryParameter("offset"))
+        assertEquals("100", seen.url.queryParameter("limit"))
+        assertEquals(2, releases.albums.size)
+        assertEquals(listOf("rg-1"), releases.missing.map { it.id })
+        assertTrue(releases.hasMore)
+    }
+
+    @Test
     fun `a song ask carries its kind so the server finds the row`() = runBlocking {
         val fake = FakeDroppedNeedle { ok("""{"success":true,"message":"Done."}""") }
         val client = fake.client()

@@ -81,6 +81,30 @@ data class DroppedNeedleRemoteTrack(
     val durationSeconds: Long? = null,
 )
 
+/** One release group of an artist's discography, as the catalog page lists it. */
+data class DroppedNeedleRelease(
+    val id: String,
+    val title: String,
+    val year: Int? = null,
+    val type: String? = null,
+    val inLibrary: Boolean = false,
+    val requested: Boolean = false,
+)
+
+/** A page of one artist's releases; [warming] means MusicBrainz is still being fetched. */
+data class DroppedNeedleArtistReleases(
+    val albums: List<DroppedNeedleRelease> = emptyList(),
+    val eps: List<DroppedNeedleRelease> = emptyList(),
+    val singles: List<DroppedNeedleRelease> = emptyList(),
+    val warming: Boolean = false,
+    val hasMore: Boolean = false,
+) {
+    val items: List<DroppedNeedleRelease> get() = albums + eps + singles
+
+    /** Releases the library lacks and nobody has asked for yet. */
+    val missing: List<DroppedNeedleRelease> get() = items.filter { !it.inLibrary && !it.requested }
+}
+
 data class DroppedNeedleAccount(
     val id: String,
     val displayName: String,

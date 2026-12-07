@@ -708,6 +708,7 @@ class Api constructor(
         val model = ArtistOverviewModel(
             id = uri.substringAfterLast(':'),
             name = page.artist.name.ifBlank { artistName },
+            musicBrainzId = page.artist.musicBrainzId,
             verified = page.artist.verified,
             monthlyListeners = page.artist.monthlyListeners,
             biography = page.biography,

@@ -108,6 +108,28 @@ class DroppedNeedleClient(
     }
 
     /**
+     * One artist's discography from MusicBrainz, with `in_library`/`requested` on each release:
+     * the artist page's "missing from your library" list. A big discography answers `warming`
+     * at first; the caller may ask again shortly.
+     */
+    suspend fun artistReleases(
+        artistMbid: String,
+        offset: Int = 0,
+        limit: Int = 100,
+    ): DroppedNeedleArtistReleases {
+        require(artistMbid.isNotBlank()) { "An artist needs a MusicBrainz id." }
+        val answer = call(
+            "GET",
+            listOf("api", "v3", "artists", artistMbid, "releases"),
+            query = listOf(
+                "offset" to offset.coerceAtLeast(0).toString(),
+                "limit" to limit.coerceIn(1, 200).toString(),
+            ),
+        )
+        return parseArtistReleases(answer)
+    }
+
+    /**
      * Ask for a whole album by release group. Names are part of the body on purpose: intake has
      * no catalog lookup, so the row renders before MusicBrainz is asked anything.
      */

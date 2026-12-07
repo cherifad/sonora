@@ -8,6 +8,8 @@ package com.adlen.sonora.app.data.entity
 data class ArtistOverviewModel(
     val id: String = "",
     val name: String = "",
+    /** MusicBrainz artist id, when the server gives one (DroppedNeedle): the requests link. */
+    val musicBrainzId: String? = null,
     val verified: Boolean = false,
     val monthlyListeners: Long? = null,
     val biography: String? = null,

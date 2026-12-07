@@ -43,8 +43,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +55,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import android.widget.Toast
 import androidx.compose.runtime.setValue
 import com.adlen.sonora.app.ui.components.SongOptionsSheet
 import androidx.compose.ui.Alignment
@@ -140,6 +145,57 @@ private fun ArtistOverviewContent(
     val context = LocalContext.current
     val tracks = overview.topTracks
     val displayName = overview.name.ifBlank { artistName }
+
+    // DroppedNeedle, when linked: the releases MusicBrainz knows and the library lacks.
+    val scope = rememberCoroutineScope()
+    val droppedNeedle = remember { com.adlen.sonora.host.android.SonoraRuntime.droppedNeedle(context) }
+    var missingReleases by remember(overview.musicBrainzId) {
+        mutableStateOf<List<com.adlen.sonora.droppedneedle.DroppedNeedleRelease>>(emptyList())
+    }
+    var missingBusy by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(overview.musicBrainzId, droppedNeedle) {
+        val mbid = overview.musicBrainzId ?: return@LaunchedEffect
+        val client = droppedNeedle ?: return@LaunchedEffect
+        repeat(2) {
+            val releases = runCatching { client.artistReleases(mbid) }.getOrNull() ?: return@LaunchedEffect
+            // Albums and EPs are what an artist page is about; singles stay out.
+            missingReleases = (releases.albums + releases.eps).filter { !it.inLibrary && !it.requested }
+            if (!releases.warming) return@LaunchedEffect
+            kotlinx.coroutines.delay(2500)
+        }
+    }
+    fun askFor(release: com.adlen.sonora.droppedneedle.DroppedNeedleRelease) {
+        val client = droppedNeedle ?: return
+        if (missingBusy != null) return
+        missingBusy = release.id
+        scope.launch {
+            try {
+                val intake = client.requestAlbum(
+                    releaseGroupMbid = release.id,
+                    artist = displayName,
+                    album = release.title,
+                    year = release.year,
+                )
+                missingReleases = missingReleases.map {
+                    if (it.id == release.id) it.copy(requested = true) else it
+                }
+                Toast.makeText(
+                    context,
+                    intake.message.ifBlank { context.getString(R.string.droppedneedle_request_sent) },
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } catch (e: Throwable) {
+                val message = (e as? com.adlen.sonora.droppedneedle.DroppedNeedleException)?.userMessage
+                    ?: (e as? com.adlen.sonora.droppedneedle.DroppedNeedleNetworkException)?.userMessage
+                    ?: e.message.orEmpty()
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } finally {
+                missingBusy = null
+            }
+        }
+    }
+    val missingHeader = if (missingReleases.isEmpty()) "" else
+        stringResource(R.string.droppedneedle_missing_title, missingReleases.size)
 
     var menuSong by remember { mutableStateOf<com.adlen.sonora.app.data.entity.SongsModel?>(null) }
     menuSong?.let { sel ->
@@ -468,6 +524,18 @@ private fun ArtistOverviewContent(
             }
         }
 
+        // ── Missing from the library (DroppedNeedle) — request without leaving the artist ──
+        if (missingReleases.isNotEmpty()) {
+            item { SectionHeader(missingHeader) }
+            items(missingReleases.take(10), key = { "dn-missing:${it.id}" }) { release ->
+                MissingReleaseRow(
+                    release = release,
+                    busy = missingBusy == release.id,
+                    onRequest = { askFor(release) },
+                )
+            }
+        }
+
         // ── About ──
         if (!overview.biography.isNullOrBlank()) {
             item { SectionHeader(stringResource(R.string.creator_biography_section_title)) }
@@ -740,6 +808,57 @@ private fun ReleaseRow(album: AlbumsModel, onClick: () -> Unit) {
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp),
             )
+        }
+    }
+}
+
+/** One catalog release the library lacks, with the request that fills the gap. */
+@Composable
+private fun MissingReleaseRow(
+    release: com.adlen.sonora.droppedneedle.DroppedNeedleRelease,
+    busy: Boolean,
+    onRequest: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(16.dp, 6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(AppText.copy(alpha = 0.06f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = AppMuted)
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(
+                release.title,
+                color = AppText,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            Text(
+                listOfNotNull(release.type, release.year?.toString()).joinToString(" • "),
+                color = AppMuted,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        if (release.requested) {
+            Text(stringResource(R.string.droppedneedle_requested), color = AppMuted, fontSize = 12.sp)
+        } else {
+            TextButton(onClick = onRequest, enabled = !busy) {
+                Text(
+                    stringResource(if (busy) R.string.droppedneedle_requesting else R.string.droppedneedle_request),
+                    color = AppAccent,
+                    fontSize = 12.sp,
+                )
+            }
         }
     }
 }

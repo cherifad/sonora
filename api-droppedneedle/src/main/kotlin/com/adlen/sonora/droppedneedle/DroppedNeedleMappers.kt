@@ -80,6 +80,31 @@ private fun searchHealth(raw: String?): DroppedNeedleSearchHealth = when (raw) {
     else -> DroppedNeedleSearchHealth.UNKNOWN
 }
 
+internal fun parseArtistReleases(root: JSONObject): DroppedNeedleArtistReleases =
+    DroppedNeedleArtistReleases(
+        albums = root.releases("albums"),
+        eps = root.releases("eps"),
+        singles = root.releases("singles"),
+        warming = root.optBoolean("warming"),
+        hasMore = root.optBoolean("has_more"),
+    )
+
+private fun JSONObject.releases(key: String): List<DroppedNeedleRelease> {
+    val array = optJSONArray(key) ?: return emptyList()
+    return (0 until array.length()).mapNotNull { i ->
+        val row = array.optJSONObject(i) ?: return@mapNotNull null
+        val id = row.text("id") ?: return@mapNotNull null
+        DroppedNeedleRelease(
+            id = id,
+            title = row.text("title").orEmpty(),
+            year = row.intOrNull("year"),
+            type = row.text("type"),
+            inLibrary = row.optBoolean("in_library"),
+            requested = row.optBoolean("requested"),
+        )
+    }
+}
+
 internal fun parseLogin(root: JSONObject): DroppedNeedleLogin? {
     val token = root.text("token") ?: return null
     val user = root.optJSONObject("user") ?: return null
