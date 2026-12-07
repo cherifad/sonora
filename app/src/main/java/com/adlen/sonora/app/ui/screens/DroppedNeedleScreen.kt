@@ -149,7 +149,7 @@ private fun ClassicDroppedNeedleScreen(navController: NavController, initialQuer
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
             }
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.droppedneedle_title), color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.droppedneedle_entry_title), color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 state.link?.let {
                     Text(
                         it.accountName ?: it.baseUrl,
@@ -179,7 +179,7 @@ private fun ClassicDroppedNeedleScreen(navController: NavController, initialQuer
         } else if (tab == 2 && state.canUpgrade) {
             UpgradesList(state)
         } else {
-            RequestsList(state)
+            RequestsList(state) { tab = 0 }
         }
     }
 
@@ -238,7 +238,7 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
     }.orEmpty()
 
     ImmersivePage(
-        title = stringResource(R.string.droppedneedle_title),
+        title = stringResource(R.string.droppedneedle_entry_title),
         onBack = { navController.popBackStack() },
         actions = {
             IconButton(onClick = { linkDialog = true }) {
@@ -421,7 +421,16 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
                 }
             } else if (active.isEmpty() && history.isEmpty()) {
                 immersiveBlock("empty") {
-                    Text(stringResource(R.string.droppedneedle_no_requests), style = Immersive.Body, color = Immersive.TextSecondary)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.droppedneedle_no_requests), style = Immersive.Body, color = Immersive.TextSecondary)
+                        Text(
+                            stringResource(R.string.droppedneedle_tab_find),
+                            style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                            modifier = Modifier
+                                .immersiveClickable(onClick = { tab = 0 })
+                                .padding(vertical = 8.dp),
+                        )
+                    }
                 }
             }
             if (active.isNotEmpty()) {
@@ -618,7 +627,7 @@ private fun FindMusic(state: DroppedNeedleState) {
 }
 
 @Composable
-private fun RequestsList(state: DroppedNeedleState) {
+private fun RequestsList(state: DroppedNeedleState, onFind: () -> Unit) {
     val active = state.active
     val history = state.historyOnly
     when {
@@ -636,9 +645,10 @@ private fun RequestsList(state: DroppedNeedleState) {
                 Text(stringResource(R.string.droppedneedle_retry), color = AppAccent)
             }
         }
-        active.isEmpty() && history.isEmpty() -> Box(
+        active.isEmpty() && history.isEmpty() -> Column(
             Modifier.fillMaxSize().padding(32.dp),
-            contentAlignment = Alignment.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 stringResource(R.string.droppedneedle_no_requests),
@@ -646,6 +656,9 @@ private fun RequestsList(state: DroppedNeedleState) {
                 fontFamily = AppSans,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+            TextButton(onClick = { onFind() }) {
+                Text(stringResource(R.string.droppedneedle_tab_find), color = AppAccent)
+            }
         }
         else -> LazyColumn(contentPadding = PaddingValues(bottom = bottomBarsSpace())) {
             if (active.isNotEmpty()) {

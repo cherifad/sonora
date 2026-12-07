@@ -188,11 +188,13 @@ fun ImmersiveHomeScreen(navController: NavController) {
                     }
                 }
             }
-            if (droppedNeedle) immersiveGroup("droppedneedle") {
+            if (droppedNeedle || droppedNeedleLink != null) immersiveGroup("droppedneedle") {
                 row {
                     ImmersiveGroupRow(
-                        stringResource(R.string.droppedneedle_title),
-                        detail = droppedNeedleLink?.accountName ?: stringResource(R.string.droppedneedle_link_summary),
+                        stringResource(R.string.droppedneedle_entry_title),
+                        detail = droppedNeedleLink?.let {
+                            stringResource(R.string.droppedneedle_entry_linked, it.accountName ?: it.baseUrl)
+                        } ?: stringResource(R.string.droppedneedle_entry_unlinked),
                         icon = Icons.Rounded.QueueMusic,
                         chevron = true,
                         onClick = { navController.navigate(Routes.Requests.route) },

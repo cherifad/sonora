@@ -61,7 +61,8 @@ fun DroppedNeedleHomeCard(navController: NavController) {
     // Read before the early return: a composable must not add or drop `remember` slots by branch.
     val version by DroppedNeedleSettings.changes.collectAsState()
     val link = remember(version) { DroppedNeedleSettings.load(context) }
-    if (!detected) return
+    // A linked account is enough: the server can be any Subsonic one, requests have their own link.
+    if (!detected && link == null) return
     Row(
         modifier = Modifier.fillMaxWidth()
             .clickable { navController.navigate(Routes.Requests.route) }
@@ -76,7 +77,7 @@ fun DroppedNeedleHomeCard(navController: NavController) {
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(
-                stringResource(R.string.droppedneedle_title),
+                stringResource(R.string.droppedneedle_entry_title),
                 color = AppText,
                 fontFamily = AppSans,
                 fontSize = 15.sp,
@@ -85,7 +86,11 @@ fun DroppedNeedleHomeCard(navController: NavController) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                link?.accountName ?: stringResource(R.string.droppedneedle_link_summary),
+                if (link != null) {
+                    stringResource(R.string.droppedneedle_entry_linked, link.accountName ?: link.baseUrl)
+                } else {
+                    stringResource(R.string.droppedneedle_entry_unlinked)
+                },
                 color = AppMuted,
                 fontFamily = AppSans,
                 fontSize = 12.sp,

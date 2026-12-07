@@ -2,8 +2,8 @@
 <!-- DroppedNeedle requests: French. -->
 <resources>
     <string name="droppedneedle_title">Demandes</string>
-    <string name="droppedneedle_tab_find">Trouver de la musique</string>
-    <string name="droppedneedle_tab_requests">Demandes</string>
+    <string name="droppedneedle_tab_find">Chercher et demander</string>
+    <string name="droppedneedle_tab_requests">Mes demandes</string>
 
     <string name="droppedneedle_link_title">DroppedNeedle</string>
     <string name="droppedneedle_link_summary">Demandez la musique absente de votre bibliothèque</string>
@@ -21,13 +21,13 @@
 
     <string name="droppedneedle_search_hint">Album, artiste ou titre</string>
     <string name="droppedneedle_search_empty">Aucun résultat.</string>
-    <string name="droppedneedle_search_prompt">Cherchez dans MusicBrainz via DroppedNeedle.</string>
+    <string name="droppedneedle_search_prompt">Cherchez un album ou un titre, puis touchez Demander.</string>
     <string name="droppedneedle_in_library">Dans la bibliothèque</string>
     <string name="droppedneedle_requested">Demandé</string>
     <string name="droppedneedle_request_sent">Demande envoyée.</string>
     <string name="droppedneedle_request">Demander</string>
     <string name="droppedneedle_requesting">Envoi…</string>
-    <string name="droppedneedle_no_requests">Rien pour l’instant. Trouvez un album absent de la bibliothèque et demandez-le.</string>
+    <string name="droppedneedle_no_requests">Rien pour l’instant. Ouvrez « Chercher et demander » pour demander un album ou un titre.</string>
     <string name="droppedneedle_active_title">En cours</string>
     <string name="droppedneedle_history_title">Historique</string>
     <string name="droppedneedle_load_more">Afficher plus</string>
@@ -71,4 +71,8 @@
     <string name="droppedneedle_loading">Chargement…</string>
     <string name="droppedneedle_searching">Recherche…</string>
     <string name="droppedneedle_signin_expired">Reconnectez-vous pour garder vos demandes.</string>
+    <string name="droppedneedle_entry_title">Demander de la musique</string>
+    <string name="droppedneedle_entry_detail">Demandez les albums et titres absents de votre bibliothèque</string>
+    <string name="droppedneedle_entry_linked">DroppedNeedle · %1$s</string>
+    <string name="droppedneedle_entry_unlinked">Connectez DroppedNeedle pour demander</string>
 </resources>

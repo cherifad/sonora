@@ -287,7 +287,7 @@ fun DroppedNeedleSettingsRow(onOpen: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                stringResource(R.string.droppedneedle_link_title),
+                stringResource(R.string.droppedneedle_entry_title),
                 color = AppText,
                 fontFamily = AppSans,
                 fontSize = 16.sp,
@@ -324,7 +324,7 @@ fun DroppedNeedleImmersiveRow(onOpen: () -> Unit) {
     var showLink by remember { mutableStateOf(false) }
     if (!detected && link == null) return
     ImmersiveGroupRow(
-        stringResource(R.string.droppedneedle_link_title),
+        stringResource(R.string.droppedneedle_entry_title),
         detail = link?.let { LinkDetail(it) } ?: stringResource(R.string.droppedneedle_link_none),
         icon = Icons.Rounded.QueueMusic,
         chevron = true,

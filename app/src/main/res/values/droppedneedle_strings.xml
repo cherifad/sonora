@@ -2,8 +2,8 @@
 <!-- DroppedNeedle requests: the optional v3 link beside the Subsonic library. -->
 <resources>
     <string name="droppedneedle_title">Requests</string>
-    <string name="droppedneedle_tab_find">Find music</string>
-    <string name="droppedneedle_tab_requests">Requests</string>
+    <string name="droppedneedle_tab_find">Search &amp; request</string>
+    <string name="droppedneedle_tab_requests">My requests</string>
 
     <string name="droppedneedle_link_title">DroppedNeedle</string>
     <string name="droppedneedle_link_summary">Request music your library is missing</string>
@@ -21,13 +21,13 @@
 
     <string name="droppedneedle_search_hint">Album, artist or song</string>
     <string name="droppedneedle_search_empty">Nothing found.</string>
-    <string name="droppedneedle_search_prompt">Search MusicBrainz through DroppedNeedle.</string>
+    <string name="droppedneedle_search_prompt">Search an album or a song, then tap Request on it.</string>
     <string name="droppedneedle_in_library">In library</string>
     <string name="droppedneedle_requested">Requested</string>
     <string name="droppedneedle_request_sent">Request sent.</string>
     <string name="droppedneedle_request">Request</string>
     <string name="droppedneedle_requesting">Requesting…</string>
-    <string name="droppedneedle_no_requests">Nothing yet. Find an album your library lacks and request it.</string>
+    <string name="droppedneedle_no_requests">Nothing yet. Open “Search &amp; request” to ask for an album or a song.</string>
     <string name="droppedneedle_active_title">In progress</string>
     <string name="droppedneedle_history_title">History</string>
     <string name="droppedneedle_load_more">Load more</string>
@@ -71,4 +71,8 @@
     <string name="droppedneedle_loading">Loading…</string>
     <string name="droppedneedle_searching">Searching…</string>
     <string name="droppedneedle_signin_expired">Sign in again to keep your requests.</string>
+    <string name="droppedneedle_entry_title">Request music</string>
+    <string name="droppedneedle_entry_detail">Ask for albums and songs your library lacks</string>
+    <string name="droppedneedle_entry_linked">DroppedNeedle · %1$s</string>
+    <string name="droppedneedle_entry_unlinked">Connect DroppedNeedle to ask</string>
 </resources>
