@@ -38,6 +38,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -122,11 +123,14 @@ private fun ClassicDroppedNeedleScreen(navController: NavController, initialQuer
             state.message = null
         }
     }
-    // While the asks are on screen, follow them; the server has no push here.
+    // While the asks are on screen, follow the server's events; a slow poll is the safety net
+    // for a proxy that buffers the stream.
+    DisposableEffect(tab, state.link) { onDispose { state.stopEvents() } }
     LaunchedEffect(tab, state.link) {
         if (tab != 1 || state.link == null) return@LaunchedEffect
+        state.watchEvents()
         while (true) {
-            delay(15_000)
+            delay(60_000)
             if (!state.loading) state.reload()
         }
     }
@@ -200,10 +204,13 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
             state.message = null
         }
     }
+    // Events refresh the asks the moment they move; the slow poll covers a buffering proxy.
+    DisposableEffect(tab, state.link) { onDispose { state.stopEvents() } }
     LaunchedEffect(tab, state.link) {
         if (tab != 1 || state.link == null) return@LaunchedEffect
+        state.watchEvents()
         while (true) {
-            delay(15_000)
+            delay(60_000)
             if (!state.loading) state.reload()
         }
     }

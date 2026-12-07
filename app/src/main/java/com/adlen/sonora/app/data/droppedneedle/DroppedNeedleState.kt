@@ -64,6 +64,10 @@ class DroppedNeedleState(
         private set
 
     private var searchJob: Job? = null
+    private var eventsJob: Job? = null
+
+    /** An event arrived while a reload was in flight: run one more when it ends. */
+    private var refreshQueued = false
 
     /**
      * History rows that are not also live rows: the server lists a live ask in both, and the
@@ -83,6 +87,7 @@ class DroppedNeedleState(
         needsSignIn = false
         error = null
         if (link == null) {
+            stopEvents()
             active = emptyList()
             history = null
             results = null
@@ -93,6 +98,39 @@ class DroppedNeedleState(
             // A query typed before the link existed never reached the server: run it now.
             if (searchQuery.trim().length >= 2) onQueryChange(searchQuery)
         }
+    }
+
+    /**
+     * Follow the server's event stream while the asks are on screen: the list refreshes the
+     * moment an ask or its download moves, instead of waiting for the next poll.
+     */
+    fun watchEvents() {
+        if (eventsJob?.isActive == true) return
+        val client = client ?: return
+        eventsJob = scope.launch {
+            // A proxy or a restart ends the stream; reconnect while the screen is open.
+            while (true) {
+                try {
+                    client.streamEvents { event ->
+                        if (event.name !in REFRESH_EVENTS) return@streamEvents
+                        // Never lose an event to a reload already in flight: queue one more.
+                        if (loading) refreshQueued = true else reload()
+                    }
+                    kotlinx.coroutines.delay(2_000)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    android.util.Log.w("DroppedNeedle", "event stream closed", e)
+                    kotlinx.coroutines.delay(5_000)
+                }
+            }
+        }
+    }
+
+    fun stopEvents() {
+        eventsJob?.cancel()
+        eventsJob = null
+        refreshQueued = false
     }
 
     /** Live asks and the first history page. */
@@ -118,6 +156,10 @@ class DroppedNeedleState(
                 error = messageFor(e)
             } finally {
                 loading = false
+                if (refreshQueued) {
+                    refreshQueued = false
+                    reload()
+                }
             }
         }
     }
@@ -276,5 +318,18 @@ class DroppedNeedleState(
 
     private companion object {
         const val PAGE_SIZE = 30
+
+        /** Events after which the asks or their downloads may have moved. */
+        val REFRESH_EVENTS = setOf(
+            "activity.changed",
+            "downloads.changed",
+            "download_progress",
+            "request_imported",
+            "requests_decided",
+            "wanted_fulfilled",
+            "wanted_auto_dispatched",
+            "wanted_new_candidates",
+            "auto_download_enqueued",
+        )
     }
 }

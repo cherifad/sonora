@@ -2,6 +2,7 @@
 package com.adlen.sonora.droppedneedle
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -30,6 +31,14 @@ class DroppedNeedleClient(
 
     @Volatile
     private var base: HttpUrl = config.baseUrl.toHttpUrl()
+
+    /**
+     * The same client without a read timeout: an event stream is idle between events, and
+     * OkHttp's default 10 s read timeout would cut a quiet stream every time.
+     */
+    private val streamHttp: OkHttpClient by lazy {
+        http.newBuilder().readTimeout(0, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+    }
 
     fun updateConfig(newConfig: DroppedNeedleConfig) {
         config = newConfig.normalized()
@@ -105,6 +114,70 @@ class DroppedNeedleClient(
             ),
         )
         return parseSearch(answer)
+    }
+
+    /**
+     * The server's live events for this account, read frame by frame until the caller cancels
+     * or the stream ends. The Requests screen uses it to refresh the moment an ask moves; a
+     * proxy that buffers SSE ends here and the screen's slow poll carries on.
+     */
+    suspend fun streamEvents(onEvent: (DroppedNeedleEvent) -> Unit) = withContext(Dispatchers.IO) {
+        val token = config.token
+            ?: throw DroppedNeedleException.Auth("Sign in to DroppedNeedle first.")
+        val request = Request.Builder()
+            .url(url(listOf("api", "v3", "events", "stream"), emptyList()))
+            .header("Accept", "text/event-stream")
+            .header("Authorization", "Bearer $token")
+            .header("User-Agent", USER_AGENT)
+            .build()
+        val call = streamHttp.newCall(request)
+        // Cancelling the coroutine must close the socket, or the read below never returns.
+        val onCancel = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
+            ?.invokeOnCompletion { call.cancel() }
+        try {
+            val response = try {
+                call.execute()
+            } catch (e: java.io.IOException) {
+                if (kotlinx.coroutines.currentCoroutineContext().isActive) {
+                    throw DroppedNeedleNetworkException("Could not reach ${config.baseUrl}", e)
+                }
+                return@withContext
+            }
+            response.use { answer ->
+                if (!answer.isSuccessful) {
+                    throw droppedNeedleFailure(answer.code, answer.body.string(), answer.header("Retry-After"))
+                }
+                val source = answer.body.source()
+                var name = "message"
+                val data = StringBuilder()
+                while (true) {
+                    val line = try {
+                        source.readUtf8Line() ?: break
+                    } catch (e: java.io.IOException) {
+                        if (kotlinx.coroutines.currentCoroutineContext().isActive) {
+                            throw DroppedNeedleNetworkException("The event stream closed", e)
+                        }
+                        break
+                    }
+                    when {
+                        line.isEmpty() -> {
+                            if (data.isNotEmpty()) onEvent(DroppedNeedleEvent(name, data.toString()))
+                            name = "message"
+                            data.setLength(0)
+                        }
+                        line.startsWith("event:") -> name = line.removePrefix("event:").trim()
+                        // A leading space after the colon belongs to the format, not the JSON.
+                        line.startsWith("data:") -> {
+                            if (data.isNotEmpty()) data.append('\n')
+                            data.append(line.removePrefix("data:").trimStart())
+                        }
+                        line.startsWith(":") -> Unit // heartbeat comment
+                    }
+                }
+            }
+        } finally {
+            onCancel?.dispose()
+        }
     }
 
     /**

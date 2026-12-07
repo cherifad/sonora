@@ -186,6 +186,27 @@ class DroppedNeedleContractTest {
     }
 
     @Test
+    fun `the event stream is read frame by frame`() = runBlocking {
+        val fake = FakeDroppedNeedle {
+            ok(
+                ": heartbeat\n" +
+                    "event: stream.hello\ndata: {\"epoch\":\"boot\",\"seq\":3}\n\n" +
+                    "event: requests_decided\ndata: {\"musicbrainz_id\":\"rg-1\"}\n\n",
+            )
+        }
+        val events = mutableListOf<DroppedNeedleEvent>()
+
+        fake.client().streamEvents { events += it }
+
+        val seen = fake.requests.single()
+        assertEquals("GET", seen.method)
+        assertEquals("/api/v3/events/stream", seen.url.encodedPath)
+        assertEquals("Bearer dnk_test", seen.authorization)
+        assertEquals(listOf("stream.hello", "requests_decided"), events.map { it.name })
+        assertTrue(events.first().data.contains("\"seq\":3"))
+    }
+
+    @Test
     fun `an artist's discography goes through the artist route`() = runBlocking {
         val fake = FakeDroppedNeedle {
             ok(

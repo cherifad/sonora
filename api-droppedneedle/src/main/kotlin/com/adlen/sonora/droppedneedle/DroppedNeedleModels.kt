@@ -33,6 +33,9 @@ data class DroppedNeedleConfig(
     }
 }
 
+/** One Server-Sent Event: its `event:` name and its `data:` JSON, unparsed. */
+data class DroppedNeedleEvent(val name: String, val data: String)
+
 /** One MusicBrainz or library hit from the v3 search. */
 data class DroppedNeedleHit(
     val kind: DroppedNeedleHitKind,
