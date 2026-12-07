@@ -116,6 +116,30 @@ class DroppedNeedleClient(
         return parseSearch(answer)
     }
 
+    /** Whether this account follows the artist, for new-release requests. */
+    suspend fun followStatus(artistMbid: String): DroppedNeedleFollowStatus =
+        parseFollow(call("GET", listOf("api", "v3", "artists", artistMbid, "follow-status")))
+
+    /**
+     * Follow or unfollow one artist. A new follow needs the artist's name (the server keeps it
+     * for the Following list); an existing follow keeps the name it has.
+     */
+    suspend fun setFollow(
+        artistMbid: String,
+        followed: Boolean,
+        artistName: String? = null,
+    ): DroppedNeedleFollowStatus {
+        val body = JSONObject().put("followed", followed)
+        artistName?.takeIf { it.isNotBlank() }?.let { body.put("artist_name", it) }
+        return parseFollow(
+            call(
+                "PUT",
+                listOf("api", "v3", "artists", artistMbid, "follow"),
+                body = body,
+            ),
+        )
+    }
+
     /** Albums below the quality cutoff, worst first (Admins and Trusted users only). */
     suspend fun cutoffUnmet(): DroppedNeedleCutoff =
         parseCutoff(call("GET", listOf("api", "v3", "downloads", "cutoff-unmet")))

@@ -80,6 +80,13 @@ private fun searchHealth(raw: String?): DroppedNeedleSearchHealth = when (raw) {
     else -> DroppedNeedleSearchHealth.UNKNOWN
 }
 
+internal fun parseFollow(root: JSONObject): DroppedNeedleFollowStatus =
+    DroppedNeedleFollowStatus(
+        followed = root.optBoolean("followed"),
+        autoDownload = root.optBoolean("auto_download"),
+        autoDownloadState = root.text("auto_download_state"),
+    )
+
 internal fun parseCutoff(root: JSONObject): DroppedNeedleCutoff {
     val array = root.optJSONArray("items") ?: org.json.JSONArray()
     val items = (0 until array.length()).mapNotNull { i ->

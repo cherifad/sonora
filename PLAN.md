@@ -439,6 +439,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-07 | 14 | Artist pages list the albums and EPs the library lacks (by MusicBrainz id) with one-tap requests | `feat(requests)` |
 | 2026-12-07 | 14 | Requests follow the server's SSE stream while open, with reconnect and a slow poll fallback | `feat(requests)` |
 | 2026-12-07 | 14 | Upgrades tab (Trusted/Admin) over the cutoff worklist with one-tap album upgrades; role remembered from the link | `feat(requests)` |
+| 2026-12-07 | 14 | Artist pages follow the artist on DroppedNeedle for new releases, beside the missing-albums list | `feat(requests)` |
 
 ## Decisions and risks
 
@@ -520,6 +521,9 @@ playback.
       server.
 - [x] From the library's own search: when nothing matches, the same words go to the catalog
       ("Request “…” on DroppedNeedle"), opening Requests on that query in both looks.
+- [x] Artist pages toggle DroppedNeedle's own follow ("Follow new releases"): the artist's
+      new releases are asked for as they come out, approval-gated for Users. Read from
+      `follow-status`, written with `PUT /artists/{mbid}/follow`, in both looks.
 - [x] Trusted and Admin accounts get an Upgrades tab on the Requests page: the server's
       `downloads/cutoff-unmet` worklist with one-tap `downloads/upgrade/album`. The link
       remembers the login's role; User accounts never see it. Checked against a User account

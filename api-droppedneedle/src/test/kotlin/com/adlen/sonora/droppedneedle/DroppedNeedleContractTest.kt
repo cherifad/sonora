@@ -186,6 +186,26 @@ class DroppedNeedleContractTest {
     }
 
     @Test
+    fun `following an artist sends the name only when following`() = runBlocking {
+        val fake = FakeDroppedNeedle {
+            ok("""{"artist_mbid":"artist-1","followed":true,"auto_download":false,"auto_download_state":"none"}""")
+        }
+
+        val followed = fake.client().setFollow("artist-1", true, "AC/DC")
+        val status = fake.client().followStatus("artist-1")
+
+        assertEquals("PUT", fake.requests[0].method)
+        assertEquals("/api/v3/artists/artist-1/follow", fake.requests[0].url.encodedPath)
+        assertTrue(fake.requests[0].json().getBoolean("followed"))
+        assertEquals("AC/DC", fake.requests[0].json().getString("artist_name"))
+        assertEquals("GET", fake.requests[1].method)
+        assertEquals("/api/v3/artists/artist-1/follow-status", fake.requests[1].url.encodedPath)
+        assertTrue(followed.followed)
+        assertFalse(status.autoDownload)
+        assertEquals("none", status.autoDownloadState)
+    }
+
+    @Test
     fun `the upgrade worklist carries the cutoff and each album's worst tier`() = runBlocking {
         val fake = FakeDroppedNeedle {
             ok(

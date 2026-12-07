@@ -64,4 +64,8 @@
     <string name="droppedneedle_upgrade_satisfied">Rien à mettre en file : cette copie atteint déjà le seuil.</string>
     <string name="droppedneedle_cutoff">Seuil : %1$s</string>
     <string name="droppedneedle_upgrade_tier">%1$s · %2$d titres</string>
+    <string name="droppedneedle_follow_title">Suivre les nouvelles sorties</string>
+    <string name="droppedneedle_follow_detail">DroppedNeedle demande chaque nouvelle sortie.</string>
+    <string name="droppedneedle_follow_on">Vous suivez %1$s sur DroppedNeedle.</string>
+    <string name="droppedneedle_follow_off">Vous ne suivez plus %1$s sur DroppedNeedle.</string>
 </resources>

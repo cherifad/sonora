@@ -36,6 +36,14 @@ data class DroppedNeedleConfig(
 /** One Server-Sent Event: its `event:` name and its `data:` JSON, unparsed. */
 data class DroppedNeedleEvent(val name: String, val data: String)
 
+/** Whether this account follows an artist, and whether new releases auto-download. */
+data class DroppedNeedleFollowStatus(
+    val followed: Boolean = false,
+    val autoDownload: Boolean = false,
+    /** `none`, `pending`, `granted`, `rejected`... as the server reports it. */
+    val autoDownloadState: String? = null,
+)
+
 /** One album below the server's quality cutoff, with the worst tier it holds. */
 data class DroppedNeedleCutoffItem(
     val releaseGroupMbid: String,

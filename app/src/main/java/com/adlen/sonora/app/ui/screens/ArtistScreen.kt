@@ -46,6 +46,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -162,6 +163,44 @@ private fun ArtistOverviewContent(
             missingReleases = (releases.albums + releases.eps).filter { !it.inLibrary && !it.requested }
             if (!releases.warming) return@LaunchedEffect
             kotlinx.coroutines.delay(2500)
+        }
+    }
+    // DroppedNeedle follow: their new releases, requested when they land (approval-gated).
+    var dnFollowed by remember(overview.musicBrainzId) { mutableStateOf(false) }
+    var dnFollowLoaded by remember(overview.musicBrainzId) { mutableStateOf(false) }
+    var dnFollowBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(overview.musicBrainzId, droppedNeedle) {
+        val mbid = overview.musicBrainzId ?: return@LaunchedEffect
+        val client = droppedNeedle ?: return@LaunchedEffect
+        val status = runCatching { client.followStatus(mbid) }.getOrNull() ?: return@LaunchedEffect
+        dnFollowed = status.followed
+        dnFollowLoaded = true
+    }
+    fun toggleFollow() {
+        val client = droppedNeedle ?: return
+        val mbid = overview.musicBrainzId ?: return
+        if (dnFollowBusy) return
+        dnFollowBusy = true
+        scope.launch {
+            try {
+                val status = client.setFollow(mbid, !dnFollowed, displayName)
+                dnFollowed = status.followed
+                Toast.makeText(
+                    context,
+                    context.getString(
+                        if (status.followed) R.string.droppedneedle_follow_on else R.string.droppedneedle_follow_off,
+                        displayName,
+                    ),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } catch (e: Throwable) {
+                val message = (e as? com.adlen.sonora.droppedneedle.DroppedNeedleException)?.userMessage
+                    ?: (e as? com.adlen.sonora.droppedneedle.DroppedNeedleNetworkException)?.userMessage
+                    ?: e.message.orEmpty()
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } finally {
+                dnFollowBusy = false
+            }
         }
     }
     fun askFor(release: com.adlen.sonora.droppedneedle.DroppedNeedleRelease) {
@@ -521,6 +560,20 @@ private fun ArtistOverviewContent(
                         navController.navigate("${Routes.ArtistReleases.route}/${android.net.Uri.encode(artistName)}?id=${android.net.Uri.encode(overview.id)}")
                     }
                 }
+            }
+        }
+
+        // ── DroppedNeedle: follow for new releases ──
+        if (droppedNeedle != null && dnFollowLoaded) item {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp, 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.droppedneedle_follow_title), color = AppText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.droppedneedle_follow_detail), color = AppMuted, fontSize = 12.sp)
+                }
+                Switch(checked = dnFollowed, onCheckedChange = { toggleFollow() }, enabled = !dnFollowBusy)
             }
         }
 

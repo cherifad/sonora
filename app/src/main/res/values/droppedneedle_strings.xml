@@ -64,4 +64,8 @@
     <string name="droppedneedle_upgrade_satisfied">Nothing to queue: that copy already meets the cutoff.</string>
     <string name="droppedneedle_cutoff">Cutoff: %1$s</string>
     <string name="droppedneedle_upgrade_tier">%1$s · %2$d tracks</string>
+    <string name="droppedneedle_follow_title">Follow new releases</string>
+    <string name="droppedneedle_follow_detail">DroppedNeedle asks for each new release.</string>
+    <string name="droppedneedle_follow_on">Following %1$s on DroppedNeedle.</string>
+    <string name="droppedneedle_follow_off">Stopped following %1$s on DroppedNeedle.</string>
 </resources>

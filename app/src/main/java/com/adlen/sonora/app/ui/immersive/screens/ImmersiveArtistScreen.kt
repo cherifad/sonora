@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -286,6 +287,45 @@ private fun ArtistOverviewContent(
             kotlinx.coroutines.delay(2500)
         }
     }
+    // DroppedNeedle follow: their new releases, requested on release day (approval-gated).
+    var dnFollowed by remember(overview.musicBrainzId) { mutableStateOf(false) }
+    var dnFollowLoaded by remember(overview.musicBrainzId) { mutableStateOf(false) }
+    var dnFollowBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(overview.musicBrainzId, droppedNeedle) {
+        val mbid = overview.musicBrainzId ?: return@LaunchedEffect
+        val client = droppedNeedle ?: return@LaunchedEffect
+        val status = runCatching { client.followStatus(mbid) }.getOrNull() ?: return@LaunchedEffect
+        dnFollowed = status.followed
+        dnFollowLoaded = true
+    }
+    fun toggleFollow() {
+        val client = droppedNeedle ?: return
+        val mbid = overview.musicBrainzId ?: return
+        if (dnFollowBusy) return
+        dnFollowBusy = true
+        scope.launch {
+            try {
+                val status = client.setFollow(mbid, !dnFollowed, displayName)
+                dnFollowed = status.followed
+                Toast.makeText(
+                    context,
+                    context.getString(
+                        if (status.followed) R.string.droppedneedle_follow_on else R.string.droppedneedle_follow_off,
+                        displayName,
+                    ),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } catch (e: Throwable) {
+                val message = (e as? DroppedNeedleException)?.userMessage
+                    ?: (e as? DroppedNeedleNetworkException)?.userMessage
+                    ?: e.message.orEmpty()
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } finally {
+                dnFollowBusy = false
+            }
+        }
+    }
+
     fun askFor(release: DroppedNeedleRelease) {
         val client = droppedNeedle ?: return
         if (missingBusy != null) return
@@ -489,6 +529,25 @@ private fun ArtistOverviewContent(
             releaseShelf(R.string.artist_releases_albums, albums, "albums", ::openAlbum, openReleases)
             releaseShelf(R.string.artist_releases_singles, singles, "singles", ::openAlbum, openReleases)
             releaseShelf(R.string.popular_releases_section_title, untyped, "untyped", ::openAlbum, openReleases)
+
+            // Follow on DroppedNeedle: their new releases are asked for when they land.
+            if (droppedNeedle != null && dnFollowLoaded) {
+                immersiveGroup("droppedneedle-follow") {
+                    row {
+                        ImmersiveGroupRow(
+                            title = stringResource(R.string.droppedneedle_follow_title),
+                            detail = stringResource(R.string.droppedneedle_follow_detail),
+                            trailing = {
+                                Switch(
+                                    checked = dnFollowed,
+                                    onCheckedChange = { toggleFollow() },
+                                    enabled = !dnFollowBusy,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
 
             // What the library lacks: ask for it without leaving the artist.
             if (missingReleases.isNotEmpty()) {
