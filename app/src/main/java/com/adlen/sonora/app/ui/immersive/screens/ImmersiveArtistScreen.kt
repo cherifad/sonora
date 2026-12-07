@@ -338,9 +338,8 @@ private fun ArtistOverviewContent(
                     album = release.title,
                     year = release.year,
                 )
-                missingReleases = missingReleases.map {
-                    if (it.id == release.id) it.copy(requested = true) else it
-                }
+                // The row leaves the list with its count: it is no longer missing.
+                missingReleases = missingReleases.filterNot { it.id == release.id }
                 Toast.makeText(
                     context,
                     intake.message.ifBlank { context.getString(R.string.droppedneedle_request_sent) },

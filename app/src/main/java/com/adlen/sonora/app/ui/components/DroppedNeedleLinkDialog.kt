@@ -18,6 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,9 +40,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.adlen.sonora.app.ui.immersive.Immersive
+import com.adlen.sonora.app.ui.immersive.components.ImmersiveButton
 import com.adlen.sonora.app.ui.immersive.pages.ImmersiveGroupRow
 import com.adlen.sonora.app.ui.theme.AppAccent
 import com.adlen.sonora.app.ui.theme.AppBackground
+import com.adlen.sonora.app.ui.theme.tone
 import com.adlen.sonora.app.ui.theme.AppDestructive
 import com.adlen.sonora.app.ui.theme.AppMuted
 import com.adlen.sonora.app.ui.theme.AppSans
@@ -49,6 +53,8 @@ import com.adlen.sonora.app.ui.theme.AppText
 import com.adlen.sonora.droppedneedle.DroppedNeedleClient
 import com.adlen.sonora.droppedneedle.DroppedNeedleConfig
 import com.adlen.sonora.droppedneedle.DroppedNeedleSettings
+import com.adlen.sonora.app.data.preferences.Look
+import com.adlen.sonora.app.data.preferences.LookPref
 import com.adlen.sonora.engine.R
 import com.adlen.sonora.host.android.SonoraRuntime
 import com.adlen.sonora.subsonic.SubsonicSettings
@@ -73,6 +79,31 @@ fun DroppedNeedleLinkDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val existing = remember { DroppedNeedleSettings.load(context) }
+    // The dialog follows the look it was opened from: the Immersive surface, fields and button,
+    // or the Classic card.
+    val immersive = LookPref.look == Look.IMMERSIVE
+    val fg = if (immersive) Immersive.Text else AppText
+    val muted = if (immersive) Immersive.TextSecondary else AppMuted
+    val destructive = if (immersive) Immersive.Destructive else AppDestructive
+    val accent = if (immersive) Immersive.Accent else AppAccent
+    val fieldColors = if (immersive) {
+        OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Immersive.Accent,
+            unfocusedBorderColor = Immersive.Separator,
+            focusedTextColor = Immersive.Text,
+            unfocusedTextColor = Immersive.Text,
+            cursorColor = Immersive.Accent,
+            focusedLabelColor = Immersive.Accent,
+            unfocusedLabelColor = Immersive.TextSecondary,
+        )
+    } else {
+        OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = AppAccent,
+            unfocusedBorderColor = tone(0xFF2A2A2A),
+            cursorColor = AppAccent,
+            focusedLabelColor = AppAccent,
+        )
+    }
     var server by remember {
         mutableStateOf(
             existing?.baseUrl
@@ -123,23 +154,28 @@ fun DroppedNeedleLinkDialog(
         Column(
             Modifier
                 .widthIn(max = 520.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(AppBackground)
+                .clip(if (immersive) Immersive.Card else RoundedCornerShape(16.dp))
+                .background(if (immersive) Immersive.Page else AppBackground)
                 .padding(20.dp),
         ) {
             Text(
                 stringResource(R.string.droppedneedle_link_title),
-                color = AppText,
-                fontFamily = AppSans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
+                style = if (immersive) {
+                    Immersive.Headline
+                } else {
+                    androidx.compose.ui.text.TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = AppSans)
+                },
+                color = fg,
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 stringResource(R.string.droppedneedle_link_intro),
-                color = AppMuted,
-                fontFamily = AppSans,
-                fontSize = 13.sp,
+                style = if (immersive) {
+                    Immersive.Subhead
+                } else {
+                    androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = AppSans)
+                },
+                color = muted,
             )
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
@@ -149,6 +185,7 @@ fun DroppedNeedleLinkDialog(
                 singleLine = true,
                 enabled = !working,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
@@ -158,6 +195,7 @@ fun DroppedNeedleLinkDialog(
                 label = { Text(stringResource(R.string.droppedneedle_username)) },
                 singleLine = true,
                 enabled = !working,
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
@@ -169,11 +207,12 @@ fun DroppedNeedleLinkDialog(
                 enabled = !working,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
             error?.let {
                 Spacer(Modifier.height(8.dp))
-                Text(it, color = AppDestructive, fontFamily = AppSans, fontSize = 13.sp)
+                Text(it, color = destructive, fontFamily = AppSans, fontSize = 13.sp)
             }
             Spacer(Modifier.height(16.dp))
             Row(
@@ -182,7 +221,7 @@ fun DroppedNeedleLinkDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (working) {
-                    CircularProgressIndicator(Modifier.padding(end = 12.dp), color = AppAccent, strokeWidth = 2.dp)
+                    CircularProgressIndicator(Modifier.padding(end = 12.dp), color = accent, strokeWidth = 2.dp)
                 }
                 if (existing != null) {
                     TextButton(
@@ -201,19 +240,29 @@ fun DroppedNeedleLinkDialog(
                         },
                         enabled = !working,
                     ) {
-                        Text(stringResource(R.string.droppedneedle_unlink), color = AppDestructive)
+                        Text(stringResource(R.string.droppedneedle_unlink), color = destructive)
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { if (!working) onDismiss() }, enabled = !working) {
-                    Text(stringResource(R.string.droppedneedle_cancel), color = AppMuted)
+                    Text(stringResource(R.string.droppedneedle_cancel), color = muted)
                 }
-                Button(
-                    onClick = ::connect,
-                    enabled = !working && server.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = AppAccent),
-                ) {
-                    Text(stringResource(R.string.droppedneedle_connect))
+                val canConnect = !working && server.isNotBlank() && username.isNotBlank() && password.isNotBlank()
+                if (immersive) {
+                    ImmersiveButton(
+                        text = stringResource(R.string.droppedneedle_connect),
+                        onClick = ::connect,
+                        enabled = canConnect,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                } else {
+                    Button(
+                        onClick = ::connect,
+                        enabled = canConnect,
+                        colors = ButtonDefaults.buttonColors(containerColor = accent),
+                    ) {
+                        Text(stringResource(R.string.droppedneedle_connect))
+                    }
                 }
             }
         }

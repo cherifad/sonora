@@ -440,6 +440,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-07 | 14 | Requests follow the server's SSE stream while open, with reconnect and a slow poll fallback | `feat(requests)` |
 | 2026-12-07 | 14 | Upgrades tab (Trusted/Admin) over the cutoff worklist with one-tap album upgrades; role remembered from the link | `feat(requests)` |
 | 2026-12-07 | 14 | Artist pages follow the artist on DroppedNeedle for new releases, beside the missing-albums list | `feat(requests)` |
+| 2026-12-07 | 14 | Immersive polish: loading/failure/empty states, search prompt and retry, look-styled link dialog, requested rows leave the missing list | `fix(requests)` |
 
 ## Decisions and risks
 

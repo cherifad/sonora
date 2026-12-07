@@ -261,11 +261,22 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
         }
         if (state.link == null || state.needsSignIn) {
             immersiveBlock("connect") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.droppedneedle_not_linked), style = Immersive.Body)
-                    TextButton(onClick = { linkDialog = true }) {
-                        Text(stringResource(R.string.droppedneedle_connect), color = Immersive.Accent)
-                    }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        stringResource(
+                            if (state.needsSignIn) R.string.droppedneedle_signin_expired
+                            else R.string.droppedneedle_not_linked,
+                        ),
+                        style = Immersive.Body,
+                    )
+                    Text(
+                        stringResource(
+                            if (state.needsSignIn) R.string.droppedneedle_reconnect
+                            else R.string.droppedneedle_connect,
+                        ),
+                        style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                        modifier = Modifier.immersiveClickable(onClick = { linkDialog = true }).padding(vertical = 8.dp),
+                    )
                 }
             }
         } else if (tab == 0) {
@@ -282,8 +293,30 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
             }
             val results = state.results
             if (state.searchError != null) {
-                immersiveBlock("error") { Text(state.searchError!!, style = Immersive.Body, color = Immersive.TextSecondary) }
-            } else if (results != null) {
+                immersiveBlock("error") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(state.searchError!!, style = Immersive.Body, color = Immersive.TextSecondary)
+                        Text(
+                            stringResource(R.string.droppedneedle_retry),
+                            style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                            modifier = Modifier
+                                .immersiveClickable(onClick = { state.onQueryChange(state.searchQuery) })
+                                .padding(vertical = 8.dp),
+                        )
+                    }
+                }
+            } else if (state.searching && results == null) {
+                immersiveBlock("searching") {
+                    Text(stringResource(R.string.droppedneedle_searching), style = Immersive.Subhead)
+                }
+            } else if (results == null) {
+                immersiveBlock("prompt") {
+                    Text(
+                        stringResource(R.string.droppedneedle_search_prompt),
+                        style = Immersive.Subhead.copy(color = Immersive.TextSecondary),
+                    )
+                }
+            } else {
                 if (results.isEmpty) {
                     immersiveBlock("empty") { Text(stringResource(R.string.droppedneedle_search_empty), style = Immersive.Body) }
                 }
@@ -306,11 +339,26 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
             val worklist = state.upgrades
             if (state.upgradeError != null) {
                 immersiveBlock("upgrades-error") {
-                    Text(state.upgradeError.orEmpty(), style = Immersive.Body, color = Immersive.TextSecondary)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(state.upgradeError.orEmpty(), style = Immersive.Body, color = Immersive.TextSecondary)
+                        Text(
+                            stringResource(R.string.droppedneedle_retry),
+                            style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                            modifier = Modifier
+                                .immersiveClickable(onClick = { state.loadUpgrades() })
+                                .padding(vertical = 8.dp),
+                        )
+                    }
                 }
             } else if (worklist == null) {
                 immersiveBlock("upgrades-loading") {
-                    Text(stringResource(R.string.droppedneedle_upgrades_empty), style = Immersive.Body, color = Immersive.TextSecondary)
+                    Text(
+                        stringResource(
+                            if (state.loadingUpgrades) R.string.droppedneedle_loading
+                            else R.string.droppedneedle_upgrades_empty,
+                        ),
+                        style = Immersive.Subhead.copy(color = Immersive.TextSecondary),
+                    )
                 }
             } else if (!worklist.upgradeAllowed) {
                 immersiveBlock("upgrades-off") {
@@ -354,7 +402,24 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
         } else {
             val active = state.active
             val history = state.historyOnly
-            if (active.isEmpty() && history.isEmpty() && !state.loading) {
+            if (state.loading && active.isEmpty() && state.history == null) {
+                immersiveBlock("loading") {
+                    Text(stringResource(R.string.droppedneedle_loading), style = Immersive.Subhead.copy(color = Immersive.TextSecondary))
+                }
+            } else if (state.error != null && active.isEmpty() && history.isEmpty()) {
+                immersiveBlock("error") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(state.error.orEmpty(), style = Immersive.Body, color = Immersive.TextSecondary)
+                        Text(
+                            stringResource(R.string.droppedneedle_retry),
+                            style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                            modifier = Modifier
+                                .immersiveClickable(onClick = { state.reload() })
+                                .padding(vertical = 8.dp),
+                        )
+                    }
+                }
+            } else if (active.isEmpty() && history.isEmpty()) {
                 immersiveBlock("empty") {
                     Text(stringResource(R.string.droppedneedle_no_requests), style = Immersive.Body, color = Immersive.TextSecondary)
                 }

@@ -68,4 +68,7 @@
     <string name="droppedneedle_follow_detail">DroppedNeedle asks for each new release.</string>
     <string name="droppedneedle_follow_on">Following %1$s on DroppedNeedle.</string>
     <string name="droppedneedle_follow_off">Stopped following %1$s on DroppedNeedle.</string>
+    <string name="droppedneedle_loading">Loading…</string>
+    <string name="droppedneedle_searching">Searching…</string>
+    <string name="droppedneedle_signin_expired">Sign in again to keep your requests.</string>
 </resources>
