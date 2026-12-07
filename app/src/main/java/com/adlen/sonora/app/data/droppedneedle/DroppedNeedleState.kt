@@ -90,6 +90,8 @@ class DroppedNeedleState(
             loading = false
         } else {
             reload()
+            // A query typed before the link existed never reached the server: run it now.
+            if (searchQuery.trim().length >= 2) onQueryChange(searchQuery)
         }
     }
 

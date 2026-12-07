@@ -146,8 +146,14 @@ fun MyNavHost(
         }
 
         // DroppedNeedle: the catalog search and the asks, beside the library (never inside it).
-        page(Routes.Requests.route){
-            com.adlen.sonora.app.ui.screens.DroppedNeedleScreen(navHostController)
+        page(
+            "${Routes.Requests.route}?q={q}",
+            arguments = listOf(navArgument("q") { defaultValue = "" }),
+        ) { entry ->
+            com.adlen.sonora.app.ui.screens.DroppedNeedleScreen(
+                navHostController,
+                initialQuery = entry.arguments?.getString("q").orEmpty(),
+            )
         }
 
 

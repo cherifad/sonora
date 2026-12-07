@@ -52,4 +52,6 @@
     <string name="droppedneedle_status_incomplete">Incomplete</string>
     <string name="droppedneedle_status_rejected">Rejected</string>
     <string name="droppedneedle_status_unknown">In progress</string>
+    <string name="droppedneedle_request_missing_title">Request “%1$s” on DroppedNeedle</string>
+    <string name="droppedneedle_request_missing_detail">Search MusicBrainz and ask for what your library lacks.</string>
 </resources>

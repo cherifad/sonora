@@ -39,6 +39,14 @@ sealed class Routes(
     object Profile : Routes(0, "Profile", "profile")
 }
 
+/**
+ * The DroppedNeedle requests page, optionally opened on a catalog search: the library's own
+ * search found nothing, so the same words go to MusicBrainz through the server.
+ */
+fun requestsRoute(query: String = ""): String =
+    if (query.isBlank()) Routes.Requests.route
+    else "${Routes.Requests.route}?q=${android.net.Uri.encode(query)}"
+
 /** A Spotify user's profile, by user id (the part after spotify:user:). */
 fun profileRoute(userId: String, name: String = ""): String =
     "${Routes.Profile.route}/${android.net.Uri.encode(userId)}?name=${android.net.Uri.encode(name)}"

@@ -92,8 +92,9 @@ import kotlinx.coroutines.delay
  * connect. Every action reports the server's own message, never a guessed outcome.
  */
 @Composable
-fun DroppedNeedleScreen(navController: NavController) {
-    if (isImmersive()) ImmersiveDroppedNeedleScreen(navController) else ClassicDroppedNeedleScreen(navController)
+fun DroppedNeedleScreen(navController: NavController, initialQuery: String = "") {
+    if (isImmersive()) ImmersiveDroppedNeedleScreen(navController, initialQuery)
+    else ClassicDroppedNeedleScreen(navController, initialQuery)
 }
 
 /* ---------------------------------------------------------------------------------------- */
@@ -101,13 +102,20 @@ fun DroppedNeedleScreen(navController: NavController) {
 /* ---------------------------------------------------------------------------------------- */
 
 @Composable
-private fun ClassicDroppedNeedleScreen(navController: NavController) {
+private fun ClassicDroppedNeedleScreen(navController: NavController, initialQuery: String) {
     val context = LocalContext.current
     val state = rememberDroppedNeedleState()
     var tab by rememberSaveable { mutableIntStateOf(1) }
     var linkDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { state.reload() }
+    // Opened from the library's own search with no result: search the catalog for the same words.
+    LaunchedEffect(initialQuery) {
+        if (initialQuery.isNotBlank()) {
+            tab = 0
+            state.onQueryChange(initialQuery)
+        }
+    }
     LaunchedEffect(state.message) {
         state.message?.let {
             Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
@@ -172,13 +180,20 @@ private fun ClassicDroppedNeedleScreen(navController: NavController) {
 /* ---------------------------------------------------------------------------------------- */
 
 @Composable
-private fun ImmersiveDroppedNeedleScreen(navController: NavController) {
+private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQuery: String) {
     val context = LocalContext.current
     val state = rememberDroppedNeedleState()
     var tab by rememberSaveable { mutableIntStateOf(1) }
     var linkDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { state.reload() }
+    // Opened from the library's own search with no result: search the catalog for the same words.
+    LaunchedEffect(initialQuery) {
+        if (initialQuery.isNotBlank()) {
+            tab = 0
+            state.onQueryChange(initialQuery)
+        }
+    }
     LaunchedEffect(state.message) {
         state.message?.let {
             Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
