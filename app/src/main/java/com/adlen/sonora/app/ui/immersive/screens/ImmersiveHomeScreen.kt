@@ -74,6 +74,10 @@ import com.adlen.sonora.app.ui.immersive.shell.LocalBarControlSize
 import com.adlen.sonora.app.ui.immersive.shell.immersiveChromeScroll
 import com.adlen.sonora.app.ui.immersive.shell.immersiveHeaderContentPadding
 import com.adlen.sonora.app.ui.immersive.shell.rememberTopBarCollapse
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.QueueMusic
+import com.adlen.sonora.app.ui.immersive.pages.ImmersiveGroupRow
+import com.adlen.sonora.app.ui.immersive.pages.immersiveGroup
 import com.adlen.sonora.app.ui.navigation.Routes
 import com.adlen.sonora.app.ui.navigation.TabReselect
 import com.adlen.sonora.app.ui.navigation.albumRoute
@@ -109,6 +113,7 @@ fun ImmersiveHomeScreen(navController: NavController) {
 
     val homeTitle = stringResource(R.string.navigationbar_musicappitems_home_title)
     val title = feed?.greeting?.takeIf { it.isNotBlank() } ?: homeTitle
+    val droppedNeedle = com.adlen.sonora.app.ui.components.rememberDroppedNeedleServer()
     var showProfile by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     if (showProfile) {
@@ -177,6 +182,17 @@ fun ImmersiveHomeScreen(navController: NavController) {
                             homeViewModel.selectFacet("audiobooks-chip")
                         }
                     }
+                }
+            }
+            if (droppedNeedle) immersiveGroup("droppedneedle") {
+                row {
+                    ImmersiveGroupRow(
+                        stringResource(R.string.droppedneedle_title),
+                        detail = stringResource(R.string.droppedneedle_link_summary),
+                        icon = Icons.Rounded.QueueMusic,
+                        chevron = true,
+                        onClick = { navController.navigate(Routes.Requests.route) },
+                    )
                 }
             }
             when {

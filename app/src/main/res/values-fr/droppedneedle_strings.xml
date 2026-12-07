@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DroppedNeedle requests: French. -->
+<resources>
+    <string name="droppedneedle_title">Demandes</string>
+    <string name="droppedneedle_tab_find">Trouver de la musique</string>
+    <string name="droppedneedle_tab_requests">Demandes</string>
+
+    <string name="droppedneedle_link_title">DroppedNeedle</string>
+    <string name="droppedneedle_link_summary">Demandez la musique absente de votre bibliothèque</string>
+    <string name="droppedneedle_link_none">Non connecté</string>
+    <string name="droppedneedle_link_connected">Connecté en tant que %1$s</string>
+    <string name="droppedneedle_link_expires">Jeton valable jusqu’au %1$s</string>
+    <string name="droppedneedle_link_intro">Connectez-vous une fois pour demander de la musique. L’application conserve un jeton nommé « Sonora on Android », jamais votre mot de passe, et vous pouvez le révoquer dans DroppedNeedle.</string>
+    <string name="droppedneedle_server">Adresse du serveur</string>
+    <string name="droppedneedle_username">Nom d’utilisateur</string>
+    <string name="droppedneedle_password">Mot de passe</string>
+    <string name="droppedneedle_connect">Connecter</string>
+    <string name="droppedneedle_reconnect">Se reconnecter</string>
+    <string name="droppedneedle_unlink">Dissocier</string>
+    <string name="droppedneedle_cancel">Annuler</string>
+
+    <string name="droppedneedle_search_hint">Album, artiste ou titre</string>
+    <string name="droppedneedle_search_empty">Aucun résultat.</string>
+    <string name="droppedneedle_search_prompt">Cherchez dans MusicBrainz via DroppedNeedle.</string>
+    <string name="droppedneedle_in_library">Dans la bibliothèque</string>
+    <string name="droppedneedle_requested">Demandé</string>
+    <string name="droppedneedle_request">Demander</string>
+    <string name="droppedneedle_requesting">Envoi…</string>
+    <string name="droppedneedle_no_requests">Rien pour l’instant. Trouvez un album absent de la bibliothèque et demandez-le.</string>
+    <string name="droppedneedle_active_title">En cours</string>
+    <string name="droppedneedle_history_title">Historique</string>
+    <string name="droppedneedle_load_more">Afficher plus</string>
+    <string name="droppedneedle_retry">Réessayer</string>
+    <string name="droppedneedle_remove">Retirer</string>
+    <string name="droppedneedle_cancel_request">Annuler</string>
+    <string name="droppedneedle_requests_failed">Impossible de charger les demandes.</string>
+    <string name="droppedneedle_not_linked">Les demandes nécessitent un compte DroppedNeedle</string>
+    <string name="droppedneedle_eta">Fin dans %1$s</string>
+    <string name="droppedneedle_progress">%1$d%%</string>
+    <string name="droppedneedle_album">Album</string>
+    <string name="droppedneedle_song">Titre</string>
+
+    <string name="droppedneedle_status_pending">En attente</string>
+    <string name="droppedneedle_status_queued">En file</string>
+    <string name="droppedneedle_status_downloading">Téléchargement</string>
+    <string name="droppedneedle_status_awaiting_approval">En attente d’approbation</string>
+    <string name="droppedneedle_status_cancelling">Annulation</string>
+    <string name="droppedneedle_status_cancelled">Annulée</string>
+    <string name="droppedneedle_status_failed">Échouée</string>
+    <string name="droppedneedle_status_imported">Dans la bibliothèque</string>
+    <string name="droppedneedle_status_incomplete">Incomplète</string>
+    <string name="droppedneedle_status_rejected">Refusée</string>
+    <string name="droppedneedle_status_unknown">En cours</string>
+</resources>

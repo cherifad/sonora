@@ -1,0 +1,713 @@
+// Sonora, a fork of Myspoti, GPL-3.0.
+package com.adlen.sonora.app.ui.screens
+
+import android.text.format.Formatter
+import android.text.format.DateUtils
+import android.widget.Toast
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.adlen.sonora.app.data.droppedneedle.DroppedNeedleState
+import com.adlen.sonora.app.ui.components.DroppedNeedleLinkDialog
+import com.adlen.sonora.app.ui.components.bottomBarsSpace
+import com.adlen.sonora.app.ui.immersive.Immersive
+import com.adlen.sonora.app.ui.immersive.pages.ImmersiveGroupRow
+import com.adlen.sonora.app.ui.immersive.pages.ImmersivePage
+import com.adlen.sonora.app.ui.immersive.pages.immersiveBlock
+import com.adlen.sonora.app.ui.immersive.pages.immersiveGroup
+import com.adlen.sonora.app.ui.navigation.isImmersive
+import com.adlen.sonora.app.ui.theme.AppAccent
+import com.adlen.sonora.app.ui.theme.AppBackground
+import com.adlen.sonora.app.ui.theme.AppDestructive
+import com.adlen.sonora.app.ui.theme.AppMuted
+import com.adlen.sonora.app.ui.theme.AppSans
+import com.adlen.sonora.app.ui.theme.AppText
+import com.adlen.sonora.app.ui.theme.tone
+import com.adlen.sonora.droppedneedle.DroppedNeedleHit
+import com.adlen.sonora.droppedneedle.DroppedNeedleHitKind
+import com.adlen.sonora.droppedneedle.DroppedNeedleRequest
+import com.adlen.sonora.droppedneedle.DroppedNeedleRequestKind
+import com.adlen.sonora.droppedneedle.DroppedNeedleRequestStatus
+import com.adlen.sonora.engine.R
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
+import com.bumptech.glide.integration.compose.GlideImage
+import com.bumptech.glide.load.model.GlideUrl
+import kotlinx.coroutines.delay
+
+/**
+ * Requests, on a DroppedNeedle server: the catalog search and the asks in flight. The link is
+ * optional and separate from the Subsonic account; without it the screen only explains how to
+ * connect. Every action reports the server's own message, never a guessed outcome.
+ */
+@Composable
+fun DroppedNeedleScreen(navController: NavController) {
+    if (isImmersive()) ImmersiveDroppedNeedleScreen(navController) else ClassicDroppedNeedleScreen(navController)
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Classic look                                                                              */
+/* ---------------------------------------------------------------------------------------- */
+
+@Composable
+private fun ClassicDroppedNeedleScreen(navController: NavController) {
+    val context = LocalContext.current
+    val state = rememberDroppedNeedleState()
+    var tab by rememberSaveable { mutableIntStateOf(1) }
+    var linkDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { state.reload() }
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            state.message = null
+        }
+    }
+    // While the asks are on screen, follow them; the server has no push here.
+    LaunchedEffect(tab, state.link) {
+        if (tab != 1 || state.link == null) return@LaunchedEffect
+        while (true) {
+            delay(15_000)
+            if (!state.loading) state.reload()
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(AppBackground).statusBarsPadding()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(4.dp)) {
+            IconButton(onClick = { navController.popBackStack() }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.droppedneedle_title), color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                state.link?.let {
+                    Text(
+                        it.accountName ?: it.baseUrl,
+                        color = AppMuted,
+                        fontFamily = AppSans,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            IconButton(onClick = { linkDialog = true }) {
+                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.droppedneedle_link_title), tint = AppText)
+            }
+        }
+        TabRow(selectedTabIndex = tab, containerColor = AppBackground, contentColor = AppText) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.droppedneedle_tab_find)) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.droppedneedle_tab_requests)) })
+        }
+        if (state.link == null || state.needsSignIn) {
+            ConnectPrompt(state, onConnect = { linkDialog = true })
+        } else if (tab == 0) {
+            FindMusic(state)
+        } else {
+            RequestsList(state)
+        }
+    }
+
+    if (linkDialog) {
+        DroppedNeedleLinkDialog(
+            onDismiss = { linkDialog = false },
+            onLinked = { state.onLinkChanged(it); linkDialog = false },
+            onUnlinked = { state.onLinkChanged(null) },
+        )
+    }
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Immersive look                                                                            */
+/* ---------------------------------------------------------------------------------------- */
+
+@Composable
+private fun ImmersiveDroppedNeedleScreen(navController: NavController) {
+    val context = LocalContext.current
+    val state = rememberDroppedNeedleState()
+    var tab by rememberSaveable { mutableIntStateOf(1) }
+    var linkDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { state.reload() }
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            state.message = null
+        }
+    }
+    LaunchedEffect(tab, state.link) {
+        if (tab != 1 || state.link == null) return@LaunchedEffect
+        while (true) {
+            delay(15_000)
+            if (!state.loading) state.reload()
+        }
+    }
+
+    ImmersivePage(
+        title = stringResource(R.string.droppedneedle_title),
+        onBack = { navController.popBackStack() },
+        actions = {
+            IconButton(onClick = { linkDialog = true }) {
+                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.droppedneedle_link_title), tint = Immersive.Text)
+            }
+        },
+    ) {
+        item("tabs") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Immersive.Gutter, vertical = 8.dp)) {
+                ImmersiveTab(stringResource(R.string.droppedneedle_tab_find), tab == 0) { tab = 0 }
+                Spacer(Modifier.width(8.dp))
+                ImmersiveTab(stringResource(R.string.droppedneedle_tab_requests), tab == 1) { tab = 1 }
+            }
+        }
+        if (state.link == null || state.needsSignIn) {
+            immersiveBlock("connect") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.droppedneedle_not_linked), style = Immersive.Body)
+                    TextButton(onClick = { linkDialog = true }) {
+                        Text(stringResource(R.string.droppedneedle_connect), color = Immersive.Accent)
+                    }
+                }
+            }
+        } else if (tab == 0) {
+            item("search") {
+                OutlinedTextField(
+                    value = state.searchQuery,
+                    onValueChange = state::onQueryChange,
+                    placeholder = { Text(stringResource(R.string.droppedneedle_search_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Immersive.Gutter, vertical = 6.dp),
+                )
+            }
+            val results = state.results
+            if (state.searchError != null) {
+                immersiveBlock("error") { Text(state.searchError!!, style = Immersive.Body, color = Immersive.TextSecondary) }
+            } else if (results != null) {
+                if (results.isEmpty) {
+                    immersiveBlock("empty") { Text(stringResource(R.string.droppedneedle_search_empty), style = Immersive.Body) }
+                }
+                if (results.albums.isNotEmpty()) {
+                    immersiveGroup("albums", headerRes = R.string.droppedneedle_album) {
+                        results.albums.forEach { hit ->
+                            row { ImmersiveHitRow(hit, state, onOpen = { state.request(hit) }) }
+                        }
+                    }
+                }
+                if (results.tracks.isNotEmpty()) {
+                    immersiveGroup("tracks", headerRes = R.string.droppedneedle_song) {
+                        results.tracks.forEach { hit ->
+                            row { ImmersiveHitRow(hit, state, onOpen = { state.request(hit) }) }
+                        }
+                    }
+                }
+            }
+        } else {
+            val active = state.active
+            val history = state.history?.items.orEmpty()
+            if (active.isEmpty() && history.isEmpty() && !state.loading) {
+                immersiveBlock("empty") {
+                    Text(stringResource(R.string.droppedneedle_no_requests), style = Immersive.Body, color = Immersive.TextSecondary)
+                }
+            }
+            if (active.isNotEmpty()) {
+                immersiveGroup("active", headerRes = R.string.droppedneedle_active_title) {
+                    active.forEach { request ->
+                        row {
+                            ImmersiveRequestRow(state, request, active = true)
+                        }
+                    }
+                }
+            }
+            if (history.isNotEmpty()) {
+                immersiveGroup("history", headerRes = R.string.droppedneedle_history_title) {
+                    history.forEach { request ->
+                        row { ImmersiveRequestRow(state, request, active = false) }
+                    }
+                }
+            }
+            if (state.history?.hasNext == true) {
+                immersiveBlock("more") {
+                    TextButton(
+                        onClick = { state.loadMoreHistory() },
+                        enabled = !state.loadingMore,
+                    ) { Text(stringResource(R.string.droppedneedle_load_more), color = Immersive.Accent) }
+                }
+            }
+        }
+    }
+
+    if (linkDialog) {
+        DroppedNeedleLinkDialog(
+            onDismiss = { linkDialog = false },
+            onLinked = { state.onLinkChanged(it); linkDialog = false },
+            onUnlinked = { state.onLinkChanged(null) },
+        )
+    }
+}
+
+@Composable
+private fun ImmersiveTab(label: String, selected: Boolean, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.clip(Immersive.Card).background(if (selected) Immersive.Raised else Immersive.Page),
+    ) {
+        Text(label, color = if (selected) Immersive.Text else Immersive.TextSecondary)
+    }
+}
+
+@Composable
+private fun ImmersiveHitRow(hit: DroppedNeedleHit, state: DroppedNeedleState, onOpen: () -> Unit) {
+    val action: (@Composable () -> Unit) = {
+        when {
+            hit.inLibrary -> Text(stringResource(R.string.droppedneedle_in_library), style = Immersive.Caption)
+            hit.requested -> Text(stringResource(R.string.droppedneedle_requested), style = Immersive.Caption)
+            hit.kind != DroppedNeedleHitKind.ARTIST -> TextButton(
+                onClick = onOpen,
+                enabled = state.busy == null,
+            ) {
+                Text(
+                    stringResource(if (state.busy == hit.musicBrainzId) R.string.droppedneedle_requesting else R.string.droppedneedle_request),
+                    color = Immersive.Accent,
+                )
+            }
+            else -> Unit
+        }
+    }
+    ImmersiveGroupRow(
+        title = hit.title,
+        detail = listOfNotNull(hit.artist, hit.year?.toString()).joinToString(" · "),
+        trailing = action,
+    )
+}
+
+@Composable
+private fun ImmersiveRequestRow(state: DroppedNeedleState, request: DroppedNeedleRequest, active: Boolean) {
+    val detail = buildList {
+        add(stringResource(statusLabel(request.status)))
+        request.progress?.let { add(stringResource(R.string.droppedneedle_progress, it.toInt())) }
+        request.eta?.let { remainingText(it)?.let { text -> add(stringResource(R.string.droppedneedle_eta, text)) } }
+        request.errorMessage?.takeIf { it.isNotBlank() }?.let { add(it) }
+    }.joinToString(" · ")
+    ImmersiveGroupRow(
+        title = request.albumTitle.ifBlank { request.artistName },
+        detail = detail,
+        trailing = {
+            if (active) {
+                TextButton(onClick = { state.cancel(request) }, enabled = state.busy == null) {
+                    Text(stringResource(R.string.droppedneedle_cancel_request), color = Immersive.Accent)
+                }
+            } else {
+                TextButton(onClick = { state.retry(request) }, enabled = state.busy == null) {
+                    Text(stringResource(R.string.droppedneedle_retry), color = Immersive.Accent)
+                }
+            }
+        },
+    )
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Shared content                                                                            */
+/* ---------------------------------------------------------------------------------------- */
+
+@Composable
+private fun rememberDroppedNeedleState(): DroppedNeedleState {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    return remember { DroppedNeedleState(context, scope) }
+}
+
+@Composable
+private fun ConnectPrompt(state: DroppedNeedleState, onConnect: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            stringResource(R.string.droppedneedle_not_linked),
+            color = AppText,
+            fontFamily = AppSans,
+            fontSize = 16.sp,
+        )
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onConnect) {
+            Text(
+                stringResource(if (state.needsSignIn) R.string.droppedneedle_reconnect else R.string.droppedneedle_connect),
+                color = AppAccent,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FindMusic(state: DroppedNeedleState) {
+    Column(Modifier.fillMaxSize()) {
+        OutlinedTextField(
+            value = state.searchQuery,
+            onValueChange = state::onQueryChange,
+            placeholder = { Text(stringResource(R.string.droppedneedle_search_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        if (state.searching) {
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = AppAccent)
+        }
+        val results = state.results
+        when {
+            state.searchError != null -> Text(
+                state.searchError.orEmpty(),
+                color = AppDestructive,
+                fontFamily = AppSans,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(24.dp),
+            )
+            results == null -> Text(
+                stringResource(R.string.droppedneedle_search_prompt),
+                color = AppMuted,
+                fontFamily = AppSans,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(24.dp),
+            )
+            results.isEmpty -> Text(
+                stringResource(R.string.droppedneedle_search_empty),
+                color = AppMuted,
+                fontFamily = AppSans,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(24.dp),
+            )
+            else -> LazyColumn(contentPadding = PaddingValues(bottom = bottomBarsSpace())) {
+                if (results.albums.isNotEmpty()) {
+                    item("albums-title") { SectionLabel(stringResource(R.string.droppedneedle_album)) }
+                    itemsIndexed(results.albums, key = { i, hit -> "album-${hit.musicBrainzId ?: i}" }) { _, hit ->
+                        HitRow(state, hit)
+                    }
+                }
+                if (results.tracks.isNotEmpty()) {
+                    item("tracks-title") { SectionLabel(stringResource(R.string.droppedneedle_song)) }
+                    itemsIndexed(results.tracks, key = { i, hit -> "track-${hit.musicBrainzId ?: i}" }) { _, hit ->
+                        HitRow(state, hit)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RequestsList(state: DroppedNeedleState) {
+    val active = state.active
+    val history = state.history?.items.orEmpty()
+    when {
+        state.loading && active.isEmpty() && state.history == null ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = AppAccent)
+            }
+        state.error != null && active.isEmpty() && history.isEmpty() -> Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(state.error.orEmpty(), color = AppMuted, fontFamily = AppSans, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            TextButton(onClick = { state.reload() }) {
+                Text(stringResource(R.string.droppedneedle_retry), color = AppAccent)
+            }
+        }
+        active.isEmpty() && history.isEmpty() -> Box(
+            Modifier.fillMaxSize().padding(32.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(R.string.droppedneedle_no_requests),
+                color = AppMuted,
+                fontFamily = AppSans,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+        else -> LazyColumn(contentPadding = PaddingValues(bottom = bottomBarsSpace())) {
+            if (active.isNotEmpty()) {
+                item("active-title") { SectionLabel(stringResource(R.string.droppedneedle_active_title)) }
+                itemsIndexed(active, key = { i, row -> "active-${row.musicBrainzId}-$i" }) { _, row ->
+                    RequestRow(state, row, active = true)
+                }
+            }
+            if (history.isNotEmpty()) {
+                item("history-title") { SectionLabel(stringResource(R.string.droppedneedle_history_title)) }
+                itemsIndexed(history, key = { i, row -> "history-${row.musicBrainzId}-$i" }) { _, row ->
+                    RequestRow(state, row, active = false)
+                }
+            }
+            if (state.history?.hasNext == true) {
+                item("more") {
+                    TextButton(
+                        onClick = { state.loadMoreHistory() },
+                        enabled = !state.loadingMore,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.droppedneedle_load_more), color = AppAccent)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    HorizontalDivider(color = tone(0xFF2A2A2A))
+    Text(
+        text,
+        color = AppMuted,
+        fontFamily = AppSans,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+}
+
+@OptIn(ExperimentalGlideComposeApi::class)
+@Composable
+private fun HitRow(state: DroppedNeedleState, hit: DroppedNeedleHit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(state.coverUrl(hit), state.token)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(
+                hit.title,
+                color = AppText,
+                fontFamily = AppSans,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                listOfNotNull(hit.artist, hit.year?.toString(), hit.typeInfo).joinToString(" · "),
+                color = AppMuted,
+                fontFamily = AppSans,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        when {
+            hit.inLibrary -> StateChip(stringResource(R.string.droppedneedle_in_library))
+            hit.requested -> StateChip(stringResource(R.string.droppedneedle_requested))
+            hit.kind != DroppedNeedleHitKind.ARTIST -> TextButton(
+                onClick = { state.request(hit) },
+                enabled = state.busy == null,
+            ) {
+                Text(
+                    stringResource(if (state.busy == hit.musicBrainzId) R.string.droppedneedle_requesting else R.string.droppedneedle_request),
+                    color = AppAccent,
+                    fontSize = 12.sp,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalGlideComposeApi::class)
+@Composable
+private fun RequestRow(state: DroppedNeedleState, request: DroppedNeedleRequest, active: Boolean) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Cover(state.coverUrl(request), state.token)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(
+                    request.albumTitle.ifBlank { request.artistName },
+                    color = AppText,
+                    fontFamily = AppSans,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    listOfNotNull(
+                        request.artistName.takeIf { it.isNotBlank() },
+                        if (request.kind == DroppedNeedleRequestKind.TRACK) stringResource(R.string.droppedneedle_song) else null,
+                        if (request.isTerminal) relativeDate(request.requestedAt) else null,
+                    ).joinToString(" · "),
+                    color = AppMuted,
+                    fontFamily = AppSans,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            StateChip(stringResource(statusLabel(request.status)), emphasised = request.status == DroppedNeedleRequestStatus.DOWNLOADING)
+        }
+        if (active && request.progress != null) {
+            Spacer(Modifier.height(6.dp))
+            LinearProgressIndicator(
+                progress = { (request.progress!! / 100.0).toFloat().coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(3.dp),
+                color = AppAccent,
+                trackColor = tone(0xFF2A2A2A),
+            )
+        }
+        val detail = buildList {
+            request.progress?.let { add(stringResource(R.string.droppedneedle_progress, it.toInt())) }
+            request.eta?.let { remainingText(it)?.let { text -> add(stringResource(R.string.droppedneedle_eta, text)) } }
+            if (request.size != null && request.sizeRemaining != null && request.size!! > 0) {
+                add(
+                    Formatter.formatShortFileSize(
+                        context,
+                        (request.size!! - request.sizeRemaining!!).coerceAtLeast(0),
+                    ) + " / " + Formatter.formatShortFileSize(context, request.size!!),
+                )
+            }
+        }
+        if (detail.isNotEmpty()) {
+            Text(
+                detail.joinToString(" · "),
+                color = AppMuted,
+                fontFamily = AppSans,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        request.errorMessage?.takeIf { it.isNotBlank() }?.let {
+            Text(it, color = AppDestructive, fontFamily = AppSans, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            if (active) {
+                TextButton(onClick = { state.cancel(request) }, enabled = state.busy == null) {
+                    Text(stringResource(R.string.droppedneedle_cancel_request), color = AppMuted, fontSize = 12.sp)
+                }
+            } else {
+                TextButton(onClick = { state.retry(request) }, enabled = state.busy == null) {
+                    Text(stringResource(R.string.droppedneedle_retry), color = AppAccent, fontSize = 12.sp)
+                }
+                TextButton(onClick = { state.removeFromHistory(request) }, enabled = state.busy == null) {
+                    Text(stringResource(R.string.droppedneedle_remove), color = AppMuted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalGlideComposeApi::class)
+@Composable
+private fun Cover(url: String?, token: String?, size: Dp = 48.dp) {
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(6.dp)).background(tone(0xFF2A2A2A)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (url != null && token != null) {
+            GlideImage(
+                model = TokenedUrl(url, token),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = AppMuted)
+        }
+    }
+}
+
+@Composable
+private fun StateChip(text: String, emphasised: Boolean = false) {
+    Text(
+        text,
+        color = if (emphasised) AppAccent else AppMuted,
+        fontFamily = AppSans,
+        fontSize = 11.sp,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(tone(0xFF2A2A2A))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    )
+}
+
+/** Cover art is session-gated: the image request carries the bearer token as a header. */
+private class TokenedUrl(url: String, private val token: String) : GlideUrl(url) {
+    override fun getHeaders(): Map<String, String> = mapOf("Authorization" to "Bearer $token")
+}
+
+@StringRes
+private fun statusLabel(status: DroppedNeedleRequestStatus): Int = when (status) {
+    DroppedNeedleRequestStatus.PENDING -> R.string.droppedneedle_status_pending
+    DroppedNeedleRequestStatus.QUEUED -> R.string.droppedneedle_status_queued
+    DroppedNeedleRequestStatus.DOWNLOADING -> R.string.droppedneedle_status_downloading
+    DroppedNeedleRequestStatus.AWAITING_APPROVAL -> R.string.droppedneedle_status_awaiting_approval
+    DroppedNeedleRequestStatus.CANCELLING -> R.string.droppedneedle_status_cancelling
+    DroppedNeedleRequestStatus.CANCELLED -> R.string.droppedneedle_status_cancelled
+    DroppedNeedleRequestStatus.FAILED -> R.string.droppedneedle_status_failed
+    DroppedNeedleRequestStatus.IMPORTED -> R.string.droppedneedle_status_imported
+    DroppedNeedleRequestStatus.INCOMPLETE -> R.string.droppedneedle_status_incomplete
+    DroppedNeedleRequestStatus.REJECTED -> R.string.droppedneedle_status_rejected
+    DroppedNeedleRequestStatus.UNKNOWN -> R.string.droppedneedle_status_unknown
+}
+
+private fun relativeDate(epochSeconds: Long): String =
+    DateUtils.getRelativeTimeSpanString(
+        epochSeconds * 1000,
+        System.currentTimeMillis(),
+        DateUtils.MINUTE_IN_MILLIS,
+    ).toString()
+
+/** "3 min", "42 s", "2 h 5 min": what is left of a transfer. */
+private fun remainingText(untilEpochSeconds: Long): String? {
+    val seconds = untilEpochSeconds - System.currentTimeMillis() / 1000
+    if (seconds <= 0) return null
+    return when {
+        seconds < 60 -> "$seconds s"
+        seconds < 3600 -> "${seconds / 60} min"
+        else -> "${seconds / 3600} h ${(seconds % 3600) / 60} min"
+    }
+}

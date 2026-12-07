@@ -123,6 +123,7 @@ fun HomeScreen(navController: NavController){
             // so the user can always switch back to "Tout".
             else -> androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
                 HomeHeaderRow(navController, homeViewModel.facet.value) { homeViewModel.selectFacet(it) }
+                com.adlen.sonora.app.ui.components.DroppedNeedleHomeCard(navController)
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     when {
                         home is Response.Loading -> Loader(SkeletonKind.Home)
@@ -243,6 +244,9 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
         }
         item {
             com.adlen.sonora.app.ui.components.OfflineBanner(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+        }
+        item {
+            com.adlen.sonora.app.ui.components.DroppedNeedleHomeCard(navController)
         }
         shortcuts?.let { tiles ->
             item {

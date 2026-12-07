@@ -431,6 +431,8 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 11 | Resetting the certificate trust asks first; a mis-tap no longer breaks every request | `fix(settings)` |
 | 2026-12-03 | 11 | Immersive player uses the heart for Liked Songs, as the album pages do | `fix(player)` |
 | 2026-12-03 | 11 | Play/pause stays tappable while buffering; a ring shows the wait | `fix(player)` |
+| 2026-12-07 | 14 | `:api-droppedneedle` client (login, companion token, search, requests, history, covers) with 25 contract/parsing tests; detection from `ping` | `feat(requests)` |
+| 2026-12-07 | 14 | Link dialog, Requests screen (Find music + live/history asks), Settings rows and Home card in both looks | `feat(requests)` |
 
 ## Decisions and risks
 
@@ -478,3 +480,46 @@ Navidrome and Jellyfin have no Subsonic upload endpoint. A companion service
       recording it is, and a confident mismatch rejects the upload. Off without
       `ACOUSTID_API_KEY` or `fpcalc`; the Docker image ships both the binary and the key slot.
 - [ ] Optional tag rewriting and cover embedding.
+
+---
+
+## Phase 14 — DroppedNeedle: request music from the app
+
+DroppedNeedle is a self-hosted request server (slskd/SABnzbd behind it) that also serves
+OpenSubsonic, so playback already works. This phase adds what the Subsonic API cannot do:
+find an album the library lacks, ask for it, and follow the ask. The v3 REST API is the
+contract; it is a separate link with its own credential so unlinking requests never stops
+playback.
+
+- [x] `:api-droppedneedle`: bearer client for login, companion token, search, album and track
+      requests, live asks, history, cancel/retry/clear, cover URLs. Typed failures from the
+      server's error envelope; JSON read field by field and unknown statuses kept as `UNKNOWN`.
+- [x] Contract tests per call (method, path, auth header, query, body) plus parsing and error
+      mapping tests; the site root is derived from the `/subsonic` address.
+- [x] Detection: the OpenSubsonic `ping` already says `type: DroppedNeedle`.
+- [x] Link: one password sign-in, exchanged for a named companion token (no password stored),
+      in EncryptedSharedPreferences; Settings row to connect, relink and unlink.
+- [x] Requests screen: live asks with status, progress, ETA and size; history paged on the
+      server; cancel, retry and clear. Hidden entirely when the server is not DroppedNeedle.
+- [x] Catalog search in the app: albums, artists and tracks from MusicBrainz with "In library"
+      and "Requested" states; request an album or one exact song.
+- [x] Entry points: Settings and Home, in both looks (classic and Immersive), with strings in
+      `values/` and `values-fr/`.
+- [ ] Live pass against a real server: record fixtures from it, confirm the companion token
+      survives a restart and is revocable from the browser.
+- [ ] `docs/DROPPEDNEEDLE.md`: the link, the credential, what is sent, and what stays on the
+      server.
+
+**Done when:** a user on a DroppedNeedle server can request a missing album from the app,
+watch it reach the library, and no screen appears on a Navidrome or Jellyfin server.
+
+## Decisions and risks (DroppedNeedle)
+
+- **Companion token, not the account password.** `POST /api/v3/auth/device-sessions` mints a
+  token named after the app, revocable from DroppedNeedle's session list, and re-minting the
+  same label revokes the previous one. The password is used once and never persisted.
+- **The v3 API is versioned and the app targets what the server serves.** The public docs ship
+  v3.1.0 while servers may run newer (the test server is 3.4.0); read fields defensively and
+  keep unknown enum values as `UNKNOWN` so a newer server cannot empty a screen.
+- **Requests are optional.** They never gate playback: no link, a dead link or an expired
+  token leaves the Subsonic side untouched.

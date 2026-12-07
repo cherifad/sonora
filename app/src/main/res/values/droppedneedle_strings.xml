@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DroppedNeedle requests: the optional v3 link beside the Subsonic library. -->
+<resources>
+    <string name="droppedneedle_title">Requests</string>
+    <string name="droppedneedle_tab_find">Find music</string>
+    <string name="droppedneedle_tab_requests">Requests</string>
+
+    <string name="droppedneedle_link_title">DroppedNeedle</string>
+    <string name="droppedneedle_link_summary">Request music your library is missing</string>
+    <string name="droppedneedle_link_none">Not connected</string>
+    <string name="droppedneedle_link_connected">Connected as %1$s</string>
+    <string name="droppedneedle_link_expires">Token valid until %1$s</string>
+    <string name="droppedneedle_link_intro">Sign in once to request music. The app keeps a token named “Sonora on Android”, never your password, and you can revoke it in DroppedNeedle.</string>
+    <string name="droppedneedle_server">Server address</string>
+    <string name="droppedneedle_username">Username</string>
+    <string name="droppedneedle_password">Password</string>
+    <string name="droppedneedle_connect">Connect</string>
+    <string name="droppedneedle_reconnect">Sign in again</string>
+    <string name="droppedneedle_unlink">Unlink</string>
+    <string name="droppedneedle_cancel">Cancel</string>
+
+    <string name="droppedneedle_search_hint">Album, artist or song</string>
+    <string name="droppedneedle_search_empty">Nothing found.</string>
+    <string name="droppedneedle_search_prompt">Search MusicBrainz through DroppedNeedle.</string>
+    <string name="droppedneedle_in_library">In library</string>
+    <string name="droppedneedle_requested">Requested</string>
+    <string name="droppedneedle_request">Request</string>
+    <string name="droppedneedle_requesting">Requesting…</string>
+    <string name="droppedneedle_no_requests">Nothing yet. Find an album your library lacks and request it.</string>
+    <string name="droppedneedle_active_title">In progress</string>
+    <string name="droppedneedle_history_title">History</string>
+    <string name="droppedneedle_load_more">Load more</string>
+    <string name="droppedneedle_retry">Retry</string>
+    <string name="droppedneedle_remove">Remove</string>
+    <string name="droppedneedle_cancel_request">Cancel</string>
+    <string name="droppedneedle_requests_failed">Could not load requests.</string>
+    <string name="droppedneedle_not_linked">Requests need a DroppedNeedle account</string>
+    <string name="droppedneedle_eta">ETA %1$s</string>
+    <string name="droppedneedle_progress">%1$d%%</string>
+    <string name="droppedneedle_album">Album</string>
+    <string name="droppedneedle_song">Song</string>
+
+    <string name="droppedneedle_status_pending">Waiting</string>
+    <string name="droppedneedle_status_queued">Queued</string>
+    <string name="droppedneedle_status_downloading">Downloading</string>
+    <string name="droppedneedle_status_awaiting_approval">Waiting for approval</string>
+    <string name="droppedneedle_status_cancelling">Cancelling</string>
+    <string name="droppedneedle_status_cancelled">Cancelled</string>
+    <string name="droppedneedle_status_failed">Failed</string>
+    <string name="droppedneedle_status_imported">In library</string>
+    <string name="droppedneedle_status_incomplete">Incomplete</string>
+    <string name="droppedneedle_status_rejected">Rejected</string>
+    <string name="droppedneedle_status_unknown">In progress</string>
+</resources>

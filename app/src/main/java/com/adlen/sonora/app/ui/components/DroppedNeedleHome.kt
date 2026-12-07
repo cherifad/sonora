@@ -1,0 +1,95 @@
+// Sonora, a fork of Myspoti, GPL-3.0.
+package com.adlen.sonora.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.adlen.sonora.app.ui.navigation.Routes
+import com.adlen.sonora.app.ui.theme.AppAccent
+import com.adlen.sonora.app.ui.theme.AppMuted
+import com.adlen.sonora.app.ui.theme.AppSans
+import com.adlen.sonora.app.ui.theme.AppText
+import com.adlen.sonora.app.ui.theme.tone
+import com.adlen.sonora.droppedneedle.DroppedNeedleSettings
+import com.adlen.sonora.engine.R
+import com.adlen.sonora.host.android.SonoraRuntime
+import com.adlen.sonora.subsonic.ServerCapabilities
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * Whether the connected server says it is DroppedNeedle. The Subsonic probe already carries
+ * this (`ping`'s `type`), so the home card costs no extra call.
+ */
+@Composable
+fun rememberDroppedNeedleServer(): Boolean {
+    val caps by (SonoraRuntime.subsonicApi?.capabilities ?: NullCapabilities).collectAsState()
+    return caps?.isDroppedNeedle == true
+}
+
+private val NullCapabilities = MutableStateFlow<ServerCapabilities?>(null)
+
+/** Home: a way into Requests, shown only on a DroppedNeedle server. */
+@Composable
+fun DroppedNeedleHomeCard(navController: NavController) {
+    if (!rememberDroppedNeedleServer()) return
+    val context = LocalContext.current
+    val link = remember { DroppedNeedleSettings.load(context) }
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clickable { navController.navigate(Routes.Requests.route) }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(tone(0xFF2A2A2A)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = AppAccent)
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(
+                stringResource(R.string.droppedneedle_title),
+                color = AppText,
+                fontFamily = AppSans,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                link?.accountName ?: stringResource(R.string.droppedneedle_link_summary),
+                color = AppMuted,
+                fontFamily = AppSans,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = AppMuted)
+    }
+}

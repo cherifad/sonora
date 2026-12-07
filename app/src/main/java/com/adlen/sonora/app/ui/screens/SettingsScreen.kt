@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.adlen.sonora.app.ui.navigation.Routes
 import com.adlen.sonora.engine.R
 import kotlinx.coroutines.launch
 import com.adlen.sonora.app.ui.components.DownloadQualityPicker
@@ -119,6 +120,9 @@ fun SettingsScreen(navController: NavController) {
             com.adlen.sonora.app.ui.components.MusicFolderSettingsRow()
             com.adlen.sonora.app.ui.components.ServerTrustSettingsRow()
             com.adlen.sonora.app.ui.components.ServerUploadSettingsRow()
+            com.adlen.sonora.app.ui.components.DroppedNeedleSettingsRow(
+                onOpen = { navController.navigate(Routes.Requests.route) },
+            )
             Divider()
             Section(R.string.settings_section_data)
             OptionRow(

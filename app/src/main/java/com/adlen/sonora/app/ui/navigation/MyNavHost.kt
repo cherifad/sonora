@@ -145,6 +145,11 @@ fun MyNavHost(
             if (isImmersive()) com.adlen.sonora.app.ui.immersive.pages.ImmersiveSettingsScreen(navHostController) else com.adlen.sonora.app.ui.screens.SettingsScreen(navHostController)
         }
 
+        // DroppedNeedle: the catalog search and the asks, beside the library (never inside it).
+        page(Routes.Requests.route){
+            com.adlen.sonora.app.ui.screens.DroppedNeedleScreen(navHostController)
+        }
+
 
 
 
