@@ -15,6 +15,7 @@ import com.adlen.sonora.droppedneedle.DroppedNeedleHistory
 import com.adlen.sonora.droppedneedle.DroppedNeedleNetworkException
 import com.adlen.sonora.droppedneedle.DroppedNeedleRequest
 import com.adlen.sonora.droppedneedle.DroppedNeedleSearch
+import com.adlen.sonora.droppedneedle.DroppedNeedleSearchHealth
 import com.adlen.sonora.droppedneedle.DroppedNeedleSettings
 import com.adlen.sonora.host.android.SonoraRuntime
 import kotlinx.coroutines.CoroutineScope
@@ -269,7 +270,19 @@ class DroppedNeedleState(
             searching = true
             searchError = null
             try {
-                results = client?.search(query) ?: return@launch
+                var attempt = 0
+                while (true) {
+                    val answer = client?.search(query) ?: break
+                    results = answer
+                    // MusicBrainz streams its songs in: the first answer can be "partial" with no
+                    // tracks yet. Show what arrived and ask again shortly, as the web UI does.
+                    val partial = answer.artistHealth == DroppedNeedleSearchHealth.PARTIAL ||
+                        answer.albumHealth == DroppedNeedleSearchHealth.PARTIAL ||
+                        answer.trackHealth == DroppedNeedleSearchHealth.PARTIAL
+                    if (!partial || attempt >= MAX_PARTIAL_RETRIES) break
+                    attempt++
+                    delay(1_200L * attempt)
+                }
             } catch (e: DroppedNeedleException.Auth) {
                 needsSignIn = true
                 searchError = e.userMessage
@@ -388,6 +401,9 @@ class DroppedNeedleState(
 
     private companion object {
         const val PAGE_SIZE = 30
+
+        /** How many times a `partial` search is asked again before its answer is taken as is. */
+        const val MAX_PARTIAL_RETRIES = 3
 
         /** Events after which the asks or their downloads may have moved. */
         val REFRESH_EVENTS = setOf(
