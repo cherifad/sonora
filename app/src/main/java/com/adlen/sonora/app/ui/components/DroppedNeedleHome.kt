@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,12 +30,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.adlen.sonora.app.ui.immersive.Immersive
+import com.adlen.sonora.app.ui.immersive.components.immersiveClickable
 import com.adlen.sonora.app.ui.navigation.Routes
 import com.adlen.sonora.app.ui.theme.AppAccent
 import com.adlen.sonora.app.ui.theme.AppMuted
 import com.adlen.sonora.app.ui.theme.AppSans
 import com.adlen.sonora.app.ui.theme.AppText
 import com.adlen.sonora.app.ui.theme.tone
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import com.adlen.sonora.droppedneedle.DroppedNeedleSettings
 import com.adlen.sonora.engine.R
 import com.adlen.sonora.host.android.SonoraRuntime
@@ -53,6 +57,63 @@ fun rememberDroppedNeedleServer(): Boolean {
 
 private val NullCapabilities = MutableStateFlow<ServerCapabilities?>(null)
 
+/**
+ * The Immersive Home entry: the same 16 dp margin and 64 dp artwork column as the shortcut
+ * grid, so its text sits on that column instead of floating between two grids.
+ */
+@Composable
+fun DroppedNeedleHomeEntry(navController: NavController) {
+    val context = LocalContext.current
+    val detected = rememberDroppedNeedleServer()
+    val version by DroppedNeedleSettings.changes.collectAsState()
+    val link = remember(version) { DroppedNeedleSettings.load(context) }
+    if (!detected && link == null) return
+    // The shortcut tile's own metrics: Immersive.Gutter, 56 dp of art, 10 dp to the text.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Immersive.Gutter, vertical = 5.dp)
+            .height(56.dp)
+            .clip(Immersive.CoverMedium)
+            .background(Immersive.Raised)
+            .immersiveClickable(onClick = { navController.navigate(Routes.Requests.route) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(Immersive.Page),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = Immersive.Accent)
+            }
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(
+                stringResource(R.string.droppedneedle_entry_title),
+                style = Immersive.Subhead.copy(color = Immersive.Text, fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                if (link != null) {
+                    stringResource(R.string.droppedneedle_entry_linked, link.accountName ?: link.baseUrl)
+                } else {
+                    stringResource(R.string.droppedneedle_entry_unlinked)
+                },
+                style = Immersive.Caption,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Immersive.TextTertiary,
+            modifier = Modifier.padding(end = 12.dp),
+        )
+    }
+}
+
 /** Home: a way into Requests, shown only on a DroppedNeedle server. */
 @Composable
 fun DroppedNeedleHomeCard(navController: NavController) {
@@ -69,13 +130,16 @@ fun DroppedNeedleHomeCard(navController: NavController) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(tone(0xFF2A2A2A)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = AppAccent)
+        // The classic grid's columns: 16 dp margin, 48 dp of art, 8 dp to the text.
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(tone(0xFF2A2A2A)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = AppAccent)
+            }
         }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(Modifier.weight(1f).padding(start = 8.dp)) {
             Text(
                 stringResource(R.string.droppedneedle_entry_title),
                 color = AppText,

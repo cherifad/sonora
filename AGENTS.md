@@ -86,6 +86,31 @@ The emulator reaches the test Navidrome on the host at `http://10.0.2.2:4533`
 See [`docs/TESTING.md`](docs/TESTING.md) for the full matrix (tablet, Wear, Android Auto
 via the Desktop Head Unit).
 
+## UI rules (both looks)
+
+The app has two looks, Classic and Immersive, and each owns its colours, type, shapes and
+spacing. Read [`docs/UI-CONVENTIONS.md`](docs/UI-CONVENTIONS.md) before changing a screen, and
+follow it. The rules that matter most, from the mistakes already made:
+
+- **Build only from the look's own parts.** In Immersive that means `ImmersivePage`,
+  `ImmersiveChip`, `ImmersiveSearchField`, `immersiveGroup`/`ImmersiveGroupRow`,
+  `ImmersiveButton`, `Immersive.Accent` and the look's switch colours. A raw Material field,
+  button or green switch on the black page is a bug. Classic uses `AppAccent`, `AppMuted`,
+  `tone(0xFF2A2A2A)`.
+- **Align to the grid.** Immersive content starts at `Immersive.Gutter` (20 dp); group rows
+  inset 16 dp inside their card; a Home row beside the shortcut grid copies its columns (20/56/10
+  Immersive, 16/48/8 Classic). One leading width per screen, trailing actions mirrored to the leading text.
+  Chips that can reach three scroll instead of running past the gutter.
+- **Every async surface has loading, empty, error + Retry, and partial/stale states.** Never
+  show "Nothing yet" while loading, and never hide a failure behind the empty state.
+- **Compose discipline.** No `remember` after a conditional early return, no `stringResource`
+  inside a `LazyListScope` builder, stable list keys, and shared state observed (a `changes`
+  flow) rather than read once.
+- **Entries read as actions** ("Request music", "Search & request"), not as the backend's
+  product name; server sentences are shown as sent.
+- **Verify on device in both looks.** A UI change is not done from a compile: install it,
+  screenshot every state in Classic and Immersive, and check the gutter bounds.
+
 ## Quality gate
 
 - A stub must be hidden or raise a typed `Unsupported`; never return an empty list that looks

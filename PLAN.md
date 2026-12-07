@@ -443,6 +443,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-07 | 14 | Immersive polish: loading/failure/empty states, search prompt and retry, look-styled link dialog, requested rows leave the missing list | `fix(requests)` |
 | 2026-12-07 | 14 | Catalog search re-asks while MusicBrainz answers `partial`, so songs that arrive late are not lost | `fix(requests)` |
 | 2026-12-07 | 14 | The way in reads "Request music": Home card whenever a link exists, Settings row, screen title and "Search & request" / "My requests" tabs | `feat(requests)` |
+| 2026-12-07 | 14 | UI conventions file + AGENTS rule; the Home request tile copies the shortcut grid's columns | `docs(ui)` |
 
 ## Decisions and risks
 

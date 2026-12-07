@@ -188,18 +188,8 @@ fun ImmersiveHomeScreen(navController: NavController) {
                     }
                 }
             }
-            if (droppedNeedle || droppedNeedleLink != null) immersiveGroup("droppedneedle") {
-                row {
-                    ImmersiveGroupRow(
-                        stringResource(R.string.droppedneedle_entry_title),
-                        detail = droppedNeedleLink?.let {
-                            stringResource(R.string.droppedneedle_entry_linked, it.accountName ?: it.baseUrl)
-                        } ?: stringResource(R.string.droppedneedle_entry_unlinked),
-                        icon = Icons.Rounded.QueueMusic,
-                        chevron = true,
-                        onClick = { navController.navigate(Routes.Requests.route) },
-                    )
-                }
+            if (droppedNeedle || droppedNeedleLink != null) item(key = "droppedneedle") {
+                com.adlen.sonora.app.ui.components.DroppedNeedleHomeEntry(navController)
             }
             when {
                 feed != null && feed.sections.isNotEmpty() -> {
