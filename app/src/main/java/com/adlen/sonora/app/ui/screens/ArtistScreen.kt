@@ -573,7 +573,18 @@ private fun ArtistOverviewContent(
                     Text(stringResource(R.string.droppedneedle_follow_title), color = AppText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.droppedneedle_follow_detail), color = AppMuted, fontSize = 12.sp)
                 }
-                Switch(checked = dnFollowed, onCheckedChange = { toggleFollow() }, enabled = !dnFollowBusy)
+                Switch(
+                    checked = dnFollowed,
+                    onCheckedChange = { toggleFollow() },
+                    enabled = !dnFollowBusy,
+                    colors = androidx.compose.material3.SwitchDefaults.colors(
+                        checkedThumbColor = androidx.compose.ui.graphics.Color.White,
+                        checkedTrackColor = AppAccent,
+                        uncheckedThumbColor = androidx.compose.ui.graphics.Color.White,
+                        uncheckedTrackColor = tone(0xFF3A3A3F),
+                        uncheckedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                    ),
+                )
             }
         }
 

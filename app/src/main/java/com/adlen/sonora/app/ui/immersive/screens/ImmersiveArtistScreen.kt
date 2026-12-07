@@ -542,6 +542,13 @@ private fun ArtistOverviewContent(
                                     checked = dnFollowed,
                                     onCheckedChange = { toggleFollow() },
                                     enabled = !dnFollowBusy,
+                                    colors = androidx.compose.material3.SwitchDefaults.colors(
+                                        checkedThumbColor = androidx.compose.ui.graphics.Color.White,
+                                        checkedTrackColor = Immersive.Accent,
+                                        uncheckedThumbColor = androidx.compose.ui.graphics.Color.White,
+                                        uncheckedTrackColor = androidx.compose.ui.graphics.Color(0xFF3A3A3F),
+                                        uncheckedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                                    ),
                                 )
                             },
                         )

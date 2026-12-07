@@ -66,8 +66,11 @@ import com.adlen.sonora.app.ui.components.bottomBarsSpace
 import com.adlen.sonora.app.ui.immersive.Immersive
 import com.adlen.sonora.app.ui.immersive.pages.ImmersiveGroupRow
 import com.adlen.sonora.app.ui.immersive.pages.ImmersivePage
+import com.adlen.sonora.app.ui.immersive.components.ImmersiveSearchField
+import com.adlen.sonora.app.ui.immersive.components.immersiveClickable
 import com.adlen.sonora.app.ui.immersive.pages.immersiveBlock
 import com.adlen.sonora.app.ui.immersive.pages.immersiveGroup
+import com.adlen.sonora.app.ui.immersive.screens.ImmersiveChip
 import com.adlen.sonora.app.ui.navigation.isImmersive
 import com.adlen.sonora.app.ui.theme.AppAccent
 import com.adlen.sonora.app.ui.theme.AppBackground
@@ -244,13 +247,15 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
         },
     ) {
         item("tabs") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Immersive.Gutter, vertical = 8.dp)) {
-                ImmersiveTab(stringResource(R.string.droppedneedle_tab_find), tab == 0) { tab = 0 }
-                Spacer(Modifier.width(8.dp))
-                ImmersiveTab(stringResource(R.string.droppedneedle_tab_requests), tab == 1) { tab = 1 }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Immersive.Gutter, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ImmersiveChip(stringResource(R.string.droppedneedle_tab_find), tab == 0) { tab = 0 }
+                ImmersiveChip(stringResource(R.string.droppedneedle_tab_requests), tab == 1) { tab = 1 }
                 if (state.canUpgrade) {
-                    Spacer(Modifier.width(8.dp))
-                    ImmersiveTab(stringResource(R.string.droppedneedle_tab_upgrades), tab == 2) { tab = 2 }
+                    ImmersiveChip(stringResource(R.string.droppedneedle_tab_upgrades), tab == 2) { tab = 2 }
                 }
             }
         }
@@ -265,13 +270,14 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
             }
         } else if (tab == 0) {
             item("search") {
-                OutlinedTextField(
-                    value = state.searchQuery,
-                    onValueChange = state::onQueryChange,
-                    placeholder = { Text(stringResource(R.string.droppedneedle_search_hint)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Immersive.Gutter, vertical = 6.dp),
+                ImmersiveSearchField(
+                    query = state.searchQuery,
+                    onQueryChange = state::onQueryChange,
+                    onSubmit = {
+                        if (state.searchQuery.trim().length >= 2) state.onQueryChange(state.searchQuery)
+                    },
+                    modifier = Modifier.padding(horizontal = Immersive.Gutter, vertical = 6.dp),
+                    placeholder = stringResource(R.string.droppedneedle_search_hint),
                 )
             }
             val results = state.results
@@ -326,18 +332,19 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
                                     stringResource(R.string.droppedneedle_upgrade_tier, item.currentTier, item.trackCount.toInt()),
                                 ).joinToString(" · "),
                                 trailing = {
-                                    TextButton(
-                                        onClick = { state.upgrade(item) },
-                                        enabled = state.upgradeBusy == null,
-                                    ) {
-                                        Text(
-                                            stringResource(
-                                                if (state.upgradeBusy == item.releaseGroupMbid) R.string.droppedneedle_upgrading
-                                                else R.string.droppedneedle_upgrade,
-                                            ),
-                                            color = Immersive.Accent,
-                                        )
-                                    }
+                                    Text(
+                                        stringResource(
+                                            if (state.upgradeBusy == item.releaseGroupMbid) R.string.droppedneedle_upgrading
+                                            else R.string.droppedneedle_upgrade,
+                                        ),
+                                        style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                                        modifier = Modifier
+                                            .immersiveClickable(
+                                                onClick = { state.upgrade(item) },
+                                                enabled = state.upgradeBusy == null,
+                                            )
+                                            .padding(8.dp),
+                                    )
                                 },
                             )
                         }
@@ -389,30 +396,18 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
 }
 
 @Composable
-private fun ImmersiveTab(label: String, selected: Boolean, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier.clip(Immersive.Card).background(if (selected) Immersive.Raised else Immersive.Page),
-    ) {
-        Text(label, color = if (selected) Immersive.Text else Immersive.TextSecondary)
-    }
-}
-
-@Composable
 private fun ImmersiveHitRow(hit: DroppedNeedleHit, state: DroppedNeedleState, onOpen: () -> Unit) {
     val action: (@Composable () -> Unit) = {
         when {
             hit.inLibrary -> Text(stringResource(R.string.droppedneedle_in_library), style = Immersive.Caption)
             hit.requested -> Text(stringResource(R.string.droppedneedle_requested), style = Immersive.Caption)
-            hit.kind != DroppedNeedleHitKind.ARTIST -> TextButton(
-                onClick = onOpen,
-                enabled = state.busy == null,
-            ) {
-                Text(
-                    stringResource(if (state.busy == hit.musicBrainzId) R.string.droppedneedle_requesting else R.string.droppedneedle_request),
-                    color = Immersive.Accent,
-                )
-            }
+            hit.kind != DroppedNeedleHitKind.ARTIST -> Text(
+                stringResource(if (state.busy == hit.musicBrainzId) R.string.droppedneedle_requesting else R.string.droppedneedle_request),
+                style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                modifier = Modifier
+                    .immersiveClickable(onClick = onOpen, enabled = state.busy == null)
+                    .padding(8.dp),
+            )
             else -> Unit
         }
     }
@@ -436,16 +431,28 @@ private fun ImmersiveRequestRow(state: DroppedNeedleState, request: DroppedNeedl
         detail = detail,
         trailing = {
             if (active) {
-                TextButton(onClick = { state.cancel(request) }, enabled = state.busy == null) {
-                    Text(stringResource(R.string.droppedneedle_cancel_request), color = Immersive.Accent)
-                }
+                Text(
+                    stringResource(R.string.droppedneedle_cancel_request),
+                    style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                    modifier = Modifier
+                        .immersiveClickable(onClick = { state.cancel(request) }, enabled = state.busy == null)
+                        .padding(8.dp),
+                )
             } else {
-                TextButton(onClick = { state.retry(request) }, enabled = state.busy == null) {
-                    Text(stringResource(R.string.droppedneedle_retry), color = Immersive.Accent)
-                }
-                TextButton(onClick = { state.removeFromHistory(request) }, enabled = state.busy == null) {
-                    Text(stringResource(R.string.droppedneedle_remove), color = Immersive.TextSecondary)
-                }
+                Text(
+                    stringResource(R.string.droppedneedle_retry),
+                    style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                    modifier = Modifier
+                        .immersiveClickable(onClick = { state.retry(request) }, enabled = state.busy == null)
+                        .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+                )
+                Text(
+                    stringResource(R.string.droppedneedle_remove),
+                    style = Immersive.Body.copy(color = Immersive.TextSecondary, fontWeight = FontWeight.Medium),
+                    modifier = Modifier
+                        .immersiveClickable(onClick = { state.removeFromHistory(request) }, enabled = state.busy == null)
+                        .padding(8.dp),
+                )
             }
         },
     )
@@ -493,6 +500,12 @@ private fun FindMusic(state: DroppedNeedleState) {
             onValueChange = state::onQueryChange,
             placeholder = { Text(stringResource(R.string.droppedneedle_search_hint)) },
             singleLine = true,
+            shape = RoundedCornerShape(50),
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = AppAccent,
+                unfocusedBorderColor = tone(0xFF2A2A2A),
+                cursorColor = AppAccent,
+            ),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         )
         if (state.searching) {
