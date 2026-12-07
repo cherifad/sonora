@@ -186,6 +186,18 @@ class DroppedNeedleContractTest {
     }
 
     @Test
+    fun `a song ask carries its kind so the server finds the row`() = runBlocking {
+        val fake = FakeDroppedNeedle { ok("""{"success":true,"message":"Done."}""") }
+        val client = fake.client()
+
+        client.cancelRequest("rec-1", DroppedNeedleRequestKind.TRACK)
+        client.retryRequest("rec-1", DroppedNeedleRequestKind.TRACK)
+        client.clearHistory("rec-1", DroppedNeedleRequestKind.TRACK)
+
+        assertEquals(listOf("track", "track", "track"), fake.requests.map { it.url.queryParameter("kind") })
+    }
+
+    @Test
     fun `cover art is a URL by release group and never carries the token`() {
         val client = FakeDroppedNeedle().client()
 

@@ -433,6 +433,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-03 | 11 | Play/pause stays tappable while buffering; a ring shows the wait | `fix(player)` |
 | 2026-12-07 | 14 | `:api-droppedneedle` client (login, companion token, search, requests, history, covers) with 25 contract/parsing tests; detection from `ping` | `feat(requests)` |
 | 2026-12-07 | 14 | Link dialog, Requests screen (Find music + live/history asks), Settings rows and Home card in both looks | `feat(requests)` |
+| 2026-12-07 | 14 | Live pass on v3.4.0: song asks carry `kind` on cancel/retry/clear; a row is listed once; minimal track intake still confirms | `fix(requests)` |
 
 ## Decisions and risks
 
@@ -505,8 +506,10 @@ playback.
       and "Requested" states; request an album or one exact song.
 - [x] Entry points: Settings and Home, in both looks (classic and Immersive), with strings in
       `values/` and `values-fr/`.
-- [ ] Live pass against a real server: record fixtures from it, confirm the companion token
-      survives a restart and is revocable from the browser.
+- [~] Live pass against a real server (v3.4.0): login, companion token, search, album and
+      track asks, live asks, history, cancel, clear and cover art all confirmed. Two gaps found
+      and fixed: the cancel/retry/clear routes key track asks by `kind`, and history also lists
+      live asks. Still to do: the device run and the token surviving a restart.
 - [ ] `docs/DROPPEDNEEDLE.md`: the link, the credential, what is sent, and what stays on the
       server.
 

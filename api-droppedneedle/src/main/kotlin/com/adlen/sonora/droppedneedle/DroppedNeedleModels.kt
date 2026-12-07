@@ -120,6 +120,8 @@ data class DroppedNeedleRequest(
     val musicBrainzId: String,
     val artistName: String,
     val albumTitle: String,
+    /** The song's own title, for a track ask; absent on album rows. */
+    val trackTitle: String? = null,
     val artistMbid: String? = null,
     val releaseMbid: String? = null,
     val kind: DroppedNeedleRequestKind = DroppedNeedleRequestKind.UNKNOWN,

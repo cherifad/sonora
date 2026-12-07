@@ -24,6 +24,7 @@
     <string name="droppedneedle_search_prompt">Cherchez dans MusicBrainz via DroppedNeedle.</string>
     <string name="droppedneedle_in_library">Dans la bibliothèque</string>
     <string name="droppedneedle_requested">Demandé</string>
+    <string name="droppedneedle_request_sent">Demande envoyée.</string>
     <string name="droppedneedle_request">Demander</string>
     <string name="droppedneedle_requesting">Envoi…</string>
     <string name="droppedneedle_no_requests">Rien pour l’instant. Trouvez un album absent de la bibliothèque et demandez-le.</string>

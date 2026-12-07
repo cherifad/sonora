@@ -138,6 +138,7 @@ private fun request(root: JSONObject): DroppedNeedleRequest? {
         musicBrainzId = mbid,
         artistName = root.text("artist_name").orEmpty(),
         albumTitle = root.text("album_title").orEmpty(),
+        trackTitle = root.text("track_title"),
         artistMbid = root.text("artist_mbid"),
         releaseMbid = root.text("release_mbid"),
         kind = when (root.text("request_kind")) {

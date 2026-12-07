@@ -66,6 +66,21 @@ class DroppedNeedleParsingTest {
     }
 
     @Test
+    fun `a song ask is named by its song`() {
+        val request = parseRequests(
+            org.json.JSONObject(
+                """{"items":[{"musicbrainz_id":"rec-1","artist_name":"Thief","album_title":"Bleed, Memory",
+                    "track_title":"Selected Ambient Works v666","requested_at":1,"status":"queued",
+                    "request_kind":"track","origin":"user","requester_count":0}]}""",
+            ),
+        ).single()
+
+        assertEquals(DroppedNeedleRequestKind.TRACK, request.kind)
+        assertEquals("Selected Ambient Works v666", request.trackTitle)
+        assertEquals("Bleed, Memory", request.albumTitle)
+    }
+
+    @Test
     fun `a missing status or kind does not crash the list`() {
         val request = parseRequests(
             org.json.JSONObject(

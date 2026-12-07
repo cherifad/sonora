@@ -253,7 +253,7 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController) {
             }
         } else {
             val active = state.active
-            val history = state.history?.items.orEmpty()
+            val history = state.historyOnly
             if (active.isEmpty() && history.isEmpty() && !state.loading) {
                 immersiveBlock("empty") {
                     Text(stringResource(R.string.droppedneedle_no_requests), style = Immersive.Body, color = Immersive.TextSecondary)
@@ -339,7 +339,7 @@ private fun ImmersiveRequestRow(state: DroppedNeedleState, request: DroppedNeedl
         request.errorMessage?.takeIf { it.isNotBlank() }?.let { add(it) }
     }.joinToString(" · ")
     ImmersiveGroupRow(
-        title = request.albumTitle.ifBlank { request.artistName },
+        title = request.displayTitle(),
         detail = detail,
         trailing = {
             if (active) {
@@ -446,7 +446,7 @@ private fun FindMusic(state: DroppedNeedleState) {
 @Composable
 private fun RequestsList(state: DroppedNeedleState) {
     val active = state.active
-    val history = state.history?.items.orEmpty()
+    val history = state.historyOnly
     when {
         state.loading && active.isEmpty() && state.history == null ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -567,7 +567,7 @@ private fun RequestRow(state: DroppedNeedleState, request: DroppedNeedleRequest,
             Cover(state.coverUrl(request), state.token)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(
-                    request.albumTitle.ifBlank { request.artistName },
+                    request.displayTitle(),
                     color = AppText,
                     fontFamily = AppSans,
                     fontSize = 15.sp,
@@ -693,6 +693,12 @@ private fun statusLabel(status: DroppedNeedleRequestStatus): Int = when (status)
     DroppedNeedleRequestStatus.REJECTED -> R.string.droppedneedle_status_rejected
     DroppedNeedleRequestStatus.UNKNOWN -> R.string.droppedneedle_status_unknown
 }
+
+/** A song ask is named by its song; an album ask by its album. */
+private fun DroppedNeedleRequest.displayTitle(): String =
+    (if (kind == DroppedNeedleRequestKind.TRACK) trackTitle else null)
+        ?.takeIf { it.isNotBlank() }
+        ?: albumTitle.ifBlank { artistName }
 
 private fun relativeDate(epochSeconds: Long): String =
     DateUtils.getRelativeTimeSpanString(

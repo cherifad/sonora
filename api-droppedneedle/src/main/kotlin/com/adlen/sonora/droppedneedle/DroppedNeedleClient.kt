@@ -185,15 +185,38 @@ class DroppedNeedleClient(
         return parseHistory(call("GET", listOf("api", "v3", "requests", "history"), query = query))
     }
 
-    suspend fun cancelRequest(musicBrainzId: String): DroppedNeedleAction =
-        parseAction(call("DELETE", listOf("api", "v3", "requests", "active", musicBrainzId)))
+    /**
+     * Cancel one ask. The server keys album and track asks apart by `kind` (default `album`),
+     * so a song row is only found when the row's own kind travels with its id.
+     */
+    suspend fun cancelRequest(
+        musicBrainzId: String,
+        kind: DroppedNeedleRequestKind = DroppedNeedleRequestKind.UNKNOWN,
+    ): DroppedNeedleAction = parseAction(
+        call("DELETE", listOf("api", "v3", "requests", "active", musicBrainzId), query = kindQuery(kind)),
+    )
 
-    suspend fun retryRequest(musicBrainzId: String): DroppedNeedleAction =
-        parseAction(call("POST", listOf("api", "v3", "requests", "retry", musicBrainzId)))
+    suspend fun retryRequest(
+        musicBrainzId: String,
+        kind: DroppedNeedleRequestKind = DroppedNeedleRequestKind.UNKNOWN,
+    ): DroppedNeedleAction = parseAction(
+        call("POST", listOf("api", "v3", "requests", "retry", musicBrainzId), query = kindQuery(kind)),
+    )
 
     /** Drop one row from the caller's history (a live row is cancelled, not cleared). */
-    suspend fun clearHistory(musicBrainzId: String): DroppedNeedleAction =
-        parseAction(call("DELETE", listOf("api", "v3", "requests", "history", musicBrainzId)))
+    suspend fun clearHistory(
+        musicBrainzId: String,
+        kind: DroppedNeedleRequestKind = DroppedNeedleRequestKind.UNKNOWN,
+    ): DroppedNeedleAction = parseAction(
+        call("DELETE", listOf("api", "v3", "requests", "history", musicBrainzId), query = kindQuery(kind)),
+    )
+
+    private fun kindQuery(kind: DroppedNeedleRequestKind): List<Pair<String, String>> = when (kind) {
+        DroppedNeedleRequestKind.ALBUM -> listOf("kind" to "album")
+        DroppedNeedleRequestKind.TRACK -> listOf("kind" to "track")
+        // No kind known: the server's own default (album) is the only guess worth sending.
+        DroppedNeedleRequestKind.UNKNOWN -> emptyList()
+    }
 
     /**
      * Cover art needs the session too, so the app's image loader sends the token as a header;

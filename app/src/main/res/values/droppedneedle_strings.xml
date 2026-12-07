@@ -24,6 +24,7 @@
     <string name="droppedneedle_search_prompt">Search MusicBrainz through DroppedNeedle.</string>
     <string name="droppedneedle_in_library">In library</string>
     <string name="droppedneedle_requested">Requested</string>
+    <string name="droppedneedle_request_sent">Request sent.</string>
     <string name="droppedneedle_request">Request</string>
     <string name="droppedneedle_requesting">Requesting…</string>
     <string name="droppedneedle_no_requests">Nothing yet. Find an album your library lacks and request it.</string>

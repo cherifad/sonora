@@ -65,6 +65,15 @@ class DroppedNeedleState(
 
     private var searchJob: Job? = null
 
+    /**
+     * History rows that are not also live rows: the server lists a live ask in both, and the
+     * screen would otherwise show the same request twice.
+     */
+    val historyOnly: List<DroppedNeedleRequest>
+        get() = history?.items.orEmpty().filterNot { row ->
+            active.any { it.musicBrainzId == row.musicBrainzId }
+        }
+
     private val client: DroppedNeedleClient?
         get() = SonoraRuntime.droppedNeedle(context)
 
@@ -187,7 +196,9 @@ class DroppedNeedleState(
                     }
                     DroppedNeedleHitKind.ARTIST -> return@launch
                 }
+                // A track ask may answer with the status only: say it landed either way.
                 message = intake.message.takeIf { it.isNotBlank() }
+                    ?: context.getString(com.adlen.sonora.engine.R.string.droppedneedle_request_sent)
                 markRequested(mbid)
                 reload()
             } catch (e: DroppedNeedleException.Auth) {
@@ -201,11 +212,14 @@ class DroppedNeedleState(
         }
     }
 
-    fun cancel(request: DroppedNeedleRequest) = change(request) { it.cancelRequest(request.musicBrainzId) }
+    fun cancel(request: DroppedNeedleRequest) =
+        change(request) { it.cancelRequest(request.musicBrainzId, request.kind) }
 
-    fun retry(request: DroppedNeedleRequest) = change(request) { it.retryRequest(request.musicBrainzId) }
+    fun retry(request: DroppedNeedleRequest) =
+        change(request) { it.retryRequest(request.musicBrainzId, request.kind) }
 
-    fun removeFromHistory(request: DroppedNeedleRequest) = change(request) { it.clearHistory(request.musicBrainzId) }
+    fun removeFromHistory(request: DroppedNeedleRequest) =
+        change(request) { it.clearHistory(request.musicBrainzId, request.kind) }
 
     private fun change(
         request: DroppedNeedleRequest,
