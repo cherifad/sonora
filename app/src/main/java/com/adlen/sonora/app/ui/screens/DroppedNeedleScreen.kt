@@ -76,6 +76,7 @@ import com.adlen.sonora.app.ui.theme.AppMuted
 import com.adlen.sonora.app.ui.theme.AppSans
 import com.adlen.sonora.app.ui.theme.AppText
 import com.adlen.sonora.app.ui.theme.tone
+import com.adlen.sonora.droppedneedle.DroppedNeedleCutoffItem
 import com.adlen.sonora.droppedneedle.DroppedNeedleHit
 import com.adlen.sonora.droppedneedle.DroppedNeedleHitKind
 import com.adlen.sonora.droppedneedle.DroppedNeedleRequest
@@ -123,6 +124,10 @@ private fun ClassicDroppedNeedleScreen(navController: NavController, initialQuer
             state.message = null
         }
     }
+    LaunchedEffect(tab, state.canUpgrade) {
+        if (tab == 2 && state.canUpgrade) state.loadUpgrades()
+        if (tab == 2 && !state.canUpgrade) tab = 1
+    }
     // While the asks are on screen, follow the server's events; a slow poll is the safety net
     // for a proxy that buffers the stream.
     DisposableEffect(tab, state.link) { onDispose { state.stopEvents() } }
@@ -160,11 +165,16 @@ private fun ClassicDroppedNeedleScreen(navController: NavController, initialQuer
         TabRow(selectedTabIndex = tab, containerColor = AppBackground, contentColor = AppText) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.droppedneedle_tab_find)) })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.droppedneedle_tab_requests)) })
+            if (state.canUpgrade) {
+                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(R.string.droppedneedle_tab_upgrades)) })
+            }
         }
         if (state.link == null || state.needsSignIn) {
             ConnectPrompt(state, onConnect = { linkDialog = true })
         } else if (tab == 0) {
             FindMusic(state)
+        } else if (tab == 2 && state.canUpgrade) {
+            UpgradesList(state)
         } else {
             RequestsList(state)
         }
@@ -204,6 +214,10 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
             state.message = null
         }
     }
+    LaunchedEffect(tab, state.canUpgrade) {
+        if (tab == 2 && state.canUpgrade) state.loadUpgrades()
+        if (tab == 2 && !state.canUpgrade) tab = 1
+    }
     // Events refresh the asks the moment they move; the slow poll covers a buffering proxy.
     DisposableEffect(tab, state.link) { onDispose { state.stopEvents() } }
     LaunchedEffect(tab, state.link) {
@@ -214,6 +228,11 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
             if (!state.loading) state.reload()
         }
     }
+
+    // Read outside the list builder: `stringResource` is a composable call.
+    val cutoffHeader = state.upgrades?.let {
+        stringResource(R.string.droppedneedle_cutoff, it.cutoff)
+    }.orEmpty()
 
     ImmersivePage(
         title = stringResource(R.string.droppedneedle_title),
@@ -229,6 +248,10 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
                 ImmersiveTab(stringResource(R.string.droppedneedle_tab_find), tab == 0) { tab = 0 }
                 Spacer(Modifier.width(8.dp))
                 ImmersiveTab(stringResource(R.string.droppedneedle_tab_requests), tab == 1) { tab = 1 }
+                if (state.canUpgrade) {
+                    Spacer(Modifier.width(8.dp))
+                    ImmersiveTab(stringResource(R.string.droppedneedle_tab_upgrades), tab == 2) { tab = 2 }
+                }
             }
         }
         if (state.link == null || state.needsSignIn) {
@@ -269,6 +292,54 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
                     immersiveGroup("tracks", headerRes = R.string.droppedneedle_song) {
                         results.tracks.forEach { hit ->
                             row { ImmersiveHitRow(hit, state, onOpen = { state.request(hit) }) }
+                        }
+                    }
+                }
+            }
+        } else if (tab == 2 && state.canUpgrade) {
+            val worklist = state.upgrades
+            if (state.upgradeError != null) {
+                immersiveBlock("upgrades-error") {
+                    Text(state.upgradeError.orEmpty(), style = Immersive.Body, color = Immersive.TextSecondary)
+                }
+            } else if (worklist == null) {
+                immersiveBlock("upgrades-loading") {
+                    Text(stringResource(R.string.droppedneedle_upgrades_empty), style = Immersive.Body, color = Immersive.TextSecondary)
+                }
+            } else if (!worklist.upgradeAllowed) {
+                immersiveBlock("upgrades-off") {
+                    Text(stringResource(R.string.droppedneedle_upgrades_off), style = Immersive.Body, color = Immersive.TextSecondary)
+                }
+            } else if (worklist.items.isEmpty()) {
+                immersiveBlock("upgrades-empty") {
+                    Text(stringResource(R.string.droppedneedle_upgrades_empty), style = Immersive.Body, color = Immersive.TextSecondary)
+                }
+            } else {
+                immersiveGroup("upgrades", header = cutoffHeader) {
+                    worklist.items.forEach { item ->
+                        row {
+                            ImmersiveGroupRow(
+                                title = item.albumTitle ?: item.artistName.orEmpty(),
+                                detail = listOfNotNull(
+                                    item.artistName,
+                                    item.year?.toString(),
+                                    stringResource(R.string.droppedneedle_upgrade_tier, item.currentTier, item.trackCount.toInt()),
+                                ).joinToString(" · "),
+                                trailing = {
+                                    TextButton(
+                                        onClick = { state.upgrade(item) },
+                                        enabled = state.upgradeBusy == null,
+                                    ) {
+                                        Text(
+                                            stringResource(
+                                                if (state.upgradeBusy == item.releaseGroupMbid) R.string.droppedneedle_upgrading
+                                                else R.string.droppedneedle_upgrade,
+                                            ),
+                                            color = Immersive.Accent,
+                                        )
+                                    }
+                                },
+                            )
                         }
                     }
                 }
@@ -522,6 +593,88 @@ private fun RequestsList(state: DroppedNeedleState) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun UpgradesList(state: DroppedNeedleState) {
+    val worklist = state.upgrades
+    when {
+        state.upgradeError != null -> Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(state.upgradeError.orEmpty(), color = AppMuted, fontFamily = AppSans, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            TextButton(onClick = { state.loadUpgrades() }) {
+                Text(stringResource(R.string.droppedneedle_retry), color = AppAccent)
+            }
+        }
+        worklist == null && state.loadingUpgrades -> Box(
+            Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) { CircularProgressIndicator(color = AppAccent) }
+        worklist != null && !worklist.upgradeAllowed -> CenteredNote(stringResource(R.string.droppedneedle_upgrades_off))
+        worklist != null && worklist.items.isEmpty() -> CenteredNote(stringResource(R.string.droppedneedle_upgrades_empty))
+        else -> LazyColumn(contentPadding = PaddingValues(bottom = bottomBarsSpace())) {
+            worklist?.items?.let { items ->
+                item("cutoff") { SectionLabel(stringResource(R.string.droppedneedle_cutoff, worklist.cutoff)) }
+                itemsIndexed(items, key = { i, item -> "upgrade-${item.releaseGroupMbid}-$i" }) { _, item ->
+                    UpgradeRow(state, item)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CenteredNote(text: String) {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = AppMuted, fontFamily = AppSans, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+private fun UpgradeRow(state: DroppedNeedleState, item: DroppedNeedleCutoffItem) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                item.albumTitle ?: item.artistName.orEmpty(),
+                color = AppText,
+                fontFamily = AppSans,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                listOfNotNull(item.artistName, item.year?.toString()).joinToString(" · "),
+                color = AppMuted,
+                fontFamily = AppSans,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                stringResource(R.string.droppedneedle_upgrade_tier, item.currentTier, item.trackCount.toInt()),
+                color = AppMuted,
+                fontFamily = AppSans,
+                fontSize = 11.sp,
+            )
+        }
+        TextButton(onClick = { state.upgrade(item) }, enabled = state.upgradeBusy == null) {
+            Text(
+                stringResource(
+                    if (state.upgradeBusy == item.releaseGroupMbid) R.string.droppedneedle_upgrading
+                    else R.string.droppedneedle_upgrade,
+                ),
+                color = AppAccent,
+                fontSize = 12.sp,
+            )
         }
     }
 }

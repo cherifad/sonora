@@ -116,6 +116,30 @@ class DroppedNeedleClient(
         return parseSearch(answer)
     }
 
+    /** Albums below the quality cutoff, worst first (Admins and Trusted users only). */
+    suspend fun cutoffUnmet(): DroppedNeedleCutoff =
+        parseCutoff(call("GET", listOf("api", "v3", "downloads", "cutoff-unmet")))
+
+    /**
+     * Ask for a better copy of an album below the cutoff. The server answers `queued`, or
+     * `satisfied` when the copy already meets it or upgrades are off.
+     */
+    suspend fun upgradeAlbum(
+        releaseGroupMbid: String,
+        artistName: String,
+        albumTitle: String,
+        artistMbid: String? = null,
+        year: Int? = null,
+    ): DroppedNeedleUpgrade {
+        val body = JSONObject()
+            .put("release_group_mbid", releaseGroupMbid)
+            .put("artist_name", artistName)
+            .put("album_title", albumTitle)
+        artistMbid?.takeIf { it.isNotBlank() }?.let { body.put("artist_mbid", it) }
+        year?.let { body.put("year", it) }
+        return parseUpgrade(call("POST", listOf("api", "v3", "downloads", "upgrade", "album"), body = body))
+    }
+
     /**
      * The server's live events for this account, read frame by frame until the caller cancels
      * or the stream ends. The Requests screen uses it to refresh the moment an ask moves; a

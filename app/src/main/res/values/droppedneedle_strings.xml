@@ -55,4 +55,13 @@
     <string name="droppedneedle_request_missing_title">Request “%1$s” on DroppedNeedle</string>
     <string name="droppedneedle_request_missing_detail">Search MusicBrainz and ask for what your library lacks.</string>
     <string name="droppedneedle_missing_title">Missing from your library · %1$d</string>
+    <string name="droppedneedle_tab_upgrades">Upgrades</string>
+    <string name="droppedneedle_upgrades_empty">No albums are below the quality cutoff.</string>
+    <string name="droppedneedle_upgrades_off">Upgrades are switched off on the server.</string>
+    <string name="droppedneedle_upgrade">Upgrade</string>
+    <string name="droppedneedle_upgrading">Upgrading…</string>
+    <string name="droppedneedle_upgrade_queued">Upgrade queued.</string>
+    <string name="droppedneedle_upgrade_satisfied">Nothing to queue: that copy already meets the cutoff.</string>
+    <string name="droppedneedle_cutoff">Cutoff: %1$s</string>
+    <string name="droppedneedle_upgrade_tier">%1$s · %2$d tracks</string>
 </resources>

@@ -438,6 +438,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-07 | 14 | A library search with no results offers the same query to the catalog, opening Requests on it | `feat(requests)` |
 | 2026-12-07 | 14 | Artist pages list the albums and EPs the library lacks (by MusicBrainz id) with one-tap requests | `feat(requests)` |
 | 2026-12-07 | 14 | Requests follow the server's SSE stream while open, with reconnect and a slow poll fallback | `feat(requests)` |
+| 2026-12-07 | 14 | Upgrades tab (Trusted/Admin) over the cutoff worklist with one-tap album upgrades; role remembered from the link | `feat(requests)` |
 
 ## Decisions and risks
 
@@ -519,6 +520,10 @@ playback.
       server.
 - [x] From the library's own search: when nothing matches, the same words go to the catalog
       ("Request “…” on DroppedNeedle"), opening Requests on that query in both looks.
+- [x] Trusted and Admin accounts get an Upgrades tab on the Requests page: the server's
+      `downloads/cutoff-unmet` worklist with one-tap `downloads/upgrade/album`. The link
+      remembers the login's role; User accounts never see it. Checked against a User account
+      (the server answers "Curator role required"), not yet against a Trusted one.
 - [x] Live asks follow `GET /api/v3/events/stream` (SSE) while the Requests tab is open: no
       read timeout, reconnect with a back-off, one refresh per event batch. The 60 s poll stays
       as the safety net for a proxy that buffers the stream.

@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.adlen.sonora.droppedneedle.DroppedNeedleClient
+import com.adlen.sonora.droppedneedle.DroppedNeedleCutoff
+import com.adlen.sonora.droppedneedle.DroppedNeedleCutoffItem
 import com.adlen.sonora.droppedneedle.DroppedNeedleException
 import com.adlen.sonora.droppedneedle.DroppedNeedleHit
 import com.adlen.sonora.droppedneedle.DroppedNeedleHitKind
@@ -59,6 +61,19 @@ class DroppedNeedleState(
     /** A message from the server (a request accepted, a cancel refused), shown once. */
     var message by mutableStateOf<String?>(null)
 
+    /** The upgrade worklist, for a Trusted or Admin account. */
+    var upgrades by mutableStateOf<DroppedNeedleCutoff?>(null)
+        private set
+    var loadingUpgrades by mutableStateOf(false)
+        private set
+    var upgradeError by mutableStateOf<String?>(null)
+        private set
+    var upgradeBusy by mutableStateOf<String?>(null)
+        private set
+
+    /** Upgrades are the server's own policy: only a Trusted or Admin account may ask. */
+    val canUpgrade: Boolean get() = link?.canUpgrade == true
+
     /** The MusicBrainz id currently being asked for, so its button shows the wait. */
     var busy by mutableStateOf<String?>(null)
         private set
@@ -92,6 +107,8 @@ class DroppedNeedleState(
             history = null
             results = null
             searchError = null
+            upgrades = null
+            upgradeError = null
             loading = false
         } else {
             reload()
@@ -160,6 +177,59 @@ class DroppedNeedleState(
                     refreshQueued = false
                     reload()
                 }
+            }
+        }
+    }
+
+    /** Albums below the server's cutoff, worst first. */
+    fun loadUpgrades() {
+        val client = client
+        if (client == null || !canUpgrade) return
+        scope.launch {
+            loadingUpgrades = true
+            try {
+                upgrades = client.cutoffUnmet()
+                upgradeError = null
+                needsSignIn = false
+            } catch (e: DroppedNeedleException.Auth) {
+                needsSignIn = true
+                upgradeError = e.userMessage
+            } catch (e: DroppedNeedleException.Forbidden) {
+                upgradeError = e.userMessage
+            } catch (e: Throwable) {
+                upgradeError = messageFor(e)
+            } finally {
+                loadingUpgrades = false
+            }
+        }
+    }
+
+    /** Ask for a better copy of one album; the server says whether it queued anything. */
+    fun upgrade(item: DroppedNeedleCutoffItem) {
+        val client = client ?: return
+        if (upgradeBusy != null) return
+        upgradeBusy = item.releaseGroupMbid
+        scope.launch {
+            try {
+                val answer = client.upgradeAlbum(
+                    releaseGroupMbid = item.releaseGroupMbid,
+                    artistName = item.artistName.orEmpty(),
+                    albumTitle = item.albumTitle.orEmpty(),
+                    artistMbid = item.artistMbid,
+                    year = item.year,
+                )
+                message = context.getString(
+                    if (answer.queued) com.adlen.sonora.engine.R.string.droppedneedle_upgrade_queued
+                    else com.adlen.sonora.engine.R.string.droppedneedle_upgrade_satisfied,
+                )
+                loadUpgrades()
+            } catch (e: DroppedNeedleException.Auth) {
+                needsSignIn = true
+                message = e.userMessage
+            } catch (e: Throwable) {
+                message = messageFor(e)
+            } finally {
+                upgradeBusy = null
             }
         }
     }

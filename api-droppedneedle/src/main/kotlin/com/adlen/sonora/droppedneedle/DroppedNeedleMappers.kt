@@ -80,6 +80,31 @@ private fun searchHealth(raw: String?): DroppedNeedleSearchHealth = when (raw) {
     else -> DroppedNeedleSearchHealth.UNKNOWN
 }
 
+internal fun parseCutoff(root: JSONObject): DroppedNeedleCutoff {
+    val array = root.optJSONArray("items") ?: org.json.JSONArray()
+    val items = (0 until array.length()).mapNotNull { i ->
+        val row = array.optJSONObject(i) ?: return@mapNotNull null
+        val mbid = row.text("release_group_mbid") ?: return@mapNotNull null
+        DroppedNeedleCutoffItem(
+            releaseGroupMbid = mbid,
+            albumTitle = row.text("album_title"),
+            artistName = row.text("artist_name"),
+            artistMbid = row.text("artist_mbid"),
+            year = row.intOrNull("year"),
+            currentTier = row.text("current_tier").orEmpty(),
+            trackCount = row.longOrNull("track_count") ?: 0,
+        )
+    }
+    return DroppedNeedleCutoff(
+        items = items,
+        cutoff = root.text("cutoff").orEmpty(),
+        upgradeAllowed = root.optBoolean("upgrade_allowed"),
+    )
+}
+
+internal fun parseUpgrade(root: JSONObject): DroppedNeedleUpgrade =
+    DroppedNeedleUpgrade(status = root.text("status").orEmpty(), taskId = root.text("task_id"))
+
 internal fun parseArtistReleases(root: JSONObject): DroppedNeedleArtistReleases =
     DroppedNeedleArtistReleases(
         albums = root.releases("albums"),

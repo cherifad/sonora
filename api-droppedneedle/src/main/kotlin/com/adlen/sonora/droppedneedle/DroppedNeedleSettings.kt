@@ -23,6 +23,7 @@ object DroppedNeedleSettings {
     private const val KEY_SESSION = "sessionId"
     private const val KEY_EXPIRES = "expiresAt"
     private const val KEY_ACCOUNT = "account"
+    private const val KEY_ROLE = "role"
 
     data class Link(
         val baseUrl: String,
@@ -31,7 +32,11 @@ object DroppedNeedleSettings {
         val expiresAt: Long?,
         /** Display name of the account the token belongs to, for Settings. */
         val accountName: String?,
+        /** `admin`, `trusted` or `user`: what the account may do on the server. */
+        val role: String? = null,
     ) {
+        val canUpgrade: Boolean get() = role == "admin" || role == "trusted"
+
         fun config(): DroppedNeedleConfig = DroppedNeedleConfig(baseUrl, token)
     }
 
@@ -53,6 +58,7 @@ object DroppedNeedleSettings {
             sessionId = prefs.getString(KEY_SESSION, null)?.takeIf { it.isNotBlank() },
             expiresAt = prefs.getLong(KEY_EXPIRES, 0L).takeIf { it > 0 },
             accountName = prefs.getString(KEY_ACCOUNT, null)?.takeIf { it.isNotBlank() },
+            role = prefs.getString(KEY_ROLE, null)?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -61,6 +67,7 @@ object DroppedNeedleSettings {
             .putString(KEY_URL, link.baseUrl.trim().trimEnd('/') + "/")
             .putString(KEY_TOKEN, link.token)
             .putString(KEY_ACCOUNT, link.accountName)
+            .putString(KEY_ROLE, link.role)
             .apply {
                 if (link.sessionId != null) putString(KEY_SESSION, link.sessionId) else remove(KEY_SESSION)
                 if (link.expiresAt != null) putLong(KEY_EXPIRES, link.expiresAt) else remove(KEY_EXPIRES)

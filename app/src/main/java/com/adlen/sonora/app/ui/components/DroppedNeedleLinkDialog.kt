@@ -103,6 +103,7 @@ fun DroppedNeedleLinkDialog(
                     sessionId = minted.id,
                     expiresAt = minted.expiresAt,
                     accountName = login.account.displayName.ifBlank { login.account.username.orEmpty() },
+                    role = login.account.role,
                 )
                 SonoraRuntime.linkDroppedNeedle(context, link)
                 onLinked(link)

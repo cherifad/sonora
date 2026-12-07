@@ -55,4 +55,13 @@
     <string name="droppedneedle_request_missing_title">Demander « %1$s » sur DroppedNeedle</string>
     <string name="droppedneedle_request_missing_detail">Cherchez dans MusicBrainz et demandez ce qui manque à votre bibliothèque.</string>
     <string name="droppedneedle_missing_title">Absent de votre bibliothèque · %1$d</string>
+    <string name="droppedneedle_tab_upgrades">Améliorations</string>
+    <string name="droppedneedle_upgrades_empty">Aucun album sous le seuil de qualité.</string>
+    <string name="droppedneedle_upgrades_off">Les améliorations sont désactivées sur le serveur.</string>
+    <string name="droppedneedle_upgrade">Améliorer</string>
+    <string name="droppedneedle_upgrading">Amélioration…</string>
+    <string name="droppedneedle_upgrade_queued">Amélioration en file.</string>
+    <string name="droppedneedle_upgrade_satisfied">Rien à mettre en file : cette copie atteint déjà le seuil.</string>
+    <string name="droppedneedle_cutoff">Seuil : %1$s</string>
+    <string name="droppedneedle_upgrade_tier">%1$s · %2$d titres</string>
 </resources>

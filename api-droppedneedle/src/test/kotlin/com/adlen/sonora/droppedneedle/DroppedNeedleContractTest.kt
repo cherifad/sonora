@@ -186,6 +186,46 @@ class DroppedNeedleContractTest {
     }
 
     @Test
+    fun `the upgrade worklist carries the cutoff and each album's worst tier`() = runBlocking {
+        val fake = FakeDroppedNeedle {
+            ok(
+                """{"items":[{"release_group_mbid":"rg-1","album_title":"Power Up","artist_name":"AC/DC",
+                     "artist_mbid":"artist-1","year":2020,"current_tier":"MP3 128","track_count":12}],
+                   "cutoff":"FLAC","upgrade_allowed":true}""",
+            )
+        }
+
+        val cutoff = fake.client().cutoffUnmet()
+
+        val seen = fake.requests.single()
+        assertEquals("GET", seen.method)
+        assertEquals("/api/v3/downloads/cutoff-unmet", seen.url.encodedPath)
+        assertEquals("Bearer dnk_test", seen.authorization)
+        assertTrue(cutoff.upgradeAllowed)
+        assertEquals("FLAC", cutoff.cutoff)
+        assertEquals("MP3 128", cutoff.items.single().currentTier)
+        assertEquals(12L, cutoff.items.single().trackCount)
+    }
+
+    @Test
+    fun `an album upgrade names the album it fetches again`() = runBlocking {
+        val fake = FakeDroppedNeedle { ok("""{"status":"queued","task_id":"task-1"}""") }
+
+        val answer = fake.client().upgradeAlbum("rg-1", "AC/DC", "Power Up", "artist-1", 2020)
+
+        val seen = fake.requests.single()
+        assertEquals("POST", seen.method)
+        assertEquals("/api/v3/downloads/upgrade/album", seen.url.encodedPath)
+        val body = seen.json()
+        assertEquals("rg-1", body.getString("release_group_mbid"))
+        assertEquals("AC/DC", body.getString("artist_name"))
+        assertEquals("Power Up", body.getString("album_title"))
+        assertEquals(2020, body.getInt("year"))
+        assertTrue(answer.queued)
+        assertEquals("task-1", answer.taskId)
+    }
+
+    @Test
     fun `the event stream is read frame by frame`() = runBlocking {
         val fake = FakeDroppedNeedle {
             ok(

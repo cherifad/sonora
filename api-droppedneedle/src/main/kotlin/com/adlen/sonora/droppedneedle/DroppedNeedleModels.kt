@@ -36,6 +36,29 @@ data class DroppedNeedleConfig(
 /** One Server-Sent Event: its `event:` name and its `data:` JSON, unparsed. */
 data class DroppedNeedleEvent(val name: String, val data: String)
 
+/** One album below the server's quality cutoff, with the worst tier it holds. */
+data class DroppedNeedleCutoffItem(
+    val releaseGroupMbid: String,
+    val albumTitle: String? = null,
+    val artistName: String? = null,
+    val artistMbid: String? = null,
+    val year: Int? = null,
+    val currentTier: String = "",
+    val trackCount: Long = 0,
+)
+
+/** The upgrade worklist: albums below [cutoff], if [upgradeAllowed]. */
+data class DroppedNeedleCutoff(
+    val items: List<DroppedNeedleCutoffItem> = emptyList(),
+    val cutoff: String = "",
+    val upgradeAllowed: Boolean = false,
+)
+
+/** What an upgrade ask did: `queued`, or `satisfied` when nothing needed fetching. */
+data class DroppedNeedleUpgrade(val status: String, val taskId: String? = null) {
+    val queued: Boolean get() = status == "queued"
+}
+
 /** One MusicBrainz or library hit from the v3 search. */
 data class DroppedNeedleHit(
     val kind: DroppedNeedleHitKind,
