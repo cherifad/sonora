@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -185,7 +186,15 @@ fun DroppedNeedleLinkDialog(
                 if (existing != null) {
                     TextButton(
                         onClick = {
-                            SonoraRuntime.unlinkDroppedNeedle(context)
+                            // Revoke the token on the server too, then forget it here.
+                            scope.launch {
+                                val client = SonoraRuntime.droppedNeedle(context)
+                                val sessionId = existing.sessionId
+                                if (client != null && sessionId != null) {
+                                    runCatching { client.revokeSession(sessionId) }
+                                }
+                                SonoraRuntime.unlinkDroppedNeedle(context)
+                            }
                             onUnlinked()
                             onDismiss()
                         },
@@ -215,11 +224,12 @@ fun DroppedNeedleLinkDialog(
 fun DroppedNeedleSettingsRow(onOpen: () -> Unit) {
     val context = LocalContext.current
     val detected = rememberDroppedNeedleServer()
-    val existing = DroppedNeedleSettings.load(context)
-    // Nothing on a Navidrome or Jellyfin server, unless a link was made before the server moved.
-    if (!detected && existing == null) return
-    var link by remember { mutableStateOf(existing) }
+    val version by DroppedNeedleSettings.changes.collectAsState()
+    // Read every value before the early return: `remember` slots must not move between branches.
+    val link = remember(version) { DroppedNeedleSettings.load(context) }
     var showLink by remember { mutableStateOf(false) }
+    // Nothing on a Navidrome or Jellyfin server, unless a link was made before the server moved.
+    if (!detected && link == null) return
     Row(
         modifier = Modifier.fillMaxWidth().clickable {
             if (link != null) onOpen() else showLink = true
@@ -248,8 +258,8 @@ fun DroppedNeedleSettingsRow(onOpen: () -> Unit) {
     if (showLink) {
         DroppedNeedleLinkDialog(
             onDismiss = { showLink = false },
-            onLinked = { link = it; showLink = false },
-            onUnlinked = { link = null },
+            onLinked = { showLink = false },
+            onUnlinked = { showLink = false },
         )
     }
 }
@@ -259,10 +269,10 @@ fun DroppedNeedleSettingsRow(onOpen: () -> Unit) {
 fun DroppedNeedleImmersiveRow(onOpen: () -> Unit) {
     val context = LocalContext.current
     val detected = rememberDroppedNeedleServer()
-    val existing = DroppedNeedleSettings.load(context)
-    if (!detected && existing == null) return
-    var link by remember { mutableStateOf(existing) }
+    val version by DroppedNeedleSettings.changes.collectAsState()
+    val link = remember(version) { DroppedNeedleSettings.load(context) }
     var showLink by remember { mutableStateOf(false) }
+    if (!detected && link == null) return
     ImmersiveGroupRow(
         stringResource(R.string.droppedneedle_link_title),
         detail = link?.let { LinkDetail(it) } ?: stringResource(R.string.droppedneedle_link_none),
@@ -273,8 +283,8 @@ fun DroppedNeedleImmersiveRow(onOpen: () -> Unit) {
     if (showLink) {
         DroppedNeedleLinkDialog(
             onDismiss = { showLink = false },
-            onLinked = { link = it; showLink = false },
-            onUnlinked = { link = null },
+            onLinked = { showLink = false },
+            onUnlinked = { showLink = false },
         )
     }
 }

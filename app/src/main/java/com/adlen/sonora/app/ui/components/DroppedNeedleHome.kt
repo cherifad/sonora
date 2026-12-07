@@ -56,9 +56,12 @@ private val NullCapabilities = MutableStateFlow<ServerCapabilities?>(null)
 /** Home: a way into Requests, shown only on a DroppedNeedle server. */
 @Composable
 fun DroppedNeedleHomeCard(navController: NavController) {
-    if (!rememberDroppedNeedleServer()) return
     val context = LocalContext.current
-    val link = remember { DroppedNeedleSettings.load(context) }
+    val detected = rememberDroppedNeedleServer()
+    // Read before the early return: a composable must not add or drop `remember` slots by branch.
+    val version by DroppedNeedleSettings.changes.collectAsState()
+    val link = remember(version) { DroppedNeedleSettings.load(context) }
+    if (!detected) return
     Row(
         modifier = Modifier.fillMaxWidth()
             .clickable { navController.navigate(Routes.Requests.route) }

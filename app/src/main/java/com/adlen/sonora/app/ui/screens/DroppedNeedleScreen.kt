@@ -350,6 +350,9 @@ private fun ImmersiveRequestRow(state: DroppedNeedleState, request: DroppedNeedl
                 TextButton(onClick = { state.retry(request) }, enabled = state.busy == null) {
                     Text(stringResource(R.string.droppedneedle_retry), color = Immersive.Accent)
                 }
+                TextButton(onClick = { state.removeFromHistory(request) }, enabled = state.busy == null) {
+                    Text(stringResource(R.string.droppedneedle_remove), color = Immersive.TextSecondary)
+                }
             }
         },
     )

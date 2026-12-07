@@ -114,6 +114,10 @@ fun ImmersiveHomeScreen(navController: NavController) {
     val homeTitle = stringResource(R.string.navigationbar_musicappitems_home_title)
     val title = feed?.greeting?.takeIf { it.isNotBlank() } ?: homeTitle
     val droppedNeedle = com.adlen.sonora.app.ui.components.rememberDroppedNeedleServer()
+    val droppedNeedleVersion by com.adlen.sonora.droppedneedle.DroppedNeedleSettings.changes.collectAsState()
+    val droppedNeedleLink = remember(droppedNeedleVersion) {
+        com.adlen.sonora.droppedneedle.DroppedNeedleSettings.load(context)
+    }
     var showProfile by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     if (showProfile) {
@@ -188,7 +192,7 @@ fun ImmersiveHomeScreen(navController: NavController) {
                 row {
                     ImmersiveGroupRow(
                         stringResource(R.string.droppedneedle_title),
-                        detail = stringResource(R.string.droppedneedle_link_summary),
+                        detail = droppedNeedleLink?.accountName ?: stringResource(R.string.droppedneedle_link_summary),
                         icon = Icons.Rounded.QueueMusic,
                         chevron = true,
                         onClick = { navController.navigate(Routes.Requests.route) },

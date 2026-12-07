@@ -4,6 +4,8 @@ package com.adlen.sonora.droppedneedle
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The DroppedNeedle link, kept apart from the Subsonic credentials: the same server can be
@@ -36,6 +38,11 @@ object DroppedNeedleSettings {
     @Volatile
     private var cached: SharedPreferences? = null
 
+    private val _changes = MutableStateFlow(0L)
+
+    /** Bumps whenever the link is saved or cleared, so screens holding a read refresh it. */
+    val changes: StateFlow<Long> = _changes
+
     fun load(context: Context): Link? {
         val prefs = prefs(context)
         val url = prefs.getString(KEY_URL, null)?.takeIf { it.isNotBlank() } ?: return null
@@ -59,11 +66,13 @@ object DroppedNeedleSettings {
                 if (link.expiresAt != null) putLong(KEY_EXPIRES, link.expiresAt) else remove(KEY_EXPIRES)
             }
             .apply()
+        _changes.value++
     }
 
     fun clear(context: Context) {
         prefs(context).edit().clear().apply()
         cached = null
+        _changes.value++
     }
 
     private fun prefs(context: Context): SharedPreferences {
