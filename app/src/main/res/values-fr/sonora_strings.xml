@@ -693,4 +693,6 @@
     <string name="settings_storage_cache_clear_confirm">Vider le cache ? Les pochettes et fichiers temporaires sont supprimés ; les téléchargements restent.</string>
     <string name="accessibility_seek">Position</string>
     <string name="accessibility_volume">Volume</string>
+    <string name="upload_settings_not_set">Facultatif · non configuré</string>
+    <string name="local_files_connect_upload">Connecter le service d’envoi</string>
 </resources>

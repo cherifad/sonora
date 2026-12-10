@@ -192,7 +192,16 @@ fun LocalFilesScreen(navController: NavController) {
                                     else tracks?.let { UploadManager.enqueue(context, it) }
                                 },
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF7F7F7F)),
-                            ) { Text(stringResource(R.string.local_files_upload_button), color = AppText, fontSize = 13.sp) }
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (UploadSettings.load(context) == null) R.string.local_files_connect_upload
+                                        else R.string.local_files_upload_button,
+                                    ),
+                                    color = AppText,
+                                    fontSize = 13.sp,
+                                )
+                            }
                             if (uploaded.isNotEmpty()) {
                                 Spacer(Modifier.width(4.dp))
                                 IconButton(onClick = { showDelete = true }, enabled = !delete.deleting) {

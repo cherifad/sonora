@@ -446,6 +446,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-07 | 14 | UI conventions file + AGENTS rule; the Home request tile copies the shortcut grid's columns | `docs(ui)` |
 | 2026-12-10 | 14 | Live ask count on the Home tile and My requests tab; the open tab polls the count every 10 s and reloads when it moves | `feat(requests)` |
 | 2026-12-10 | 14 | "Show all N missing" opens a dedicated artist page with the full album/EP list, paged and requestable | `feat(requests)` |
+| 2026-12-10 | 13 | The optional upload companion reads as optional: "Optional · not configured", and Local Files says "Connect upload service" before a target exists | `fix(upload)` |
 
 ## Decisions and risks
 

@@ -730,7 +730,7 @@
     <string name="tls_reset_confirm">Forget the pinned certificate? The next connection trusts whatever certificate the server presents.</string>
     <string name="tls_reset_confirm_button">Reset</string>
     <string name="upload_settings_title">Server upload</string>
-    <string name="upload_settings_not_set">Not configured</string>
+    <string name="upload_settings_not_set">Optional · not configured</string>
     <string name="upload_settings_url">Ingest URL</string>
     <string name="upload_settings_wifi">Wi-Fi only</string>
     <string name="upload_settings_wifi_detail">Uploads wait for an unmetered network.</string>
@@ -747,6 +747,7 @@
     <string name="upload_settings_unreachable">The ingest service did not answer.</string>
     <string name="upload_settings_server_error">The ingest service returned an error.</string>
     <string name="local_files_upload_button">Upload</string>
+    <string name="local_files_connect_upload">Connect upload service</string>
     <string name="local_files_uploading">Uploading %1$d/%2$d — %3$s</string>
     <string name="upload_state_queued">Queued</string>
     <string name="upload_state_uploading">Uploading</string>
