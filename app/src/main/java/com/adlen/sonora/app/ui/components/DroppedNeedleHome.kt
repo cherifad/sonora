@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +71,7 @@ fun DroppedNeedleHomeEntry(navController: NavController) {
     val version by DroppedNeedleSettings.changes.collectAsState()
     val link = remember(version) { DroppedNeedleSettings.load(context) }
     if (!detected && link == null) return
+    val openCount = rememberOpenRequestCount(link)
     // The shortcut tile's own metrics: Immersive.Gutter, 56 dp of art, 10 dp to the text.
     Row(
         modifier = Modifier
@@ -105,6 +109,13 @@ fun DroppedNeedleHomeEntry(navController: NavController) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (openCount != null && openCount!! > 0) {
+            Text(
+                stringResource(R.string.droppedneedle_open_count, openCount!!),
+                style = Immersive.Caption.copy(color = Immersive.Accent),
+                modifier = Modifier.padding(end = 6.dp),
+            )
+        }
         Icon(
             Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
@@ -112,6 +123,21 @@ fun DroppedNeedleHomeEntry(navController: NavController) {
             modifier = Modifier.padding(end = 12.dp),
         )
     }
+}
+
+/** The live-ask count for a tile, refreshed while it stays on screen. */
+@Composable
+internal fun rememberOpenRequestCount(link: DroppedNeedleSettings.Link?): Int? {
+    val context = LocalContext.current
+    var count by remember(link?.token) { mutableStateOf<Int?>(null) }
+    androidx.compose.runtime.LaunchedEffect(link?.token) {
+        val client = SonoraRuntime.droppedNeedle(context) ?: return@LaunchedEffect
+        while (true) {
+            count = runCatching { client.activeCount() }.getOrNull()
+            delay(30_000)
+        }
+    }
+    return count
 }
 
 /** Home: a way into Requests, shown only on a DroppedNeedle server. */
@@ -124,6 +150,7 @@ fun DroppedNeedleHomeCard(navController: NavController) {
     val link = remember(version) { DroppedNeedleSettings.load(context) }
     // A linked account is enough: the server can be any Subsonic one, requests have their own link.
     if (!detected && link == null) return
+    val openCount = rememberOpenRequestCount(link)
     Row(
         modifier = Modifier.fillMaxWidth()
             .clickable { navController.navigate(Routes.Requests.route) }
@@ -160,6 +187,15 @@ fun DroppedNeedleHomeCard(navController: NavController) {
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (openCount != null && openCount!! > 0) {
+            Text(
+                stringResource(R.string.droppedneedle_open_count, openCount!!),
+                color = AppAccent,
+                fontFamily = AppSans,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(end = 6.dp),
             )
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = AppMuted)

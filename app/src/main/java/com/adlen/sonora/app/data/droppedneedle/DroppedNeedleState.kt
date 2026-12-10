@@ -182,6 +182,18 @@ class DroppedNeedleState(
         }
     }
 
+    /**
+     * Ask only for the live-ask count; when it moved, a full reload follows. The server emits
+     * no event for a *new* awaiting-approval ask, so this is what notices another client's ask.
+     */
+    fun refreshCount() {
+        val client = client ?: return
+        scope.launch {
+            val count = runCatching { client.activeCount() }.getOrNull() ?: return@launch
+            if (count != active.size && !loading) reload()
+        }
+    }
+
     /** Albums below the server's cutoff, worst first. */
     fun loadUpgrades() {
         val client = client

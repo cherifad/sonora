@@ -140,8 +140,15 @@ private fun ClassicDroppedNeedleScreen(navController: NavController, initialQuer
         if (tab != 1 || state.link == null) return@LaunchedEffect
         state.watchEvents()
         while (true) {
-            delay(60_000)
-            if (!state.loading) state.reload()
+            // Every tick is cheap: a waiting ask reloads, otherwise one count call notices a new
+            // ask from another client (the server sends no event for a new await).
+            delay(10_000)
+            if (state.loading) continue
+            if (state.active.any { it.status == DroppedNeedleRequestStatus.AWAITING_APPROVAL }) {
+                state.reload()
+            } else {
+                state.refreshCount()
+            }
         }
     }
 
@@ -169,7 +176,19 @@ private fun ClassicDroppedNeedleScreen(navController: NavController, initialQuer
         }
         TabRow(selectedTabIndex = tab, containerColor = AppBackground, contentColor = AppText) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.droppedneedle_tab_find)) })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.droppedneedle_tab_requests)) })
+            Tab(
+                selected = tab == 1,
+                onClick = { tab = 1 },
+                text = {
+                    Text(
+                        if (state.active.isEmpty()) {
+                            stringResource(R.string.droppedneedle_tab_requests)
+                        } else {
+                            stringResource(R.string.droppedneedle_requests_with_count, state.active.size)
+                        },
+                    )
+                },
+            )
             if (state.canUpgrade) {
                 Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(R.string.droppedneedle_tab_upgrades)) })
             }
@@ -229,8 +248,15 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
         if (tab != 1 || state.link == null) return@LaunchedEffect
         state.watchEvents()
         while (true) {
-            delay(60_000)
-            if (!state.loading) state.reload()
+            // Every tick is cheap: a waiting ask reloads, otherwise one count call notices a new
+            // ask from another client (the server sends no event for a new await).
+            delay(10_000)
+            if (state.loading) continue
+            if (state.active.any { it.status == DroppedNeedleRequestStatus.AWAITING_APPROVAL }) {
+                state.reload()
+            } else {
+                state.refreshCount()
+            }
         }
     }
 
@@ -258,7 +284,12 @@ private fun ImmersiveDroppedNeedleScreen(navController: NavController, initialQu
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ImmersiveChip(stringResource(R.string.droppedneedle_tab_find), tab == 0) { tab = 0 }
-                ImmersiveChip(stringResource(R.string.droppedneedle_tab_requests), tab == 1) { tab = 1 }
+                val requestsLabel = if (state.active.isEmpty()) {
+                    stringResource(R.string.droppedneedle_tab_requests)
+                } else {
+                    stringResource(R.string.droppedneedle_requests_with_count, state.active.size)
+                }
+                ImmersiveChip(requestsLabel, tab == 1) { tab = 1 }
                 if (state.canUpgrade) {
                     ImmersiveChip(stringResource(R.string.droppedneedle_tab_upgrades), tab == 2) { tab = 2 }
                 }

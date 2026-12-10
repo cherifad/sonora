@@ -75,4 +75,6 @@
     <string name="droppedneedle_entry_detail">Demandez les albums et titres absents de votre bibliothèque</string>
     <string name="droppedneedle_entry_linked">DroppedNeedle · %1$s</string>
     <string name="droppedneedle_entry_unlinked">Connectez DroppedNeedle pour demander</string>
+    <string name="droppedneedle_open_count">%1$d en cours</string>
+    <string name="droppedneedle_requests_with_count">Mes demandes · %1$d</string>
 </resources>
