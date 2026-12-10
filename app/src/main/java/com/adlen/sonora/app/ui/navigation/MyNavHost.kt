@@ -145,6 +145,21 @@ fun MyNavHost(
             if (isImmersive()) com.adlen.sonora.app.ui.immersive.pages.ImmersiveSettingsScreen(navHostController) else com.adlen.sonora.app.ui.screens.SettingsScreen(navHostController)
         }
 
+        // DroppedNeedle: every missing release of one artist, in one page.
+        page(
+            "${Routes.MissingReleases.route}?mbid={mbid}&artist={artist}",
+            arguments = listOf(
+                navArgument("mbid") { defaultValue = "" },
+                navArgument("artist") { defaultValue = "" },
+            ),
+        ) { entry ->
+            com.adlen.sonora.app.ui.screens.MissingReleasesScreen(
+                navHostController,
+                mbid = entry.arguments?.getString("mbid").orEmpty(),
+                artistName = entry.arguments?.getString("artist").orEmpty(),
+            )
+        }
+
         // DroppedNeedle: the catalog search and the asks, beside the library (never inside it).
         page(
             "${Routes.Requests.route}?q={q}",

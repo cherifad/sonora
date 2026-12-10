@@ -77,4 +77,7 @@
     <string name="droppedneedle_entry_unlinked">Connect DroppedNeedle to ask</string>
     <string name="droppedneedle_open_count">%1$d open</string>
     <string name="droppedneedle_requests_with_count">My requests · %1$d</string>
+    <string name="droppedneedle_see_all_missing">Show all %1$d missing</string>
+    <string name="droppedneedle_missing_screen_title">Missing releases</string>
+    <string name="droppedneedle_missing_empty">Nothing is missing: the library has every album and EP.</string>
 </resources>

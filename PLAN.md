@@ -445,6 +445,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-07 | 14 | The way in reads "Request music": Home card whenever a link exists, Settings row, screen title and "Search & request" / "My requests" tabs | `feat(requests)` |
 | 2026-12-07 | 14 | UI conventions file + AGENTS rule; the Home request tile copies the shortcut grid's columns | `docs(ui)` |
 | 2026-12-10 | 14 | Live ask count on the Home tile and My requests tab; the open tab polls the count every 10 s and reloads when it moves | `feat(requests)` |
+| 2026-12-10 | 14 | "Show all N missing" opens a dedicated artist page with the full album/EP list, paged and requestable | `feat(requests)` |
 
 ## Decisions and risks
 

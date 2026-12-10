@@ -73,7 +73,9 @@ import com.adlen.sonora.app.ui.immersive.components.ImmersiveShelf
 import com.adlen.sonora.app.ui.immersive.components.ImmersiveShelfCard
 import com.adlen.sonora.app.ui.immersive.components.SectionHeader
 import com.adlen.sonora.app.ui.immersive.pages.ImmersiveGroupRow
+import com.adlen.sonora.app.ui.immersive.pages.immersiveBlock
 import com.adlen.sonora.app.ui.immersive.pages.immersiveGroup
+import com.adlen.sonora.app.ui.immersive.components.immersiveClickable
 import com.adlen.sonora.droppedneedle.DroppedNeedleException
 import com.adlen.sonora.droppedneedle.DroppedNeedleNetworkException
 import com.adlen.sonora.droppedneedle.DroppedNeedleRelease
@@ -87,6 +89,7 @@ import com.adlen.sonora.app.ui.immersive.shell.immersiveHazeSource
 import com.adlen.sonora.app.ui.immersive.shell.immersiveChromeScroll
 import com.adlen.sonora.app.ui.immersive.shell.immersiveTopBarHeight
 import com.adlen.sonora.app.ui.navigation.Routes
+import com.adlen.sonora.app.ui.navigation.missingReleasesRoute
 import com.adlen.sonora.app.ui.navigation.albumRoute
 import com.adlen.sonora.app.ui.navigation.artistRoute
 import com.adlen.sonora.app.ui.navigation.likedByArtistRoute
@@ -584,6 +587,22 @@ private fun ArtistOverviewContent(
                             )
                         }
                     }
+                }
+            }
+
+            if (missingReleases.size > 10) {
+                immersiveBlock("droppedneedle-missing-all") {
+                    Text(
+                        stringResource(R.string.droppedneedle_see_all_missing, missingReleases.size),
+                        style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                        modifier = Modifier
+                            .immersiveClickable(onClick = {
+                                navController.navigate(
+                                    missingReleasesRoute(displayName, overview.musicBrainzId.orEmpty()),
+                                )
+                            })
+                            .padding(vertical = 8.dp),
+                    )
                 }
             }
 

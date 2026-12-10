@@ -92,6 +92,7 @@ import com.adlen.sonora.app.data.preferences.removeLikedSongId
 import com.adlen.sonora.app.di.SongPlayer
 import com.adlen.sonora.app.ui.components.Loader
 import com.adlen.sonora.app.ui.navigation.Routes
+import com.adlen.sonora.app.ui.navigation.missingReleasesRoute
 import com.adlen.sonora.app.ui.navigation.albumRoute
 import com.adlen.sonora.app.ui.navigation.artistRoute
 import com.adlen.sonora.app.ui.theme.AppBackground
@@ -596,6 +597,22 @@ private fun ArtistOverviewContent(
                     busy = missingBusy == release.id,
                     onRequest = { askFor(release) },
                 )
+            }
+            if (missingReleases.size > 10) {
+                item("dn-missing-all") {
+                    TextButton(
+                        onClick = {
+                            navController.navigate(
+                                missingReleasesRoute(displayName, overview.musicBrainzId.orEmpty()),
+                            )
+                        },
+                    ) {
+                        Text(
+                            stringResource(R.string.droppedneedle_see_all_missing, missingReleases.size),
+                            color = AppAccent,
+                        )
+                    }
+                }
             }
         }
 
