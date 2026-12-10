@@ -215,7 +215,9 @@ fun LibraryScreen(navController: NavController) {
             }
         }
 
-        LibraryChipRow(chip) { chip = com.adlen.sonora.app.data.local.LibraryChips.toggle(chip, it) }
+        // "By me" only when the library has Spotify-owned entries: with none it is a dead filter.
+        val showByMe = (entries as? Response.Success)?.data?.any { it.ownerUri.startsWith("spotify:user:") } == true
+        LibraryChipRow(chip, showByMe) { chip = com.adlen.sonora.app.data.local.LibraryChips.toggle(chip, it) }
 
         // Grid/list switch, like the icon at the top-right of Spotify's library.
         Row(
@@ -248,6 +250,7 @@ fun LibraryScreen(navController: NavController) {
             )
         }
 
+        com.adlen.sonora.app.ui.components.OfflineBanner(Modifier.padding(16.dp, 0.dp, 16.dp, 6.dp))
         AnimatedVisibility(visible = searchActive) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -358,16 +361,23 @@ fun LibraryScreen(navController: NavController) {
     }
 }
 
-/** Playlists / By me / Artists / Albums / Podcasts / Songs: one chip chosen at a time; the chosen one again clears it. */
+/** Playlists / By me / Artists / Albums / Podcasts: one chip chosen at a time; the chosen one again clears it. */
 @Composable
-private fun LibraryChipRow(chosen: com.adlen.sonora.app.data.local.LibraryChip, onTap: (com.adlen.sonora.app.data.local.LibraryChip) -> Unit) {
-    val chips = listOf(
+private fun LibraryChipRow(
+    chosen: com.adlen.sonora.app.data.local.LibraryChip,
+    showByMe: Boolean,
+    onTap: (com.adlen.sonora.app.data.local.LibraryChip) -> Unit,
+) {
+    val chips = listOfNotNull(
         com.adlen.sonora.app.data.local.LibraryChip.PLAYLISTS to R.string.library_chip_playlists,
-        com.adlen.sonora.app.data.local.LibraryChip.BY_ME to R.string.library_chip_by_me,
+        (com.adlen.sonora.app.data.local.LibraryChip.BY_ME to R.string.library_chip_by_me).takeIf { showByMe },
         com.adlen.sonora.app.data.local.LibraryChip.ARTISTS to R.string.library_chip_artists,
         com.adlen.sonora.app.data.local.LibraryChip.ALBUMS to R.string.library_chip_albums,
-        com.adlen.sonora.app.data.local.LibraryChip.PODCASTS to R.string.library_chip_podcasts,
-        com.adlen.sonora.app.data.local.LibraryChip.SONGS to R.string.library_chip_songs,
+        // No podcast support in this backend: the chip would open an empty list.
+        (com.adlen.sonora.app.data.local.LibraryChip.PODCASTS to R.string.library_chip_podcasts)
+            .takeIf { com.adlen.sonora.app.data.api.Features.PODCASTS },
+        // No "Songs" chip: it could only show the pinned Liked Songs / Local Files rows and a
+        // blank page (the library holds folders, artists and albums, not individual songs).
     )
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -326,8 +326,6 @@ class ContextViewModel(
                 if (r is Response.Success) {
                     recent[key!!] = r
                     val p = r.data
-                    // Its first songs are made ready, so a tap plays at once (an audio-source extension).
-                    if (warmedFor != p.uri) { warmedFor = p.uri; viewModelScope.launch { runCatching { com.adlen.sonora.app.extensions.ExtensionAudio.warm(p.tracks) } } }
                     if (type == "playlist" && p.complete) com.adlen.sonora.app.data.api.PagePrefetch.refreshed(id, p)
                     // Check saved state on the first page and again once complete.
                     if ((savedChecked == 0 && p.tracks.isNotEmpty()) || (p.complete && savedChecked < 2)) {
@@ -485,15 +483,6 @@ class ContextViewModel(
             com.adlen.sonora.app.di.LocalPlayer.play(local.map(store::toLocalTrack), at, shuffle = state.shuffle.value, context = p.name, contextUri = p.uri)
             return
         }
-        // An extension that gives songs' audio (audio-source): the list plays in the local
-        // player from there, like downloads; it has nothing for the picked song, Spotify plays.
-        if (!limited && com.adlen.sonora.app.extensions.Extensions.hasAudioSource()) {
-            val shuffle = state.shuffle.value
-            SongPlayer.playThroughExtensions(song.spotifyTrackId, song, p.name, { playOnSpotify(p, song, sort) }) { isLatest, _ ->
-                com.adlen.sonora.app.extensions.ExtensionAudio.playList(sort.apply(p.tracks), song, p.name, shuffle, p.uri, isLatest)
-            }
-            return
-        }
         playOnSpotify(p, song, sort)
     }
 
@@ -513,7 +502,7 @@ class ContextViewModel(
         }
         if (order != null) state.updateQueue(sort.apply(p.tracks))
         // The audio-source extensions were asked already (or the phone is offline): Spotify plays.
-        SongPlayer.playSong(song.url, contextUri = p.uri, order = order, askExtensions = false)
+        SongPlayer.playSong(song.url, contextUri = p.uri, order = order)
         state.updateSongState(song.coverUri, song.title, song.singer, true, song.id, 0, song.album)
     }
 }
@@ -1421,7 +1410,7 @@ object SmartShuffle {
         val position = fromPositionMs?.takeIf { first != null && it > 0 }
         // The song playing going on where it is stays on Spotify; a new play asks the audio-source extensions first.
         SongPlayer.playSong(startSong.url, contextUri = p.uri, order = mixed.map { "spotify:track:${it.spotifyTrackId}" }, positionMs = position,
-            songs = mixed, askExtensions = position == null)
+            songs = mixed)
         state.updateSongState(startSong.coverUri, startSong.title, startSong.singer, true, startSong.id, 0, startSong.album)
     }
 

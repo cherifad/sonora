@@ -15,8 +15,9 @@ so the same build works with Jellyfin/Subfin, Navidrome and other OpenSubsonic s
 ## Screenshots
 
 Two looks ship in the same app: **Immersive** (the default: artwork forward, colours taken
-from the cover) and **Classic** (dark player, round play button). Switch in
-**Settings → Look**.
+from the cover, glass bars) and **Classic** (dark player, round play button). Switch in
+**Settings → Display and language → Look** (Classic: **Settings → Appearance**). A colour picked
+in either look's **Accent colour** row applies to both.
 
 **Immersive**
 
@@ -30,6 +31,20 @@ from the cover) and **Classic** (dark player, round play button). Switch in
 |:--:|:--:|:--:|:--:|
 | [![Home](docs/screenshots/sonora/classic-home.png)](docs/screenshots/sonora/classic-home.png) | [![Library](docs/screenshots/sonora/classic-library.png)](docs/screenshots/sonora/classic-library.png) | [![Album](docs/screenshots/sonora/classic-album.png)](docs/screenshots/sonora/classic-album.png) | [![Player](docs/screenshots/sonora/classic-player.png)](docs/screenshots/sonora/classic-player.png) |
 
+**Tablet** (from 840 dp the album and playlist pages split in two: cover and controls on the
+left, the track list on the right)
+
+| Home | Library | Album | Player |
+|:--:|:--:|:--:|:--:|
+| [![Home](docs/screenshots/sonora/tablet-home.png)](docs/screenshots/sonora/tablet-home.png) | [![Library](docs/screenshots/sonora/tablet-library.png)](docs/screenshots/sonora/tablet-library.png) | [![Album](docs/screenshots/sonora/tablet-album.png)](docs/screenshots/sonora/tablet-album.png) | [![Player](docs/screenshots/sonora/tablet-player.png)](docs/screenshots/sonora/tablet-player.png) |
+
+**Wear OS** (a companion: the watch shows what the phone plays and drives it, the phone keeps the
+audio)
+
+| Now playing | Up next |
+|:--:|:--:|
+| [![Now playing](docs/screenshots/sonora/wear-nowplaying.png)](docs/screenshots/sonora/wear-nowplaying.png) | [![Up next](docs/screenshots/sonora/wear-queue.png)](docs/screenshots/sonora/wear-queue.png) |
+
 Also: [Immersive search](docs/screenshots/sonora/immersive-search.png) ·
 [Classic search](docs/screenshots/sonora/classic-search.png) ·
 [Downloads and offline](docs/screenshots/sonora/immersive-downloads.png).
@@ -37,17 +52,24 @@ Also: [Immersive search](docs/screenshots/sonora/immersive-search.png) ·
 ## What it does
 
 - **Home, Search, Library, Album, Artist, Now Playing, Queue**, in two looks (Immersive by
-  default, Classic in Settings → Look).
+  default, Classic in Settings → Display and language → Look).
 - **Playback** through Media3 `ExoPlayer`: gapless, seek, shuffle/repeat, background playback
   with a media notification, lock screen and headset/Bluetooth controls.
 - **Your library's own data**: favourites (`star`), ratings (`setRating`), playlists (create,
   rename, add/remove, delete), recently played, genres, artist biographies when the server
   provides them, lyrics (OpenSubsonic `getLyricsBySongId`, then `getLyrics`).
-- **Discovery**: similar-track radio (`getSimilarSongs2`), “For you” (`getRandomSongs`),
-  “Recently played” and “More like this”.
-- **Server extras**: bookmarks, share links (`getShares`), library scan status, now playing
-  and the account avatar, each shown only when the server supports it.
-- **Sound**: ReplayGain (track or album), equalizer, skip-silence, crossfade for local files.
+- **Discovery**: similar-track radio where the server provides it (`getSimilarSongs2`), “For you”
+  (`getRandomSongs`), “Recently played” and “More like this”.
+- **Server extras**: bookmarks, share links (`getShares`), library scan and now playing (admin
+  only), ratings and the account avatar, each shown only when the server supports it.
+- **Honest controls**: a menu only offers what the server can actually do. On a plain
+  Subsonic/OpenSubsonic server there is no Cast picker, song radio, Blend, playlist invitation,
+  visibility or cover editing, so those rows are not shown instead of failing with a toast.
+  Home's All/Music chips appear only when the account also has podcasts or audiobooks (otherwise
+  both return the same feed), the Library's “By me” only when the account owns playlists, and a
+  filter with no results says so.
+- **Sound**: ReplayGain (track or album), equalizer, skip-silence and crossfade on streamed songs
+  too, next-song pre-caching on Wi-Fi, and hardware audio offload when nothing is processing.
 - **Server queue persistence** (`savePlayQueue` / `getPlayQueue`) and scrobbling
   (`nowPlaying`, then `submission=true` at half the song).
 - **Platform**: Android Auto/Automotive, a home-screen widget with shuffle, and a Quick
@@ -70,7 +92,8 @@ Download `app-mobile-release.apk` and install it on the phone (Android 10+).
 
 On first launch, enter the server URL and credentials:
 
-- Jellyfin + Subfin: `http://<host>:8096/subfin/`
+- Jellyfin + Subfin: `http://<host>:8096` (the Subsonic API is at the root; `/subfin/` is the
+  plugin's device manager, where a client gets its app password)
 - Navidrome: `http://<host>:4533/`
 - Emulator to the host machine: `http://10.0.2.2:4533/`
 
@@ -115,12 +138,11 @@ api-subsonic/   Subsonic/OpenSubsonic backend + Media3 player
 api-spotify/    upstream Spotify engine (kept for reference, never started)
 host-android/   Android runtime (SonoraRuntime, playback service)
 host-cdp/       upstream CDP tooling (reference)
-extensions/     upstream extension sandbox (reference)
 docs/           testing, releasing, Navidrome compatibility, screenshots
 tools/          emulator, AVD and device scripts
 ```
 
-The `api-spotify`, `host-cdp` and `extensions` modules are still compiled because the upstream
+The `api-spotify` and `host-cdp` modules are still compiled because the upstream
 UI references them; the app itself only starts the Subsonic backend.
 
 ## Docs
@@ -132,6 +154,10 @@ UI references them; the app itself only starts the Subsonic backend.
 - [`docs/NAVIDROME-COMPAT.md`](docs/NAVIDROME-COMPAT.md) — the client against Navidrome's API docs.
 - [`docs/INGEST.md`](docs/INGEST.md) — local library upload: companion ingest service, token
   exchange, dedup, security and known limits (early version).
+- [`docs/UI-CONVENTIONS.md`](docs/UI-CONVENTIONS.md) — the rules both looks follow (components,
+  gutters, the four states).
+- [`docs/ui-review-2026-12-10.md`](docs/ui-review-2026-12-10.md) — the interface review, the
+  fixes applied and the dead-end/capability audit, with current screenshots of both looks.
 
 ## Licence
 

@@ -13,6 +13,15 @@ import androidx.work.WorkerParameters
 object UploadWork {
     private const val WORK = "local-upload"
 
+    /**
+     * The Wi-Fi rule changed: the queued work carries the old constraint and would wait for the
+     * network it was created with, so it is replaced.
+     */
+    fun requeue(context: Context) {
+        runCatching { WorkManager.getInstance(context).cancelUniqueWork(WORK) }
+        enqueue(context)
+    }
+
     fun enqueue(context: Context) {
         val network = if (UploadSettings.isWifiOnly(context)) NetworkType.UNMETERED else NetworkType.CONNECTED
         val request = OneTimeWorkRequestBuilder<UploadWorker>()

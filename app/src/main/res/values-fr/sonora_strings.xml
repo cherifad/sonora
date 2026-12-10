@@ -101,11 +101,12 @@
     <string name="local_delete_playlist">Supprimer la playlist</string>
     <string name="local_added_to">Ajouté à %1$s</string>
     <string name="local_playlist_empty">Ajoutez des titres depuis Fichiers locaux avec leur bouton +.</string>
-    <string name="playlist_change_refused">Spotify a refusé la modification de cette playlist</string>
+    <string name="playlist_change_refused">Le serveur a refusé la modification de cette playlist</string>
     <string name="download_kept_by_list">Reste téléchargé : une playlist téléchargée le contient</string>
     <string name="download_kept_by_named">Reste téléchargé : « %1$s » est téléchargé et le contient</string>
     <string name="supporter_accent">Couleur d\'accent</string>
     <string name="color_green">Vert</string>
+    <string name="color_default">Par défaut</string>
     <string name="color_blue">Bleu</string>
     <string name="color_purple">Violet</string>
     <string name="color_pink">Rose</string>
@@ -133,11 +134,12 @@
     <string name="recap_month">30 jours</string>
     <string name="recap_year">12 mois</string>
     <string name="recap_all">Depuis le début</string>
-    <string name="recap_minutes">%1$d minutes</string>
-    <string name="recap_listens">%1$d écoutes</string>
-    <string name="recap_sources">Spotify %1$d min • Téléchargements %2$d min • Fichiers locaux %3$d min</string>
+    <string name="recap_minutes">%1$d min</string>
+    <string name="recap_listens">Écoutes : %1$d</string>
+    <string name="recap_sources">Serveur %1$d min • Téléchargements %2$d min • Fichiers locaux %3$d min</string>
     <string name="recap_empty">Écoutez un peu : vos titres et artistes préférés apparaîtront ici.</string>
     <string name="recently_played_empty">Ce que vous écoutez sur ce compte apparaît ici.</string>
+    <string name="recently_played_load_failed">Impossible de lire votre historique d\'écoute.</string>
     <string name="recently_played_failed">Impossible de charger les écoutes récentes (%1$s)</string>
     <string name="recents_title">Récents</string>
     <string name="recents_detail">Ce que vous avez écouté, sur tous vos appareils</string>
@@ -146,7 +148,7 @@
     <string name="recents_today">Aujourd\'hui</string>
     <string name="recents_yesterday">Hier</string>
     <string name="recents_played_one">1 titre lu</string>
-    <string name="recents_played_many">%1$d titres lus</string>
+    <string name="recents_played_many">Titres écoutés : %1$d</string>
     <string name="recents_saved_one">1 titre ajouté</string>
     <string name="recents_saved_many">%1$d titres ajoutés</string>
     <string name="recents_expand">Afficher les titres</string>
@@ -220,7 +222,7 @@
     <string name="local_folders_title">Dossiers</string>
     <string name="local_folders_detail">Choisis les dossiers affichés dans Fichiers locaux. Les applis de messagerie et les enregistrements sont masqués au départ.</string>
     <string name="smart_shuffle_title">Lecture aléatoire intelligente</string>
-    <string name="smart_shuffle_on">Aléatoire intelligent : des recommandations Spotify se glissent dans la playlist mélangée.</string>
+    <string name="smart_shuffle_on">Aléatoire intelligent : des recommandations se glissent dans la playlist mélangée.</string>
     <string name="track_sort_added">Date d\'ajout</string>
     <string name="settings_title">Réglages</string>
     <string name="settings_detail">Qualité du son, téléchargements, données, batterie et langue</string>
@@ -290,7 +292,7 @@
     <string name="update_retry">Réessayer</string>
     <!-- A18 : la vérification automatique peut être coupée, la vérification manuelle reste. -->
     <string name="settings_auto_update_title">Vérifier les mises à jour au lancement</string>
-    <string name="settings_auto_update_detail">Désactivé : aucune vérification au démarrage. La vérification manuelle ci-dessous fonctionne toujours.</string>
+    <string name="settings_auto_update_detail">Vérifie au lancement et toutes les 6 heures ; la vérification manuelle ci-dessous fonctionne toujours.</string>
     <string name="settings_check_update_title">Vérifier les mises à jour maintenant</string>
     <string name="settings_check_update_detail">Cherche une version plus récente et propose de l\'installer</string>
     <string name="settings_update_checking">Vérification…</string>
@@ -307,6 +309,7 @@
     <string name="removed_from">Retiré de %1$s</string>
     <!-- Options d'un titre dans une playlist (A11/A12). -->
     <string name="context_menu_remove_from_playlist">Retirer de cette playlist</string>
+    <string name="context_menu_saved_in_playlists">Enregistré dans ces playlists</string>
     <string name="context_menu_add_to_another_playlist">Ajouter à une autre playlist</string>
     <string name="add_to_playlist_search_hint">Rechercher une playlist</string>
     <string name="add_to_playlist_empty">Vous n\'avez aucune playlist où ajouter ce titre</string>
@@ -378,7 +381,7 @@
     <string name="sonora_shuffle_detail">Aléatoire activé : une playlist, un album ou les Titres likés lit chaque morceau une fois, dans un ordre aléatoire, avant de recommencer. Désactivé : l\'ordre de la liste.</string>
     <string name="sonora_shuffle_imposed">Spotify garde sa propre lecture aléatoire sur cette liste pour votre compte : la lecture aléatoire Sonora y est désactivée.</string>
     <string name="settings_crossfade_title">Fondu enchaîné</string>
-    <string name="settings_crossfade_detail">Les morceaux issus d\'extensions, de téléchargements et de fichiers locaux se chevauchent : la fin de l\'un s\'efface pendant que le suivant monte. Les flux Spotify ne peuvent pas se chevaucher (un seul flux audio) : ils s\'effacent puis remontent seulement.</string>
+    <string name="settings_crossfade_detail">Les morceaux se chevauchent : la fin de l’un s’efface pendant que le suivant monte. La file passe la main en avance ; une pause ou un déplacement abandonne la fin.</string>
     <string name="settings_crossfade_off">Désactivé</string>
     <string name="settings_crossfade_seconds">%1$d s</string>
     <string name="settings_rotation_title">Rotation de l\'écran</string>
@@ -426,7 +429,7 @@
     <string name="songs_skipped_by_spotify">Spotify enchaînait des morceaux qu’il ne pouvait pas lire : la lecture a été mise en pause. Appuyez sur lecture pour réessayer, ou vérifiez votre compte et votre connexion.</string>
     <string name="licences_refused_by_spotify">Spotify refuse pour l’instant de lire des morceaux sur ce compte (licence refusée) : la lecture a été mise en pause. Appuyez sur lecture pour réessayer plus tard.</string>
     <string name="spotify_limited">Spotify limite la lecture pour le moment. Réessayez dans une minute.</string>
-    <string name="library_change_undone">Spotify a refusé la modification, votre bibliothèque est revenue comme avant</string>
+    <string name="library_change_undone">Le serveur a refusé la modification, votre bibliothèque est revenue comme avant</string>
     <string name="blend_title">Mix à plusieurs</string>
     <string name="blend_detail">Une playlist mêlant vos goûts et ceux d\'un ami</string>
     <string name="blend_invite">Inviter un ami dans un mix</string>
@@ -611,8 +614,8 @@
     <string name="lan_failed">%1$s n’a pas accepté la connexion. Ouvrez-le une fois avec l’application Spotify, puis réessayez.</string>
     <string name="lan_others">%1$d autres appareils de ce réseau doivent d’abord être connectés par l’application Spotify</string>
     <string name="equalizer_title">Égaliseur</string>
-    <string name="equalizer_settings_detail">Égaliseur, vitesse et saut des silences pour les titres des extensions, des téléchargements et des fichiers locaux</string>
-    <string name="equalizer_scope">Pour les titres des extensions, des téléchargements et des fichiers locaux, que l’appli joue elle-même. Les titres de Spotify passent par le lecteur web de Spotify, dont l’appli ne peut pas atteindre le son : rien sur cette page ne les modifie, ni ce qui joue sur un appareil Cast.</string>
+    <string name="equalizer_settings_detail">Égaliseur, vitesse et saut des silences pour les titres du serveur, des extensions, des téléchargements et des fichiers locaux</string>
+    <string name="equalizer_scope">Pour les titres des extensions, des téléchargements, des fichiers locaux et du serveur, que l’appli joue elle-même. Rien sur cette page ne modifie ce qui joue sur un appareil Cast.</string>
     <string name="equalizer_enable">Utiliser l’égaliseur</string>
     <string name="equalizer_enable_detail">Désactivé, ou avec toutes les bandes à 0 dB, le son passe sans être touché (un flux lossless reste lossless).</string>
     <string name="equalizer_preset">Préréglage</string>
@@ -652,9 +655,44 @@
     <string name="offline_banner_title">Hors ligne</string>
     <string name="offline_banner_detail">Seule la musique téléchargée est lue. Touchez un morceau téléchargé, ou reconnectez-vous.</string>
     <string name="settings_storage_downloads_title">Téléchargements</string>
-    <string name="settings_storage_downloads_detail">%1$d morceaux · %2$s</string>
+    <string name="settings_storage_downloads_detail">Morceaux : %1$d · %2$s</string>
     <string name="settings_storage_cache_title">Cache</string>
     <string name="settings_storage_cache_clear">Vider le cache</string>
     <string name="settings_storage_cache_cleared">Cache vidé</string>
     <string name="settings_storage_free_title">Espace libre</string>
+
+    <!-- Serveur : formulaire et erreurs -->
+    <string name="server_title">Serveur</string>
+    <string name="server_no_server">Aucun serveur configuré</string>
+    <string name="server_form_url">Adresse du serveur</string>
+    <string name="server_form_username">Nom d\'utilisateur</string>
+    <string name="server_form_password">Mot de passe / mot de passe d\'application</string>
+    <string name="server_form_api_key">Clé API (facultatif)</string>
+    <string name="server_form_api_key_detail">Uniquement pour les serveurs qui annoncent la connexion par clé API OpenSubsonic ; elle remplace le mot de passe.</string>
+    <string name="server_form_http_warning">HTTP envoie le mot de passe et le jeton en clair sur le réseau. Utilisez HTTPS quand le serveur le prend en charge.</string>
+    <string name="server_form_connect">Se connecter</string>
+    <string name="server_form_cancel">Annuler</string>
+    <string name="server_form_fill_required">Renseignez l\'adresse du serveur, le nom d\'utilisateur et le mot de passe.</string>
+    <string name="server_error_auth">Nom d\'utilisateur ou mot de passe incorrect.</string>
+    <string name="server_error_not_found">Le serveur n\'a pas trouvé cet élément.</string>
+    <string name="server_error_not_subsonic">Cette adresse ne ressemble pas à un serveur Subsonic.</string>
+    <string name="server_error_unsupported">Ce serveur ne prend pas en charge %1$s.</string>
+    <string name="server_error_refused">Le serveur a refusé la requête.</string>
+    <string name="server_error_credentials">Le serveur a refusé les identifiants.</string>
+    <string name="server_error_rate_limited">Le serveur limite les requêtes. Réessayez dans une minute.</string>
+    <string name="server_error_internal">Le serveur a une erreur interne (%1$d).</string>
+    <string name="server_error_http">Le serveur a répondu par une erreur (%1$d).</string>
+    <string name="server_error_unreachable">Impossible de joindre le serveur. Vérifiez l\'adresse et le réseau.</string>
+    <string name="server_error_generic">Impossible de se connecter au serveur.</string>
+    <string name="server_connect_title">Connectez votre serveur</string>
+    <string name="server_connect_subtitle">Subsonic / OpenSubsonic — Jellyfin + Subfin ou Navidrome.</string>
+    <string name="upload_settings_connect">Se connecter</string>
+    <string name="upload_settings_reconnect">Se reconnecter</string>
+    <string name="tls_reset_confirm">Oublier le certificat épinglé ? La prochaine connexion fera confiance au certificat que le serveur présente.</string>
+    <string name="tls_reset_confirm_button">Réinitialiser</string>
+    <string name="settings_storage_cache_clear_confirm">Vider le cache ? Les pochettes et fichiers temporaires sont supprimés ; les téléchargements restent.</string>
+    <string name="accessibility_seek">Position</string>
+    <string name="accessibility_volume">Volume</string>
+    <string name="upload_settings_not_set">Facultatif · non configuré</string>
+    <string name="local_files_connect_upload">Connecter le service d’envoi</string>
 </resources>

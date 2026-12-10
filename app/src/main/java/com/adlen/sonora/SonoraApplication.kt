@@ -26,6 +26,8 @@ class SonoraApplication : Application() {
         // Spotify session (hidden Web Player + API), caches, downloads, data saver.
         Graph.init(this)
         SongPlayer.attachEngine(Graph.currentSongState)
+        // The Wear companion: what is playing on the wrist, and its buttons back here.
+        com.adlen.sonora.app.data.wear.WearBridge.start(this)
         // Headphones or Bluetooth gone: pause rather than play on the speaker.
         com.adlen.sonora.app.di.NoisyAudio.register(this)
         // Downloaded songs are no longer reported to Spotify: drop the old report queue,
@@ -36,21 +38,16 @@ class SonoraApplication : Application() {
                 AutoBrowser.children(context, parentId)
             override suspend fun search(query: String): List<MediaBrowserCompat.MediaItem> = AutoBrowser.search(query)
         }
-        // The report's header: the extensions installed, with their versions.
+        // The report's header: the server type and its OpenSubsonic extensions.
         com.adlen.sonora.host.android.Logbook.headerExtras = {
-            val all = com.adlen.sonora.app.extensions.Extensions.registry.value.extensions
-            val server = com.adlen.sonora.host.android.SonoraRuntime.subsonicApi?.capabilities?.value?.let { caps ->
-                "server" to buildString {
+            com.adlen.sonora.host.android.SonoraRuntime.subsonicApi?.capabilities?.value?.let { caps ->
+                listOf("server" to buildString {
                     append(caps.label)
                     if (caps.extensions.isNotEmpty()) {
                         append(" · ").append(caps.extensions.sorted().joinToString(", "))
                     }
-                }
-            }
-            listOfNotNull(server) +
-                listOf("extensions" to (all.joinToString { "${it.id} ${it.version}${if (it.enabled) "" else " (off)"}" }.ifEmpty { "none" })) +
-                // The last plays through the extensions, newest first, masked (no query strings, headers or stored values).
-                com.adlen.sonora.app.extensions.Extensions.attempts.last().map { "play attempt" to it.summary() }
+                })
+            }.orEmpty()
         }
         prefetch()
     }

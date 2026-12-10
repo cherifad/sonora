@@ -31,8 +31,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -86,6 +89,8 @@ import com.adlen.sonora.app.ui.navigation.albumRoute
 import com.adlen.sonora.app.ui.navigation.artistRoute
 import com.adlen.sonora.app.ui.navigation.categoryRoute
 import com.adlen.sonora.app.ui.navigation.playlistRoute
+import com.adlen.sonora.app.ui.navigation.requestsRoute
+import com.adlen.sonora.app.ui.navigation.navigateSingleTop
 import com.adlen.sonora.app.ui.navigation.showRoute
 import com.adlen.sonora.app.ui.theme.AppBackground
 import com.adlen.sonora.app.ui.theme.AppPalette
@@ -123,6 +128,14 @@ fun SumUpSearchScreen(
     val context = LocalContext.current
 
     val text = searchViewModel.query
+    // With a DroppedNeedle link (or a DroppedNeedle server) the empty state can hand the same
+    // words to the catalog.
+    val droppedNeedleServer = com.adlen.sonora.app.ui.components.rememberDroppedNeedleServer()
+    val droppedNeedleVersion by com.adlen.sonora.droppedneedle.DroppedNeedleSettings.changes.collectAsState()
+    val droppedNeedleLinked = remember(droppedNeedleVersion) {
+        com.adlen.sonora.droppedneedle.DroppedNeedleSettings.load(context) != null
+    }
+    val droppedNeedle = droppedNeedleServer || droppedNeedleLinked
     // Recents are the *items opened from results* (songs/artists/albums), not the
     // typed queries, and only appear once the user taps into the search bar.
     var searchFocused by remember { mutableStateOf(false) }
@@ -192,6 +205,7 @@ fun SumUpSearchScreen(
             .fillMaxSize()
             .background(Color(AppBackground.toArgb()))
             .statusBarsPadding()
+            .imePadding()
 
     ){
         item{
@@ -319,8 +333,18 @@ fun SumUpSearchScreen(
             // Loading, nothing found and a failure each say what they are (never an empty page).
             if (filter != SearchFilter.Profiles && mixed.isEmpty() && results.shows.isEmpty() && results.episodes.isEmpty()) item {
                 SearchStatus(text, loading, failed) { searchViewModel.retry() }
+                // The library has nothing for this search: ask the catalog for it.
+                if (droppedNeedle && !loading && !failed && filter != SearchFilter.Podcasts && text.trim().length >= 2) {
+                    DroppedNeedleRequestRow(text.trim()) {
+                        dismissKeyboard()
+                        navController.navigateSingleTop(requestsRoute(text.trim()))
+                    }
+                }
             }
             if (filter == SearchFilter.Profiles) {
+                if (profiles.isEmpty()) item {
+                    SearchStatus(text, loading, failed) { searchViewModel.retry() }
+                }
                 items(profiles.size) { i ->
                     val u = profiles[i]
                     SearchProfileRow(u.title, u.images.firstOrNull()?.url) {
@@ -394,17 +418,42 @@ fun SumUpSearchScreen(
                     }, onLongClick = { menuSong = ep })
                 }
             }
-            // What extensions add for this search (search.provide), under Spotify's results.
-            if (filter != SearchFilter.Profiles) item {
-                com.adlen.sonora.app.extensions.ExtensionBlocks(
-                    com.adlen.sonora.extensions.Hook.SEARCH, com.adlen.sonora.extensions.Surface.SEARCH,
-                    kotlinx.serialization.json.buildJsonObject { put("query", kotlinx.serialization.json.JsonPrimitive(text.trim())) }.toString(),
-                    delayMs = 400,
-                )
-            }
             }
         }
 
+    }
+}
+
+/**
+ * The way from "your library has nothing for this" to asking for it: opens Requests on the
+ * same words, where MusicBrainz results can be requested.
+ */
+@Composable
+private fun DroppedNeedleRequestRow(query: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(tone(0xFF2A2A2A))
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = com.adlen.sonora.app.ui.theme.AppAccent)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(
+                stringResource(R.string.droppedneedle_request_missing_title, query),
+                color = AppText,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                stringResource(R.string.droppedneedle_request_missing_detail),
+                color = AppMuted,
+                fontSize = 12.sp,
+            )
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = AppMuted)
     }
 }
 
@@ -460,15 +509,11 @@ private fun SearchFilterChips(selected: SearchFilter, onSelect: (SearchFilter) -
         items(filters.size) { i ->
             val f = filters[i]
             val on = f == selected
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.height(32.dp).clip(RoundedCornerShape(16.dp))
-                    .background(if (on) com.adlen.sonora.app.ui.theme.AppAccent else tone(0xFF2A2A2A))
-                    .pressable(0.96f) { onSelect(if (on && f != SearchFilter.Top) SearchFilter.Top else f) }
-                    .padding(horizontal = 14.dp),
-            ) {
-                Text(stringResource(f.label), color = if (on) Color.Black else AppText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            }
+            com.adlen.sonora.app.ui.components.ClassicChip(
+                label = stringResource(f.label),
+                selected = on,
+                onClick = { onSelect(if (on && f != SearchFilter.Top) SearchFilter.Top else f) },
+            )
         }
     }
 }

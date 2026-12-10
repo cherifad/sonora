@@ -20,6 +20,7 @@ android {
 dependencies {
     api(project(":api-spotify"))
     api(project(":api-subsonic"))
+    api(project(":api-droppedneedle"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.media)

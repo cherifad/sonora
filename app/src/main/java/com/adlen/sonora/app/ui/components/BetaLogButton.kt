@@ -131,7 +131,6 @@ private const val HOLD_MS = 900
 
 @Composable
 private fun LogsDialog(onDismiss: () -> Unit) {
-    com.adlen.sonora.app.extensions.ProtectedSurfaceEffect(com.adlen.sonora.extensions.ProtectedSurface.REPORT)
     val context = LocalContext.current
     var text by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { text = BetaLogs.recent() }

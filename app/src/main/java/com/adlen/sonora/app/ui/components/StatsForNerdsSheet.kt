@@ -30,8 +30,6 @@ import com.adlen.sonora.app.data.preferences.StreamingQuality
 import com.adlen.sonora.app.di.ConnectMirror
 import com.adlen.sonora.app.di.LocalPlayer
 import com.adlen.sonora.app.di.SongPlayer
-import com.adlen.sonora.app.extensions.ExtensionAudio
-import com.adlen.sonora.app.extensions.Extensions
 import com.adlen.sonora.app.ui.theme.AppMuted
 import com.adlen.sonora.app.ui.theme.AppText
 import com.adlen.sonora.app.ui.theme.tone
@@ -92,21 +90,13 @@ internal object NerdStats {
         val rows = ArrayList<Pair<String, String>>()
         fun row(label: Int, value: String?) { if (!value.isNullOrBlank()) rows += c.getString(label) to value }
         val t = LocalPlayer.current()
-        val id = t?.uri?.takeIf { it.scheme == ExtensionAudio.SCHEME }?.lastPathSegment
         val download = t?.let { OfflineStore.byLocalId(it.id) }
-        // The source, as the player's source line and the "why" page know it.
         row(R.string.nerd_source, when {
-            id != null -> ExtensionAudio.streamedBy(t)?.let { c.getString(R.string.nerd_source_extension, it) } ?: c.getString(R.string.nerd_source_extension_waiting)
             download != null -> c.getString(R.string.nerd_source_download, listOfNotNull(download.file.substringAfterLast('.', "").uppercase().ifBlank { null },
-                download.source.ifBlank { null }, download.providerId?.let { Extensions.registry.value.find(it)?.name }).joinToString(" · "))
+                download.source.ifBlank { null }, download.providerId).joinToString(" · "))
             t != null -> c.getString(R.string.nerd_source_file)
             else -> null
         })
-        val stream = id?.let(ExtensionAudio::streamOf)
-        row(R.string.nerd_delivery, id?.let(ExtensionAudio::deliveryOf))
-        row(R.string.nerd_announced, id?.let(ExtensionAudio::qualityOf))
-        // The extension's own quality setting (manifest role quality) when it played or fetched the song.
-        row(R.string.nerd_ext_quality, id?.let { Extensions.attempts.latest(it)?.sourceQuality } ?: download?.extensionQuality)
         val f = LocalPlayer.audioFormat()
         if (f == null) {
             if (!CastPlayback.active) row(R.string.nerd_codec, c.getString(R.string.nerd_format_unknown))
@@ -116,7 +106,7 @@ internal object NerdStats {
             row(R.string.nerd_codec, mime?.let { codecName(it) + codecs + (if (it.contains('/')) " · $it" else "") })
             row(R.string.nerd_container, f.containerMimeType)
             row(R.string.nerd_sample_rate, f.sampleRate.takeIf { it > 0 }?.let(::khz))
-            row(R.string.nerd_bit_depth, bits(c, f.pcmEncoding) ?: stream?.bitDepth?.let { c.getString(R.string.nerd_bit_depth_announced, it) })
+            row(R.string.nerd_bit_depth, bits(c, f.pcmEncoding))
             row(R.string.nerd_channels, f.channelCount.takeIf { it > 0 }?.toString())
         }
         val kbps = (f?.bitrate?.takeIf { it > 0 } ?: f?.averageBitrate?.takeIf { it > 0 })?.let { c.getString(R.string.nerd_bitrate_value, it / 1000) }
@@ -191,12 +181,7 @@ internal object NerdStats {
         }
         val page = com.adlen.sonora.host.android.SonoraRuntime.spotify.player
         rows += c.getString(R.string.nerd_device) to c.getString(R.string.nerd_device_this_phone)
-        val extension = Extensions.mirrorBy.value
-        rows += c.getString(R.string.nerd_mirror) to when {
-            extension != null -> c.getString(R.string.nerd_mirror_extension, extension)
-            ConnectMirror.running -> c.getString(R.string.nerd_mirror_on)
-            else -> c.getString(R.string.nerd_mirror_off)
-        }
+        rows += c.getString(R.string.nerd_mirror) to if (ConnectMirror.running) c.getString(R.string.nerd_mirror_on) else c.getString(R.string.nerd_mirror_off)
         // The level the page is given (the lowest one while it only mirrors), and what it says it plays aloud.
         rows += c.getString(R.string.nerd_requested) to c.getString(streamingLabel(StreamingQuality.of(page.streamingLevel)))
         if (!local) {

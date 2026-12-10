@@ -115,7 +115,7 @@ object AppShuffle {
                 val now = SongPlayer.nowPlaying.value
                 if (now.contextUri != was || !now.uri.startsWith(TRACK)) return@whenPlaying false
                 com.adlen.sonora.host.android.Logbook.log("shuffle: Sonora's off, $was back in its order")
-                SongPlayer.playSong(now.uri, contextUri = was, order = back, positionMs = SongPlayer.getCurrentPosition(), askExtensions = false)
+                SongPlayer.playSong(now.uri, contextUri = was, order = back, positionMs = SongPlayer.getCurrentPosition(), )
                 true
             }
             return true
@@ -185,7 +185,7 @@ object AppShuffle {
         SongPlayer.setPageShuffle(false)
         state.shuffle.value = true
         state.updateQueue(dealt.mapNotNull(songs::get))
-        SongPlayer.playSong(song.url, contextUri = uri, order = dealt, positionMs = positionMs, askExtensions = false)
+        SongPlayer.playSong(song.url, contextUri = uri, order = dealt, positionMs = positionMs, )
         return true
     }
 

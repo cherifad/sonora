@@ -124,8 +124,6 @@ android {
 
 dependencies {
     implementation(project(":host-android"))
-    // Third-party extensions: the sandbox (Rhino), manifests, packages and catalogues.
-    implementation(project(":extensions"))
     // Jam: scan the invite QR code (Google code scanner, no camera permission).
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     testImplementation("junit:junit:4.13.2")
@@ -164,6 +162,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0")
     implementation("com.github.bumptech.glide:compose:1.0.0-beta01")
     implementation("androidx.palette:palette-ktx:1.0.0")
+    // The Wear companion: state and commands over the Data Layer.
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
+    implementation("androidx.biometric:biometric:1.1.0")
     // Frosted (blurred) bars of the Immersive look. Apache-2.0.
     implementation("dev.chrisbanes.haze:haze:1.3.1")
     // MediaTransferReceiver: lets the system output switcher transfer to our Connect routes

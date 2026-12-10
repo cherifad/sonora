@@ -1,71 +1,68 @@
-# Compatibilité Navidrome (API Subsonic)
+# Navidrome compatibility (Subsonic API)
 
-Revue du client contre la documentation développeur de Navidrome
+Review of the client against Navidrome's developer documentation
 ([`subsonic-api.md`](https://github.com/navidrome/website/blob/master/content/en/docs/developers/subsonic-api.md),
 [`adding-apps.md`](https://github.com/navidrome/website/blob/master/content/en/docs/developers/adding-apps.md)),
-testée contre Navidrome **0.64.2** (sans ffmpeg) sur `10.0.2.2:4533`.
+tested against Navidrome **0.64.2** (without ffmpeg) on `10.0.2.2:4533`.
 
-## Points de l'API utilisés
+## API endpoints used
 
-| Endpoint | Usage | État |
+| Endpoint | Use | State |
 |---|---|---|
-| `ping` | test de connexion (onboarding) | ✅ |
-| `getAlbumList2` | accueil (`newest`, `frequent`, `recent`), bibliothèque (`alphabeticalByName`) | ✅ types supportés |
-| `getArtists` | index des artistes (index → artistes) | ✅ |
+| `ping` | connection test (onboarding) | ✅ |
+| `getAlbumList2` | home (`newest`, `frequent`, `recent`), library (`alphabeticalByName`) | ✅ supported types |
+| `getArtists` | artist index (index → artists) | ✅ |
 | `getArtist`, `getAlbum`, `getSong` | pages | ✅ |
-| `getTopSongs`, `getArtistInfo2` | bio et titres populaires | ✅ (dégradé : sans Last.fm, réponse vide) |
-| `search3` | recherche | ✅ requêtes simples, sans Lucene |
+| `getTopSongs`, `getArtistInfo2` | biography and popular tracks | ✅ (degraded: without Last.fm the answer is empty) |
+| `search3` | search | ✅ plain queries, no Lucene |
 | `getPlaylist`, `createPlaylist`, `updatePlaylist`, `deletePlaylist` | playlists | ✅ |
-| `getStarred2`, `star`, `unstar` | favoris | ✅ |
+| `getStarred2`, `star`, `unstar` | favourites | ✅ |
 | `getGenres` | genres | ✅ |
-| `getAlbumList2?type=byGenre`, `getSongsByGenre` | pages genre (albums + titres) | ✅ |
-| `getRandomSongs`, `getSimilarSongs2` | « For you », radio et « More like this » | ✅ |
-| `setRating` | notes 0..5 (`userRating` en lecture) | ✅ |
-| `getOpenSubsonicExtensions` | sonde de capacités (une fois par session) | ✅ |
-| `getBookmarks`, `createBookmark`, `deleteBookmark` | signets | ✅ |
-| `getShares`, `createShare`, `deleteShare` | partages (lien copié depuis la fiche du titre) | ✅ |
-| `getScanStatus`, `startScan` | état du scan et « Scan now » dans Settings | ✅ |
-| `getNowPlaying`, `getAvatar` | now playing du serveur, avatar du compte | ✅ |
-| champ `replayGain` | normalisation (piste ou album, plafonnée par le peak) | ✅ |
-| `getLyricsBySongId`, `getLyrics` | paroles | ✅ OpenSubsonic puis repli |
-| `stream` (+ `format`, `maxBitRate`) | lecture et téléchargements | ✅ |
-| `getCoverArt` | pochettes | ✅ |
-| `scrobble` | « en cours » et écoute | ✅ `submission=false` puis `true` |
-| `savePlayQueue`, `getPlayQueue` | file persistée au serveur | ✅ |
+| `getAlbumList2?type=byGenre`, `getSongsByGenre` | genre pages (albums + tracks) | ✅ |
+| `getRandomSongs`, `getSimilarSongs2` | "For you", radio and "More like this" | ✅ |
+| `setRating` | ratings 0..5 (`userRating` when reading) | ✅ |
+| `getOpenSubsonicExtensions` | capability probe (once per session) | ✅ |
+| `getBookmarks`, `createBookmark`, `deleteBookmark` | bookmarks | ✅ |
+| `getShares`, `createShare`, `deleteShare` | share links (copied from the track page) | ✅ |
+| `getScanStatus`, `startScan` | scan status and "Scan now" in Settings | ✅ |
+| `getNowPlaying`, `getAvatar` | the server's now playing, the account avatar | ✅ |
+| `replayGain` field | normalisation (track or album, capped by the peak) | ✅ |
+| `getLyricsBySongId`, `getLyrics` | lyrics | ✅ OpenSubsonic first, then fallback |
+| `stream` (+ `format`, `maxBitRate`) | playback and downloads | ✅ |
+| `getCoverArt` | artwork | ✅ |
+| `scrobble` | "now playing" and the listen | ✅ `submission=false` then `true` |
+| `savePlayQueue`, `getPlayQueue` | queue kept on the server | ✅ |
 
-## Spécificités Navidrome prises en compte
+## Navidrome specifics taken into account
 
-- **Les IDs sont des chaînes** (MD5/UUID) : elles ne sont jamais converties en entier ; l'app
-  calcule un `Int` de ligne à partir du hash de la chaîne (`stableId`), pas de l'ID serveur.
-- **`scrobble`** : Navidrome ne compte une écoute que sur `submission=true`. L'app envoie
-  `submission=false` au démarrage, puis `true` à `min(durée/2, 4 min)`.
-- **`getPlayQueue.current`** est une chaîne, pas un entier : lu avec `optString`.
-- **`search3`** : l'app n'envoie que des requêtes simples (pas de syntaxe Lucene).
-- **`getIndexes` / `getMusicDirectory`** : non utilisés (Navidrome ne fait que simuler une
-  arborescence).
-- **`getTopSongs` / `getArtistInfo2`** : nécessitent Last.fm ; les appels passent par
-  `callOptional` (un endpoint refusé est mémorisé) et retombent sur les albums de l'artiste /
-  une bio vide, donc sans erreur visible.
-- **Téléchargements** : `stream` avec `format`/`maxBitRate` selon la qualité ; si le serveur ne
-  sait pas transcoder (ffmpeg absent), l'app **retombe sur le fichier original** — vérifié sur
-  le Navidrome de test.
-- **Multi-bibliothèques** : tout ce que l'utilisateur peut voir est listé ; pas de sélecteur de
-  « music folder ».
+- **IDs are strings** (MD5/UUID): they are never converted to an integer; the app derives a row
+  `Int` from the string's hash (`stableId`), not from the server ID.
+- **`scrobble`**: Navidrome counts a listen only on `submission=true`. The app sends
+  `submission=false` at the start, then `true` at `min(duration/2, 4 min)`.
+- **`getPlayQueue.current`** is a string, not an integer: read with `optString`.
+- **`search3`**: the app only sends plain queries (no Lucene syntax).
+- **`getIndexes` / `getMusicDirectory`**: unused (Navidrome only simulates a tree).
+- **`getTopSongs` / `getArtistInfo2`**: need Last.fm; the calls go through `callOptional` (a refused
+  endpoint is remembered) and fall back to the artist's albums / an empty biography, so no visible
+  error.
+- **Downloads**: `stream` with `format`/`maxBitRate` according to the quality; when the server
+  cannot transcode (no ffmpeg), the app **falls back to the original file** — verified on the test
+  Navidrome.
+- **Multiple libraries**: everything the user can see is listed; there is no "music folder"
+  selector.
 
-## Écarts connus (non bloquants)
+## Known gaps (not blockers)
 
-- **Authentification par API key** : implémentée quand le serveur annonce
-  `apiKeyAuthentication` (champ optionnel dans l'écran serveur) ; le token `u`/`t`/`s` reste le
-  défaut.
-- **`getOpenSubsonicExtensions`** : sonde de capacités au démarrage, mise en cache et
-  réinitialisée quand le serveur change.
-- **`getMusicFolders`** : non utilisé (tout est fusionné) ; un sélecteur de bibliothèque
-  reste à faire pour les serveurs multi-dossiers.
-- **Multi-bibliothèques** : pas de sélecteur de « music folder ».
+- **API-key authentication**: implemented when the server advertises `apiKeyAuthentication` (an
+  optional field on the server screen); the `u`/`t`/`s` token remains the default.
+- **`getOpenSubsonicExtensions`**: capability probe at start-up, cached and reset when the server
+  changes.
+- **`getMusicFolders`**: unused (everything is merged); a library selector remains to be done for
+  servers with several folders.
+- **Multiple libraries**: no "music folder" selector.
 
-## Catalogue des clients Navidrome
+## Navidrome's client catalogue
 
-L'app pourra être proposée au
-[catalogue](https://www.navidrome.org/apps/) quand le dépôt sera public : il faut soit un dépôt
-open source avec **≥ 15 étoiles**, soit une fiche sur un store ; les captures doivent être en
-WebP (≤ 1200 px). À faire au moment de la publication (M6/M7).
+The app can be submitted to the [catalogue](https://www.navidrome.org/apps/) once the repository is
+public: it needs either an open-source repository with **≥ 15 stars**, or a store listing; the
+screenshots must be WebP (≤ 1200 px). Do it at publication time (M6/M7).

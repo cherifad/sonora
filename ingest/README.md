@@ -8,6 +8,10 @@ Navidrome has no upload by design, and Jellyfin expects files in a scanned folde
 > user-facing guide, including security, dedup rules and known limits, is
 > [`docs/INGEST.md`](../docs/INGEST.md).
 
+The service only accepts files whose embedded title/artist/album match the upload, that carry
+an embedded cover, and whose recording MusicBrainz knows; anything else comes back
+`needs_review` instead of entering the library.
+
 The service receives the file, validates it, deduplicates it, writes it into the music
 folder, triggers the library scan and returns the server track id. The app can then mark
 the local copy as uploaded and, after verification, delete it.
@@ -63,7 +67,7 @@ environment:
   SCAN_URL: http://jellyfin:8096
   SCAN_API_KEY: "<Jellyfin API key>"
   # Verification goes through the Subsonic/Subfin endpoint:
-  SUBSONIC_URL: http://jellyfin:8096/subfin
+  SUBSONIC_URL: http://jellyfin:8096
   SCAN_USER: "<Subfin user>"
   SCAN_PASSWORD: "<Subfin password>"
 ```
@@ -85,9 +89,34 @@ environment:
 | `SCAN_USER` / `SCAN_PASSWORD` | — | Subsonic token auth |
 | `SCAN_API_KEY` | — | Jellyfin API key |
 | `MAX_UPLOAD_BYTES` | 4 GiB | Per-file limit |
+| `SKIP_AUDIO_VALIDATION` | `false` | Skip ffprobe entirely (no duration, tag or cover check) |
+| `REQUIRE_TAGS` | `true` | Embedded title/artist/album must match the upload metadata |
+| `REQUIRE_COVER_ART` | `true` | The file must carry an embedded cover picture |
+| `VERIFY_MUSICBRAINZ` | `true` | Ask MusicBrainz before accepting a new recording |
+| `ACOUSTID_API_KEY` | — | AcoustID key: check the audio itself, not only its tags |
+| `ACOUSTID_MIN_SCORE` | `0.6` | Below this AcoustID score, the answer is ignored |
+| `MUSICBRAINZ_URL` | `https://musicbrainz.org/ws/2` | MusicBrainz API base |
+| `MUSICBRAINZ_USER_AGENT` | `sonora-ingest/1.0 (…)` | User-Agent MusicBrainz requires |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `LOG_FORMAT` | `text` | `text` for people, `json` for a log collector |
 
 The service has **no TLS of its own**: put it behind Caddy/Traefik or run it on a trusted
 LAN. Never expose it directly to the internet.
+
+## Logs
+
+The service logs one line per event to stdout, which is what the container log shows:
+
+```bash
+docker compose logs -f ingest
+docker compose logs --tail 200 ingest | grep 3f2a9c11   # one upload, by its id
+```
+
+`LOG_LEVEL=debug` adds every request, each chunk, the MusicBrainz query and the reason a scan
+is still pending; `LOG_FORMAT=json` gives one object per line for Loki/ELK. Every answer
+carries an `X-Request-Id` header, the `req=` of its `http` line. Secrets are never printed
+(the token appears as `te…56`). The user-facing guide has the full level table:
+[`docs/INGEST.md`](../docs/INGEST.md#logs).
 
 ## API
 

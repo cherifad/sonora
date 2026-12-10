@@ -1,5 +1,6 @@
 package com.adlen.sonora.app.di
 
+import com.adlen.sonora.audio.CrossfadeRamp
 import com.adlen.sonora.audio.EqualizerProcessor
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -69,7 +70,7 @@ object LocalPlayer {
         .setHandleAudioBecomingNoisy(main)
         // Downloaded songs are encrypted files: the player reads them through the decrypting source.
         .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
-            com.adlen.sonora.app.data.offline.OfflineCrypto.Factory(Graph.app)).setLoadErrorHandlingPolicy(NoAudioNotRetried))
+            com.adlen.sonora.app.data.offline.OfflineCrypto.Factory(Graph.app)))
         .build()
         // The speed and the silence skipping of the settings (the fading-out copy too: both are heard).
         .also(::tune)
@@ -161,37 +162,10 @@ object LocalPlayer {
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                     log("error ${error.errorCodeName}: ${generic(error.cause?.toString() ?: error.message.orEmpty())}")
                     val item = p.currentMediaItem?.localConfiguration?.uri ?: return
-                    if (item.scheme == com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME) com.adlen.sonora.app.extensions.Extensions.noteAttempt(item.lastPathSegment) { it.copy(error = "${error.errorCodeName}: ${error.cause ?: error.message.orEmpty()}") }
                     // A file that is gone (a download deleted while the queue played): never left stopped on it.
-                    if (item.scheme != com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME && DeletedDownloads.isMissingFile(error.errorCode, error.cause)) return fileGone(p, item)
-                    if (item.scheme != com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME) return
+                    if (DeletedDownloads.isMissingFile(error.errorCode, error.cause)) return fileGone(p, item)
                     val t = current() ?: return
-                    val noAudio = com.adlen.sonora.app.extensions.AudioRoute.isNoAudio(error)
-                    // No extension had it (the data source already asked twice): Spotify, no new ask.
-                    val again = errors.alreadyRetried(item.toString())
-                    if (!noAudio && !again) {
-                        log("${t.title}: the stream failed, the extensions are asked again once")
-                        val at = p.currentPosition
-                        prefetch.launch {
-                            runCatching { com.adlen.sonora.app.extensions.ExtensionAudio.resolve(item, again = true) }
-                            handler.post { if (exo === p && p.currentMediaItem?.localConfiguration?.uri == item) { p.prepare(); p.seekTo(at); p.play() } }
-                        }
-                        return
-                    }
-                    if (SongPlayer.playUnavailableOnSpotify(t, p.currentPosition)) return
-                    when (errors.failed(item.toString(), p.hasNextMediaItem())) {
-                        StreamErrors.Step.SKIP -> {
-                            log("skipped ${t.title}: no extension had it and Spotify cannot play it now")
-                            android.widget.Toast.makeText(Graph.app, Graph.app.getString(com.adlen.sonora.engine.R.string.song_unavailable_skipped, t.title), android.widget.Toast.LENGTH_SHORT).show()
-                            p.seekToNextMediaItem()
-                            p.prepare()
-                            p.play()
-                        }
-                        else -> {
-                            log("stopped on ${t.title}: it cannot be played, and the songs after it failed too or none follows")
-                            android.widget.Toast.makeText(Graph.app, Graph.app.getString(com.adlen.sonora.engine.R.string.song_unavailable, t.title), android.widget.Toast.LENGTH_LONG).show()
-                        }
-                    }
+                    android.widget.Toast.makeText(Graph.app, Graph.app.getString(com.adlen.sonora.engine.R.string.song_unavailable, t.title), android.widget.Toast.LENGTH_LONG).show()
                 }
             })
             exo = p
@@ -199,87 +173,17 @@ object LocalPlayer {
             setRepeatMode(SongPlayer.repeatMode.value)
         }
 
-    /**
-     * The player's load errors: a song no extension gave usable audio for fails at once (each
-     * retry would ask the extensions again, five asks in two seconds were seen); others as usual.
-     */
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    private object NoAudioNotRetried : androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy() {
-        override fun getRetryDelayMsFor(info: androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo): Long =
-            if (com.adlen.sonora.app.extensions.AudioRoute.isNoAudio(info.exception)) C.TIME_UNSET else super.getRetryDelayMsFor(info)
-    }
-
     private val prefetch = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
     private var ahead: kotlinx.coroutines.Job? = null
 
-    /**
-     * Resolves the next item's audio ahead (ExtensionAudio keeps the answer for its data source),
-     * and reads its start: the first bytes of a url (StreamHead), the index and first segment of a
-     * DASH answer, so a skip starts at once. Off a metered network only, apart from the answer
-     * and the DASH index; the next song changing abandons it.
-     */
-    private fun prefetchNext(p: ExoPlayer) {
-        ahead?.cancel()
-        val i = p.nextMediaItemIndex
-        if (i == C.INDEX_UNSET) return
-        val uri = p.getMediaItemAt(i).localConfiguration?.uri ?: return
-        if (uri.scheme != com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME) return
-        ahead = prefetch.launch {
-            // Not at once: a song skipped in its first seconds would have cost its source an ask
-            // for nothing, and sources limit how often they are asked (the song is asked anyway
-            // when it starts).
-            kotlinx.coroutines.delay(AHEAD_DELAY_MS)
-            runCatching {
-                val s = com.adlen.sonora.app.extensions.ExtensionAudio.resolve(uri, ahead = true) ?: return@launch
-                val cheap = !com.adlen.sonora.app.data.DataSaver.metered
-                if (s.manifest != null) {
-                    val live = com.adlen.sonora.app.data.offline.DashLive.open(s.manifest!!, s.headers, com.adlen.sonora.app.data.offline.OfflineDownloader.DownloadUa)
-                    if (cheap && isActive) live.warm()
-                } else if (cheap && isActive) {
-                    com.adlen.sonora.app.data.offline.StreamHead.fetch(uri.lastPathSegment.orEmpty(), s.url, s.headers,
-                        System.currentTimeMillis() + s.keepMs(HEAD_KEEP_MS)) { isActive }
-                }
-            }
-        }
-    }
+    /** Nothing to resolve ahead: files and downloads open from disk. */
+    private fun prefetchNext(@Suppress("UNUSED_PARAMETER") p: ExoPlayer) {}
 
     private const val AHEAD_DELAY_MS = 10_000L
 
-    /**
-     * The audio-source extensions changed (see SongPlayer.audioSourcesChanged): the next song is
-     * asked again ahead, and a song the queue stopped on for want of a source is tried again.
-     */
-    fun sourcesChanged() {
-        val p = exo ?: return
-        if (CastPlayback.active) return
-        errors.played()
-        val item = p.currentMediaItem?.localConfiguration?.uri
-        if (p.playerError != null && item?.scheme == com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME) {
-            log("${current()?.title}: the audio sources changed, asked again")
-            p.prepare(); p.play()
-        }
-        prefetchNext(p)
-    }
-
-    /**
-     * The song playing opened again where it is: its audio is read anew from the answer kept for it
-     * (another source was picked for it in the player, see SongPlayer.switchSource). The queue, the
-     * shuffle, the repeat and play or pause stay. False: nothing an extension streams plays here.
-     */
-    fun reopen(): Boolean {
-        val p = exo ?: return false
-        if (CastPlayback.active || !active.value) return false
-        if (p.currentMediaItem?.localConfiguration?.uri?.scheme != com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME) return false
-        if (outgoing != null) endFade()
-        val at = p.currentPosition
-        log("${current()?.title}: another source picked, opened again at $at ms")
-        errors.played()
-        p.stop()
-        p.seekTo(p.currentMediaItemIndex, at)
-        p.prepare()
-        return true
-    }
+    /** Nothing streams from an extension any more: a local song is never reopened elsewhere. */
+    fun reopen(): Boolean = false
 
     /** The downloads deleted during this session, by file: the song each one is (see [downloadsDeleted]). */
     private val deletedDownloads = HashMap<String, com.adlen.sonora.app.data.entity.SongsModel>()
@@ -298,10 +202,9 @@ object LocalPlayer {
         val plan = DeletedDownloads.plan(tracks.map { t -> gone[t.uri.toString()]?.spotifyTrackId }, cur,
             com.adlen.sonora.app.data.offline.OfflineStore.isOnline(Graph.app))
         if (plan.all { it == DeletedDownloads.Fix.KEEP }) return
-        var streamed = 0; var dropped = 0; var droppedBefore = 0
+        var dropped = 0; var droppedBefore = 0
         for (i in plan.indices.reversed()) when (plan[i]) {
-            DeletedDownloads.Fix.STREAM -> { swap(p, i, com.adlen.sonora.app.extensions.ExtensionAudio.localTrack(gone.getValue(tracks[i].uri.toString()))); streamed++ }
-            DeletedDownloads.Fix.DROP -> {
+            DeletedDownloads.Fix.STREAM, DeletedDownloads.Fix.DROP -> {
                 p.removeMediaItem(i)
                 val t = tracks.removeAt(i)
                 queued -= t; radioSongs -= t
@@ -311,7 +214,7 @@ object LocalPlayer {
             DeletedDownloads.Fix.KEEP -> Unit
         }
         if (noFadeFor >= 0) noFadeFor -= droppedBefore
-        log("downloads deleted while playing: $streamed songs of the queue play from their source, $dropped left out (offline or no id); ${current()?.title} ends from its open file")
+        log("downloads deleted while playing: $dropped songs of the queue left out; ${current()?.title} ends from its open file")
         prefetchNext(p); continueIfLast(p)
         publish()
     }
@@ -336,16 +239,6 @@ object LocalPlayer {
     private fun fileGone(p: ExoPlayer, uri: android.net.Uri) {
         val i = p.currentMediaItemIndex
         val t = tracks.getOrNull(i) ?: return
-        val song = deletedDownloads[uri.toString()]
-            ?.takeIf { it.spotifyTrackId.isNotBlank() && com.adlen.sonora.app.data.offline.OfflineStore.isOnline(Graph.app) }
-        if (song != null) {
-            log("${t.title}: its download was deleted, it plays from its source")
-            // From where it was (a seek into a song whose file went reopens it).
-            val at = p.currentPosition
-            swap(p, i, com.adlen.sonora.app.extensions.ExtensionAudio.localTrack(song))
-            p.seekTo(i, at); p.prepare(); p.play()
-            return
-        }
         // No retry: a file that is not there will not be on a second open.
         errors.alreadyRetried(uri.toString())
         when (errors.failed(uri.toString(), p.hasNextMediaItem())) {
@@ -545,17 +438,16 @@ object LocalPlayer {
         // screens (and the ear) are still on the one going out: a skip there went two songs on.
         // It lands on the song coming in, at full volume.
         if (outgoing != null && fadeProgress() < 0.5f) {
-            com.adlen.sonora.app.extensions.Extensions.skipAsked("forward")
             log("skip during the crossfade: the song coming in plays")
             return endFade()
         }
         endFade()
         cancelOnce("next")
         exo?.let {
-            if (it.hasNextMediaItem()) { com.adlen.sonora.app.extensions.Extensions.skipAsked("forward"); it.seekToNextMediaItem() }
+            if (it.hasNextMediaItem()) it.seekToNextMediaItem()
             // A queue of one song repeated (see LocalRepeat): Next plays it again, as the queue's wrap would.
-            else if (repeat == LocalRepeat.ALL) { com.adlen.sonora.app.extensions.Extensions.skipAsked("forward"); it.seekTo(0, 0L) }
-            else if (atEnd(it)) com.adlen.sonora.app.extensions.Extensions.skipAsked("forward")
+            else if (repeat == LocalRepeat.ALL) it.seekTo(0, 0L)
+            else if (atEnd(it)) Unit
         }
     }
     fun previous() {
@@ -563,14 +455,14 @@ object LocalPlayer {
         cancelOnce("previous")
         exo?.let {
             if (position() > 3000 || !it.hasPreviousMediaItem()) seekTo(0)
-            else { com.adlen.sonora.app.extensions.Extensions.skipAsked("backward"); it.seekToPreviousMediaItem() }
+            else it.seekToPreviousMediaItem()
         }
     }
     /** Back to the song before the current one, wherever this one is (a previous asked on another device). */
     fun previousItem() {
         endFade()
         cancelOnce("previous")
-        exo?.let { if (it.hasPreviousMediaItem()) { com.adlen.sonora.app.extensions.Extensions.skipAsked("backward"); it.seekToPreviousMediaItem() } }
+        exo?.let { if (it.hasPreviousMediaItem()) it.seekToPreviousMediaItem() }
     }
 
     /** The Spotify ids of the songs before and after the current one ("" when none or no id). */
@@ -743,61 +635,14 @@ object LocalPlayer {
     /** The Spotify id of a song an extension streams or of a downloaded one, "" for a file of the device. */
     private fun spotifyId(t: LocalTrack?): String = t?.let(::spotifyIdOf).orEmpty()
 
-    /**
-     * The last song of a queue the extensions play started: its song radio (what Spotify's autoplay
-     * goes on with) is asked now, in the background, and added after it, each song asked to the
-     * extensions when it plays as any other, so the queue goes on as Spotify's would.
-     */
-    private fun continueIfLast(p: ExoPlayer) {
-        if (p.mediaItemCount == 0 || p.currentMediaItemIndex != p.mediaItemCount - 1) return
-        val id = spotifyId(current())
-        if (id == radioOf || !com.adlen.sonora.app.extensions.AudioRoute.continues(continues, id,
-                repeatAll = repeat == LocalRepeat.ALL, autoplay = com.adlen.sonora.app.data.preferences.AutoplayPref.on)) return
-        forgetRadio(); radioOf = id
-        radio = prefetch.launch {
-            val songs = runCatching { Graph.api.getRecommendations(listOf(id)) }.getOrDefault(emptyList())
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { radioCame(p, id, songs) }
-        }
-    }
-
-    private fun radioCame(p: ExoPlayer, id: String, songs: List<com.adlen.sonora.app.data.entity.SongsModel>) {
-        if (!active.value || radioOf != id) return
-        // Repeat all tapped meanwhile: the queue plays again from its first song instead.
-        if (repeat == LocalRepeat.ALL) { log("song radio not added: repeat all plays the queue again"); forgetRadio(); return }
-        val more = com.adlen.sonora.app.extensions.AudioRoute.continuation(songs, tracks.map(::spotifyId))
-        if (more.isEmpty()) {
-            radioEmpty = true
-            if (moveOnWhenReady) spotifyContinues()
-            return
-        }
-        val added = more.map(com.adlen.sonora.app.extensions.ExtensionAudio::localTrack).let { if (shuffled) it.shuffled() else it }
-        val from = tracks.size
-        // Named after the song it goes on from, as Spotify's song radio is.
-        radioName = Graph.app.getString(com.adlen.sonora.engine.R.string.song_radio_name, tracks.lastOrNull { spotifyId(it) == id }?.title ?: current()?.title.orEmpty())
-        radioSongs += added
-        tracks.addAll(added)
-        p.addMediaItems(added.map(::item))
-        log("queue ended, continuing with ${added.size} songs (song radio)")
-        if (moveOnWhenReady) { moveOnWhenReady = false; skipTo(from) } else prefetchNext(p)
-        publish()
-    }
+    /** Nothing follows the local queue: the songs after it are already in it. */
+    private fun continueIfLast(@Suppress("UNUSED_PARAMETER") p: ExoPlayer) {}
 
     /**
      * No song after the current one (it ended, or Next): its song radio plays, now or when it
      * comes, or Spotify goes on when it had none. False: the queue just ends (see AudioRoute.continues).
      */
-    private fun atEnd(p: ExoPlayer): Boolean {
-        continueIfLast(p)
-        if (radioOf == null || radioOf != spotifyId(current())) return false
-        if (radioEmpty) spotifyContinues() else moveOnWhenReady = true
-        return true
-    }
-
-    private fun spotifyContinues() {
-        moveOnWhenReady = false
-        val t = current() ?: return
-        SongPlayer.continueOnSpotify(t, spotifyId(t))
-    }
+    private fun atEnd(@Suppress("UNUSED_PARAMETER") p: ExoPlayer): Boolean = false
 
     private fun item(t: LocalTrack) = MediaItem.Builder().setUri(t.uri).setMediaId(t.id.toString())
         .setMediaMetadata(MediaMetadata.Builder().setTitle(t.title).setArtist(t.artist).setAlbumTitle(t.album)
@@ -930,8 +775,7 @@ object LocalPlayer {
 
     /** The Spotify id of [t]: a downloaded song's, or the song an extension streams; "" for the phone's own files. */
     fun spotifyIdOf(t: LocalTrack): String =
-        com.adlen.sonora.app.data.offline.OfflineStore.byLocalId(t.id)?.trackId
-            ?: t.uri.takeIf { it.scheme == com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME }?.lastPathSegment.orEmpty()
+        com.adlen.sonora.app.data.offline.OfflineStore.byLocalId(t.id)?.trackId.orEmpty()
 
     fun isPlaying() = if (CastPlayback.active) CastPlayback.isPlaying() else exo?.isPlaying == true
     /** Waiting for audio (a stream that does not keep up, a seek still loading). */
@@ -957,13 +801,7 @@ object LocalPlayer {
     fun describe(): String {
         val t = current() ?: return "nothing"
         val p = exo ?: return "no player"
-        val id = t.uri.lastPathSegment.orEmpty()
-        val what = when {
-            t.uri.scheme == com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME ->
-                "extension ${com.adlen.sonora.app.extensions.ExtensionAudio.providerOf(id) ?: "?"} (${com.adlen.sonora.app.extensions.ExtensionAudio.deliveryOf(id) ?: "not answered"})"
-            com.adlen.sonora.app.data.offline.OfflineStore.byLocalId(t.id) != null -> "download"
-            else -> "file"
-        }
+        val what = if (com.adlen.sonora.app.data.offline.OfflineStore.byLocalId(t.id) != null) "download" else "file"
         val seek = when {
             CastPlayback.active -> "casting"
             p.isCurrentMediaItemSeekable -> "seekable"
@@ -983,12 +821,9 @@ object LocalPlayer {
         val t = current() ?: return
         if (lengthChecked === t) return
         lengthChecked = t
-        // The three lengths, once: the audio's as the player knows it (what seeks and ends go by),
-        // the one the extension announced, and Spotify's.
+        // The two lengths, once: the audio's as the player knows it (what seeks and ends go by), and the song's.
         val audio = p.duration.takeIf { it != C.TIME_UNSET && it > 0 }
-        val announced = t.uri.takeIf { it.scheme == com.adlen.sonora.app.extensions.ExtensionAudio.SCHEME }?.lastPathSegment
-            ?.let(com.adlen.sonora.app.extensions.ExtensionAudio::announcedLengthOf)
-        log("${t.title}: lengths player ${audio ?: "unknown"} ms, extension ${announced?.let { "$it ms" } ?: "none"}, Spotify ${t.durationMs} ms" +
+        log("${t.title}: lengths player ${audio ?: "unknown"} ms, song ${t.durationMs} ms" +
             if (p.isCurrentMediaItemSeekable) "" else ", NOT seekable")
         audio ?: return
         if (t.durationMs > 0 && kotlin.math.abs(audio - t.durationMs) > LENGTH_GAP_MS)
@@ -1064,7 +899,11 @@ object LocalPlayer {
         if (t in queued) playingQueued = t
         exo?.currentMediaItemIndex?.let { cur -> for (i in 0..minOf(cur, tracks.lastIndex)) queued -= tracks[i] }
         if (CastPlayback.active) CastPlayback.follow(t, exo?.currentPosition ?: 0L)
-        SongPlayer.onLocalState(t, playWhenReady(), position(), duration())
+        // At the end of the last song there is nothing left to play: report it paused. Reporting
+        // playWhenReady (still true) left the player showing Pause at 3:21/3:21 forever, with no
+        // next song to move to (reported, and scenario B of tools/pilot.py).
+        val ended = exo?.playbackState == Player.STATE_ENDED
+        SongPlayer.onLocalState(t, playWhenReady() && !ended, position(), duration())
         SongPlayer.onLocalQueue(t, upcoming(), queuedCount())
         QueueSync.localChanged(queuedUris())
     }

@@ -38,6 +38,16 @@ func normalize(s string) string {
 	return strings.Join(strings.Fields(strings.ToLower(strings.TrimSpace(s))), " ")
 }
 
+// artistLike compares two artist names loosely: "A, B" and "A & B" should not fail the
+// embedded-tag check, and MusicBrainz credits sometimes carry a longer name.
+func artistLike(a, b string) bool {
+	na, nb := normalize(a), normalize(b)
+	if na == "" || nb == "" {
+		return false
+	}
+	return na == nb || strings.Contains(na, nb) || strings.Contains(nb, na)
+}
+
 // Upload is one file being received. Status is one of:
 // uploading, verifying, waiting_scan, done, duplicate, needs_review, failed.
 type Upload struct {
@@ -113,6 +123,13 @@ func NewStore(path string) (*Store, error) {
 		s.state.MBID = map[string]string{}
 	}
 	return s, nil
+}
+
+// Counts is the size of the state, for the startup line: how much the service already knows.
+func (s *Store) Counts() (files, uploads int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.state.Files), len(s.state.Uploads)
 }
 
 func (s *Store) saveLocked() error {

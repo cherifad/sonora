@@ -5,6 +5,7 @@ import com.adlen.sonora.app.ui.theme.AppMuted
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,11 +63,18 @@ fun followListRoute(userId: String, followers: Boolean): String =
 @Composable
 fun FollowListScreen(navController: NavController, userId: String, followers: Boolean) {
     var people by remember(userId, followers) { mutableStateOf<List<UserRef>?>(null) }
-    LaunchedEffect(userId, followers) {
+    var failed by remember(userId, followers) { mutableStateOf(false) }
+    var tick by remember(userId, followers) { androidx.compose.runtime.mutableIntStateOf(0) }
+    LaunchedEffect(userId, followers, tick) {
         val uri = "spotify:user:$userId"
-        people = runCatching {
+        failed = false
+        people = null
+        runCatching {
             if (followers) SonoraRuntime.api.users.followers(uri) else SonoraRuntime.api.users.following(uri)
-        }.getOrDefault(emptyList())
+        }.onSuccess { people = it }.onFailure {
+            failed = true
+            people = emptyList()
+        }
     }
     val list = people
     LazyColumn(
@@ -87,6 +95,14 @@ fun FollowListScreen(navController: NavController, userId: String, followers: Bo
         }
         when {
             list == null -> item { com.adlen.sonora.app.ui.components.SkeletonList(count = 8, round = true) }
+            list.isEmpty() && failed -> item {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(stringResource(R.string.home_error), color = AppMuted, fontSize = 15.sp)
+                    androidx.compose.material3.TextButton(onClick = { tick++ }) {
+                        Text(stringResource(R.string.home_retry), color = AppAccent)
+                    }
+                }
+            }
             list.isEmpty() -> item {
                 Text(stringResource(R.string.profile_list_empty), color = AppMuted, fontSize = 15.sp,
                     modifier = Modifier.padding(16.dp))

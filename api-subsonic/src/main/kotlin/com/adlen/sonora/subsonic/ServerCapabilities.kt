@@ -56,6 +56,9 @@ data class ServerCapabilities(
     val isJellyfin: Boolean get() = type?.contains("jellyfin", ignoreCase = true) == true
     val isNavidrome: Boolean get() = type?.contains("navidrome", ignoreCase = true) == true
 
+    /** DroppedNeedle serves OpenSubsonic for playback and a v3 REST API for requests. */
+    val isDroppedNeedle: Boolean get() = type?.contains("droppedneedle", ignoreCase = true) == true
+
     /** A one-line label for Settings / diagnostics. */
     val label: String
         get() = buildString {

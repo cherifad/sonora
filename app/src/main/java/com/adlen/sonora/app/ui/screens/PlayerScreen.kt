@@ -690,10 +690,6 @@ fun PlayerScreen(navController: NavController) {
                     onDevices = { showDevices = true },
                     onQueue = { showQueue = true },
                 )
-                // Buttons from extensions (player.buttons), under the player's own controls.
-                val extTrack = androidx.compose.runtime.remember(songTitle, songSinger) { com.adlen.sonora.app.extensions.Extensions.currentTrack() }
-                com.adlen.sonora.app.extensions.MirrorIndicator()
-                com.adlen.sonora.app.extensions.ExtensionPlayerButtons(extTrack)
                 // 8dp card margin + this = the official 37dp from the buttons' centre to the card.
                 Spacer(modifier = Modifier.height(12.dp))
             }

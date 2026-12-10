@@ -4,6 +4,7 @@ import com.adlen.sonora.app.ui.theme.AppText
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -36,19 +37,20 @@ private val AVATAR_COLORS = listOf(
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun ProfileAvatar(url: String?, name: String?, size: Dp, modifier: Modifier = Modifier) {
-    if (!url.isNullOrBlank()) {
-        GlideImage(
-            transition = CrossFade,
-            model = url, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = modifier.size(size).clip(CircleShape),
-        )
-        return
-    }
     val label = name?.trim().orEmpty()
     val letter = label.firstOrNull()?.uppercaseChar()
     val color = Color(AVATAR_COLORS[(label.hashCode() and Int.MAX_VALUE) % AVATAR_COLORS.size])
+    // The letter stays under the picture: an image that cannot be fetched leaves a readable
+    // avatar instead of an empty disc of the fallback colour.
     Box(modifier.size(size).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
         if (letter != null) Text(letter.toString(), color = AppText, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold)
         else Icon(Icons.Filled.Person, contentDescription = null, tint = AppText, modifier = Modifier.size(size * 0.55f))
+        if (!url.isNullOrBlank()) {
+            GlideImage(
+                transition = CrossFade,
+                model = url, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(CircleShape),
+            )
+        }
     }
 }

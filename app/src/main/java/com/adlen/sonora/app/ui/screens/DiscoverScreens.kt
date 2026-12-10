@@ -32,8 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -268,9 +266,11 @@ fun RecapScreen(navController: NavController) {
             item {
                 Row(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     periods.forEachIndexed { i, (label, _) ->
-                        FilterChip(selected = i == period, onClick = { period = i }, label = { Text(stringResource(label)) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = AppAccent, selectedLabelColor = Color.Black,
-                                labelColor = AppText, containerColor = tone(0xFF2A2A2A)))
+                        com.adlen.sonora.app.ui.components.ClassicChip(
+                            label = stringResource(label),
+                            selected = i == period,
+                            onClick = { period = i },
+                        )
                     }
                 }
             }

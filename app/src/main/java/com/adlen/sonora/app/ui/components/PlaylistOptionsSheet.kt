@@ -172,44 +172,52 @@ fun PlaylistOptionsSheet(
             }
             // The whole playlist into the queue, in its order (a long one is read to its end first).
             QueueListRows(page.uri, page, onDismiss)
+            // Subsonic has no Spotify social layer: no inheritance, invitations, visibility or
+            // profile listing (its backend answers those calls with "" / Unit, so every one of
+            // these rows was a dead end that even reported success). Only show what can work.
+            val social = !com.adlen.sonora.host.android.SonoraRuntime.isSubsonic
             // Every song of this playlist into another one of yours (Web Player: "Add playlist to other playlist").
-            if (page.uri.startsWith("spotify:playlist:")) OptionRow(Icons.Outlined.AddCircleOutline, stringResource(R.string.add_playlist_to_playlist)) { mergingInto = true }
+            if (social && page.uri.startsWith("spotify:playlist:")) OptionRow(Icons.Outlined.AddCircleOutline, stringResource(R.string.add_playlist_to_playlist)) { mergingInto = true }
             if (mine) {
                 onAddSongs?.let { add -> OptionRow(Icons.Outlined.AddCircleOutline, stringResource(R.string.add_songs_title)) { onDismiss(); add() } }
                 OptionRow(Icons.Outlined.Edit, stringResource(R.string.playlist_edit_details)) { editing = true }
-                // Collaborative is not enough: only those who open its invitation link can add songs
-                // (a plain link only shows it). Inviting makes it collaborative, as in the official app.
-                OptionRow(Icons.Outlined.PersonAdd, stringResource(R.string.playlist_invite_collaborators)) {
-                    if (access != PlaylistAccess.COLLABORATIVE) setAccess(PlaylistAccess.COLLABORATIVE)
-                    scope.launch {
-                        val link = runCatching { SonoraRuntime.api.playlists.collaboratorInvite(page.uri) }.getOrNull()
-                        if (link == null) { android.widget.Toast.makeText(context, R.string.playlist_invite_failed, android.widget.Toast.LENGTH_SHORT).show(); return@launch }
-                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                            .putExtra(android.content.Intent.EXTRA_TEXT, context.getString(R.string.playlist_invite_message, page.name, link))
-                        context.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                        onDismiss()
+                if (social) {
+                    // Collaborative is not enough: only those who open its invitation link can add songs
+                    // (a plain link only shows it). Inviting makes it collaborative, as in the official app.
+                    OptionRow(Icons.Outlined.PersonAdd, stringResource(R.string.playlist_invite_collaborators)) {
+                        if (access != PlaylistAccess.COLLABORATIVE) setAccess(PlaylistAccess.COLLABORATIVE)
+                        scope.launch {
+                            val link = runCatching { SonoraRuntime.api.playlists.collaboratorInvite(page.uri) }.getOrNull()
+                            if (link.isNullOrBlank()) { android.widget.Toast.makeText(context, R.string.playlist_invite_failed, android.widget.Toast.LENGTH_SHORT).show(); return@launch }
+                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(android.content.Intent.EXTRA_TEXT, context.getString(R.string.playlist_invite_message, page.name, link))
+                            context.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                            onDismiss()
+                        }
                     }
                 }
                 OptionRow(Icons.Outlined.QrCode2, stringResource(R.string.context_menu_share), onClick = share)
-                // Who sees it: one action naming what it does next (not three choices to read).
-                val a = access
-                fun change(target: PlaylistAccess, said: Int) {
-                    setAccess(target)
-                    android.widget.Toast.makeText(context, said, android.widget.Toast.LENGTH_SHORT).show()
-                }
-                when (a) {
-                    null -> OptionRow(Icons.Outlined.Lock, stringResource(R.string.playlist_access_title), enabled = false) {}
-                    PlaylistAccess.PRIVATE -> OptionRow(Icons.Outlined.Public, stringResource(R.string.playlist_make_public)) { change(PlaylistAccess.PUBLIC, R.string.playlist_now_public) }
-                    PlaylistAccess.COLLABORATIVE -> OptionRow(Icons.Outlined.GroupRemove, stringResource(R.string.playlist_stop_collab)) { stoppingCollab = true }
-                    else -> OptionRow(Icons.Outlined.Lock, stringResource(R.string.playlist_make_private)) { change(PlaylistAccess.PRIVATE, R.string.playlist_now_private) }
-                }
-                // Only a playlist others may see can be listed on the profile.
-                if (a != null && a != PlaylistAccess.PRIVATE && published != null) {
-                    val on = published == true
-                    OptionRow(if (on) Icons.Outlined.PersonRemove else Icons.Outlined.Person,
-                        stringResource(if (on) R.string.playlist_remove_profile else R.string.playlist_add_profile)) {
-                        setPublished(!on)
-                        android.widget.Toast.makeText(context, if (on) R.string.playlist_now_off_profile else R.string.playlist_now_on_profile, android.widget.Toast.LENGTH_SHORT).show()
+                if (social) {
+                    // Who sees it: one action naming what it does next (not three choices to read).
+                    val a = access
+                    fun change(target: PlaylistAccess, said: Int) {
+                        setAccess(target)
+                        android.widget.Toast.makeText(context, said, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    when (a) {
+                        null -> OptionRow(Icons.Outlined.Lock, stringResource(R.string.playlist_access_title), enabled = false) {}
+                        PlaylistAccess.PRIVATE -> OptionRow(Icons.Outlined.Public, stringResource(R.string.playlist_make_public)) { change(PlaylistAccess.PUBLIC, R.string.playlist_now_public) }
+                        PlaylistAccess.COLLABORATIVE -> OptionRow(Icons.Outlined.GroupRemove, stringResource(R.string.playlist_stop_collab)) { stoppingCollab = true }
+                        else -> OptionRow(Icons.Outlined.Lock, stringResource(R.string.playlist_make_private)) { change(PlaylistAccess.PRIVATE, R.string.playlist_now_private) }
+                    }
+                    // Only a playlist others may see can be listed on the profile.
+                    if (a != null && a != PlaylistAccess.PRIVATE && published != null) {
+                        val on = published == true
+                        OptionRow(if (on) Icons.Outlined.PersonRemove else Icons.Outlined.Person,
+                            stringResource(if (on) R.string.playlist_remove_profile else R.string.playlist_add_profile)) {
+                            setPublished(!on)
+                            android.widget.Toast.makeText(context, if (on) R.string.playlist_now_off_profile else R.string.playlist_now_on_profile, android.widget.Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
                 OptionRow(Icons.Outlined.Delete, stringResource(R.string.local_delete_playlist)) { deleting = true }
@@ -223,17 +231,12 @@ fun PlaylistOptionsSheet(
                     onDismiss(); onProfile(page.ownerUri.substringAfterLast(':'))
                 }
             }
-            // Entries from extensions (menu.items), after the app's own.
-            com.adlen.sonora.app.extensions.ExtensionMenuEntries(
-                if (page.type == "album") com.adlen.sonora.extensions.Surface.ALBUM_MENU else com.adlen.sonora.extensions.Surface.PLAYLIST_MENU,
-                page.uri, page.name, page.ownerName, onDone = onDismiss,
-            )
         }
     }
 
     if (mergingInto) AddCollectionToPlaylistSheet(page.uri, stringResource(R.string.add_playlist_to_playlist)) { mergingInto = false; onDismiss() }
 
-    if (editing) EditDetailsDialog(page, onDismiss = { editing = false }) { name, description, cover ->
+    if (editing) EditDetailsDialog(page, showCover = !com.adlen.sonora.host.android.SonoraRuntime.isSubsonic, onDismiss = { editing = false }) { name, description, cover ->
         editing = false
         // Name and description show at once, in the page and in the library; the cover needs the page again.
         if (name != page.name || description != page.description) onEdited(name, description)
@@ -329,7 +332,12 @@ private sealed interface CoverChange {
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-private fun EditDetailsDialog(page: ContextPageModel, onDismiss: () -> Unit, onSave: (String, String, CoverChange) -> Unit) {
+private fun EditDetailsDialog(
+    page: ContextPageModel,
+    showCover: Boolean = true,
+    onDismiss: () -> Unit,
+    onSave: (String, String, CoverChange) -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(page.name) }
@@ -352,7 +360,9 @@ private fun EditDetailsDialog(page: ContextPageModel, onDismiss: () -> Unit, onS
         title = { Text(stringResource(R.string.playlist_edit_details), color = AppText) },
         text = {
             Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // No cover endpoint on Subsonic: the picker there changed nothing and still said
+                // "saved" (setCover is a no-op), so it is not shown at all.
+                if (showCover) Row(verticalAlignment = Alignment.CenterVertically) {
                     val c = cover
                     Box(Modifier.size(96.dp).clip(RoundedCornerShape(4.dp)).background(tone(0xFF3A3A3A))
                         .clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {

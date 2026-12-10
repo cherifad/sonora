@@ -123,6 +123,7 @@ fun HomeScreen(navController: NavController){
             // so the user can always switch back to "Tout".
             else -> androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
                 HomeHeaderRow(navController, homeViewModel.facet.value) { homeViewModel.selectFacet(it) }
+                com.adlen.sonora.app.ui.components.DroppedNeedleHomeCard(navController)
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     when {
                         home is Response.Loading -> Loader(SkeletonKind.Home)
@@ -244,6 +245,9 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
         item {
             com.adlen.sonora.app.ui.components.OfflineBanner(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         }
+        item {
+            com.adlen.sonora.app.ui.components.DroppedNeedleHomeCard(navController)
+        }
         shortcuts?.let { tiles ->
             item {
                 HomeShortcutGrid(navController, tiles)
@@ -252,8 +256,6 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
         items(carousels.size, key = { carouselKeys[it] }) { i ->
             HomeFeedSection(navController, carousels[i])
         }
-        // Sections from extensions (home.sections), after Spotify's own, each under its extension's name.
-        item { com.adlen.sonora.app.extensions.ExtensionBlocks(com.adlen.sonora.extensions.Hook.HOME, com.adlen.sonora.extensions.Surface.HOME, "{}") }
     }
 }
 
@@ -263,7 +265,13 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
 @Composable
 private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: (String) -> Unit) {
     var showProfile by remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (showProfile) ProfileSheet(onOpen = { route -> showProfile = false; navController.navigate(route) }) { showProfile = false }
+    var showAbout by remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (showProfile) ProfileSheet(
+        onOpen = { route -> showProfile = false; navController.navigate(route) },
+        onDismiss = { showProfile = false },
+        onOpenAbout = { showAbout = true },
+    )
+    if (showAbout) com.adlen.sonora.app.ui.components.AboutSheet(onDismiss = { showAbout = false })
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) {
         com.adlen.sonora.app.data.api.ProfileCache.ensure(context)
@@ -275,37 +283,19 @@ private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: 
         modifier = Modifier.fillMaxWidth(),
     ) {
         val avatarUrl = com.adlen.sonora.app.data.api.ProfileCache.imageUrl
-        val initial = com.adlen.sonora.app.data.api.ProfileCache.name
-            ?.trim()?.firstOrNull()?.uppercase() ?: "•"
         Box(
             modifier = Modifier
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { showProfile = true }
                 .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFE8622C)),
-        ) {
-            if (avatarUrl != null) {
-                GlideImage(
-                    transition = CrossFade,
-                    model = avatarUrl,
-                    contentScale = ContentScale.Crop,
-                    contentDescription = stringResource(R.string.recently_played_user_profile),
-                    modifier = Modifier.size(34.dp),
-                )
-            } else {
-                Text(
-                    text = initial,
-                    color = Color.Black,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        }
+            // The shared avatar (name colour + initial under the picture): this header used to
+            // hard-code its own orange disc, so the same account was orange here and
+            // name-coloured in the profile sheet, and a failed picture left an empty circle.
+            com.adlen.sonora.app.ui.components.ProfileAvatar(
+                url = avatarUrl,
+                name = com.adlen.sonora.app.data.api.ProfileCache.name,
+                size = 34.dp,
+            )
         }
         // B31: a separator between the profile and the options, reported missing from this
         // header (the sheets already carry one).
@@ -324,10 +314,11 @@ private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: 
                 .horizontalScroll(androidx.compose.foundation.rememberScrollState())
                 .padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         ) {
-            // Spotify's home chips; tapping the selected one goes back to "Tout".
-            HomePill(stringResource(R.string.filter_chip_all_label), selected = facet.isEmpty()) { onFacet("") }
-            HomePill(stringResource(R.string.recents_content_filter_music), selected = facet == "music-chip") { onFacet("music-chip") }
+            // Spotify's home chips; tapping the selected one goes back to "Tout". Only when
+            // there is more than music: without podcasts, "All" and "Music" are the same feed.
             if (com.adlen.sonora.app.data.api.Features.PODCASTS) {
+                HomePill(stringResource(R.string.filter_chip_all_label), selected = facet.isEmpty()) { onFacet("") }
+                HomePill(stringResource(R.string.recents_content_filter_music), selected = facet == "music-chip") { onFacet("music-chip") }
                 HomePill(stringResource(R.string.ad_category_title_podcasts), selected = facet == "podcasts-chip") { onFacet("podcasts-chip") }
                 HomePill(stringResource(R.string.audiobooks_title), selected = facet == "audiobooks-chip") { onFacet("audiobooks-chip") }
             }
@@ -485,12 +476,10 @@ private fun HomeFeedCard(item: HomeItem, onClick: () -> Unit) {
 /** Profile sheet behind the avatar: the Subsonic account and the app's own settings. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> Unit) {
+private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> Unit, onOpenAbout: () -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val config = com.adlen.sonora.subsonic.SubsonicSettings.load(context)
     var showServer by remember { androidx.compose.runtime.mutableStateOf(false) }
-    var about by remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (about) com.adlen.sonora.app.ui.components.AboutSheet(onDismiss = { about = false })
     if (showServer) com.adlen.sonora.app.ui.setup.SubsonicSetupDialog(
         onDismiss = { showServer = false },
         onSaved = {
@@ -520,7 +509,7 @@ private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> 
                 )
                 androidx.compose.foundation.layout.Column(Modifier.padding(start = 14.dp)) {
                     Text(config?.username ?: "Subsonic", color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(config?.baseUrl ?: "No server configured", color = AppMuted, fontSize = 12.sp)
+                    Text(config?.baseUrl ?: stringResource(R.string.server_no_server), color = AppMuted, fontSize = 12.sp)
                 }
             }
             androidx.compose.material3.HorizontalDivider(
@@ -537,11 +526,11 @@ private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> 
             androidx.compose.foundation.layout.Column(
                 Modifier.fillMaxWidth().clickable { showServer = true }.padding(horizontal = 20.dp, vertical = 10.dp),
             ) {
-                Text("Server", color = AppText, fontSize = 16.sp)
+                Text(stringResource(R.string.server_title), color = AppText, fontSize = 16.sp)
                 Text("Change the Subsonic / Jellyfin server", color = AppMuted, fontSize = 12.sp)
             }
             androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().clickable { about = true }.padding(horizontal = 20.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().clickable { onDismiss(); onOpenAbout() }.padding(horizontal = 20.dp, vertical = 10.dp),
             ) {
                 Text(stringResource(R.string.creator_biography_section_title), color = AppText, fontSize = 16.sp)
                 Text(stringResource(R.string.about_detail), color = AppMuted, fontSize = 12.sp)

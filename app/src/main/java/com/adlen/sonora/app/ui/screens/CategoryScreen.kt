@@ -1,6 +1,7 @@
 package com.adlen.sonora.app.ui.screens
 
 import com.adlen.sonora.app.ui.components.wideClickable
+import com.adlen.sonora.app.ui.theme.AppAccent
 import com.adlen.sonora.app.ui.theme.AppText
 
 import androidx.compose.ui.res.stringResource
@@ -97,7 +98,12 @@ fun CategoryScreen(navController: NavController, genre: String, title: String) {
         when (playlists) {
             is Response.Loading -> Loader()
             is Response.Success -> CategoryGrid((playlists as Response.Success).data, navController)
-            else -> Box(modifier = Modifier.padding(20.dp, 60.dp)) { Snackbar(showMessage = stringResource(R.string.couldnt_load, title)) }
+            else -> Column(Modifier.fillMaxWidth().padding(20.dp, 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Snackbar(showMessage = stringResource(R.string.couldnt_load, title))
+                androidx.compose.material3.TextButton(onClick = { viewModel.reload(genre) }) {
+                    Text(stringResource(R.string.home_retry), color = AppAccent)
+                }
+            }
         }
     }
 }

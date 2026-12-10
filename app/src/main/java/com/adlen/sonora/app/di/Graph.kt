@@ -43,8 +43,6 @@ object Graph {
         com.adlen.sonora.app.data.offline.OfflineDownloader.resumePending()
         // Episodes have their own queue and their own file: resumed the same way.
         com.adlen.sonora.app.data.offline.PodcastDownloader.resumePending()
-        // Installed extensions: each enabled one loads in its own sandbox, off the main thread.
-        com.adlen.sonora.app.extensions.Extensions.init(application)
     }
 
     val api: Api by lazy { Api(app) }

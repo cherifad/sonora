@@ -30,7 +30,10 @@ object StorageInfo {
         runCatching { com.bumptech.glide.Glide.get(app).clearMemory() }
         scope.launch {
             runCatching { com.bumptech.glide.Glide.get(app).clearDiskCache() }
-            app.cacheDir.listFiles()?.forEach { runCatching { it.deleteRecursively() } }
+            // The stream cache is open in media3: empty it through its own index, and never delete
+            // its directory underneath (a released-by-deletion cache keeps pointing at gone spans).
+            runCatching { com.adlen.sonora.host.android.SonoraRuntime.subsonicApi?.clearStreamCache() }
+            app.cacheDir.listFiles()?.filter { it.name != "streams" }?.forEach { runCatching { it.deleteRecursively() } }
             withContext(Dispatchers.Main) { onDone(size(app.cacheDir)) }
         }
     }

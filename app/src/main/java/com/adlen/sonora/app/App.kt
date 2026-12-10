@@ -41,19 +41,20 @@ import com.adlen.sonora.app.ui.navigation.navigateSingleTop
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun App() {
-    val bottomBarState = rememberSaveable { (mutableStateOf(true)) }
-    val bottomBarPlayerState = rememberSaveable { (mutableStateOf(true)) }
     val navController = rememberNavController()
 
-    // Debug and beta builds: `sonora-cli nav <route>` (see CliReceiver).
-    LaunchedEffect(Unit) { com.adlen.sonora.app.cli.CliReceiver.nav.collect { r -> runCatching { navController.navigate(r) } } }
+    // Debug and beta builds: `sonora-cli nav <route>` (see CliReceiver). The player is a sheet.
+    LaunchedEffect(Unit) {
+        com.adlen.sonora.app.cli.CliReceiver.nav.collect { r ->
+            if (r == com.adlen.sonora.app.ui.navigation.Routes.Player.route) com.adlen.sonora.app.ui.navigation.PlayerSheet.show()
+            else runCatching { navController.navigate(r) }
+        }
+    }
     // A page the onboarding asked for ("See the extensions").
     LaunchedEffect(Unit) {
         com.adlen.sonora.app.ui.screens.Setup.openAfter?.let { r -> com.adlen.sonora.app.ui.screens.Setup.openAfter = null; runCatching { navController.navigate(r) } }
     }
 
-    // "See the extensions" in the dialog a download shows when no download extension is installed.
-    LaunchedEffect(Unit) { com.adlen.sonora.app.ui.components.DownloadAsk.openRoute.collect { r -> runCatching { navController.navigateSingleTop(r) } } }
 
     UpdatePrompt()
     // The playlists at the top of the library, fetched ahead on Wi-Fi (see PagePrefetch).
@@ -128,15 +129,18 @@ fun App() {
       androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
         // Before the Scaffold, in a group of its own: the nav host keeps its place when the
         // window grows or shrinks past the threshold (back stack and pages kept).
-        if (large && !immersive) com.adlen.sonora.app.ui.navigation.MainNavigationRail(navController)
+        if (large) {
+            if (immersive) com.adlen.sonora.app.ui.immersive.shell.ImmersiveNavigationRail(navController)
+            else com.adlen.sonora.app.ui.navigation.MainNavigationRail(navController)
+        }
         Scaffold(
             modifier = Modifier.weight(1f),
             bottomBar = {
-                if (!immersive) MainBottomNavigation(navController = navController, bottomBarState = bottomBarState, bottomBarPlayerState)
+                if (!immersive) MainBottomNavigation(navController = navController)
             }
         ) {
             MyNavHost(
-                navHostController = navController, bottomBarState = bottomBarState, bottomBarPlayerState,
+                navHostController = navController,
                 // Immersive: each page marks its own list as what the glass bars blur (a source on
                 // the whole host would hold the pages' own top bars too).
                 modifier = if (immersive) Modifier.background(com.adlen.sonora.app.ui.immersive.Immersive.Page) else Modifier,
@@ -201,7 +205,6 @@ private fun UpdatePrompt() {
         }
     }
     val r = release ?: return
-    com.adlen.sonora.app.extensions.ProtectedSurfaceEffect(com.adlen.sonora.extensions.ProtectedSurface.UPDATE)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val updater = com.adlen.sonora.app.data.api.AppUpdater
     val state by updater.state.collectAsState()

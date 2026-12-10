@@ -59,8 +59,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -76,6 +76,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -268,6 +269,20 @@ fun ImmersivePlayer(
         val landscape = maxWidth > maxHeight || window.twoPane
         val sidePane = window.large && maxWidth >= SIDE_PANE_MIN_WIDTH
         PlayerBackdrop(palette, outgoingPalette, blend, state.coverUrl)
+        // A dark scrim over the cover's own colours: at full strength the mesh can be mid-grey,
+        // and the 60%-white captions over it measured 3.1:1 (queue accent 2.0:1, lyrics 2.2:1).
+        // The colours still show; the text is readable on every cover.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black.copy(alpha = 0.42f),
+                        Color.Black.copy(alpha = 0.34f),
+                        Color.Black.copy(alpha = 0.50f),
+                    ),
+                ),
+            ),
+        )
         if (canvasUrl != null) {
             com.adlen.sonora.app.ui.screens.CanvasVideo(
                 url = canvasUrl,
@@ -548,6 +563,9 @@ private fun RowScope.PlayerCredits(
     Column(
         Modifier
             .weight(1f)
+            // The marquee draws past the text's bounds: clip it so the artist never runs under
+            // the like and more buttons (measured 67 dp of overlap).
+            .clipToBounds()
             // Measured at its own height and centred on the header's: held to HEADER_HEIGHT, the
             // source line was cut at the bottom with a larger font (reported twice).
             .wrapContentHeight(unbounded = true)
@@ -619,7 +637,8 @@ private fun RowScope.PlayerCredits(
     Spacer(Modifier.width(10.dp))
     // Beside the credits rather than in the toggle row: liking is about this song.
     CircleGlyph(
-        icon = if (state.liked) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+        // A heart, as on album and playlist pages: the star said "rating", not "Liked Songs".
+        icon = if (state.liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
         contentDescription = stringResource(if (state.liked) R.string.immersive_player_unlike else R.string.immersive_player_like),
         onClick = actions.toggleLike,
         active = state.liked,
@@ -675,10 +694,6 @@ private fun PlayerControlsBlock(
         onCycleRepeat = actions.cycleRepeat,
         onOpenDevices = onOpenDevices,
     )
-    // Buttons from extensions (player.buttons), under the player's own controls.
-    val extTrack = remember(state.title, state.artist) { com.adlen.sonora.app.extensions.Extensions.currentTrack() }
-    com.adlen.sonora.app.extensions.MirrorIndicator()
-    com.adlen.sonora.app.extensions.ExtensionPlayerButtons(extTrack)
     Spacer(Modifier.height(18.dp))
 }
 

@@ -54,19 +54,35 @@ object SupportReminder {
             val old = p.getString(KEY_ACCENT, "green")
             p.edit().putString(KEY_ACCENT_CLASSIC, old).putString(KEY_ACCENT_IMMERSIVE, old).apply()
         }
-        classicAccent = Accent.entries.firstOrNull { it.key == p.getString(KEY_ACCENT_CLASSIC, "green") } ?: Accent.GREEN
-        immersiveAccent = Accent.entries.firstOrNull { it.key == p.getString(KEY_ACCENT_IMMERSIVE, "green") } ?: Accent.GREEN
+        // One accent for the whole app: a look that has never been given its own colour takes the
+        // other look's choice, so switching looks never resets the colour under the user.
+        val classic = p.getString(KEY_ACCENT_CLASSIC, null)
+        val immersive = p.getString(KEY_ACCENT_IMMERSIVE, null)
+        val shared = classic ?: immersive ?: "green"
+        classicAccent = Accent.entries.firstOrNull { it.key == shared } ?: Accent.GREEN
+        immersiveAccent = Accent.entries.firstOrNull { it.key == (immersive ?: shared) } ?: Accent.GREEN
         immersiveAccentChosen = p.contains(KEY_ACCENT_IMMERSIVE)
     }
 
+    /** Sets the accent for both looks: the choice belongs to the user, not to a look. */
     fun setAccent(context: Context, look: Look, value: Accent) {
-        if (look == Look.IMMERSIVE) {
-            immersiveAccent = value
-            immersiveAccentChosen = true
-            prefs(context).edit().putString(KEY_ACCENT_IMMERSIVE, value.key).apply()
-        } else {
-            classicAccent = value
-            prefs(context).edit().putString(KEY_ACCENT_CLASSIC, value.key).apply()
-        }
+        classicAccent = value
+        immersiveAccent = value
+        immersiveAccentChosen = true
+        prefs(context).edit()
+            .putString(KEY_ACCENT_CLASSIC, value.key)
+            .putString(KEY_ACCENT_IMMERSIVE, value.key)
+            .apply()
+    }
+
+    /** Back to the look's own default (the Immersive pink), so the picker can show it again. */
+    fun resetImmersiveAccent(context: Context) {
+        immersiveAccentChosen = false
+        immersiveAccent = Accent.GREEN
+        classicAccent = Accent.GREEN
+        prefs(context).edit()
+            .remove(KEY_ACCENT_IMMERSIVE)
+            .remove(KEY_ACCENT_CLASSIC)
+            .apply()
     }
 }

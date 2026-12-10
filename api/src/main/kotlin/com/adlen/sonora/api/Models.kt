@@ -59,6 +59,8 @@ data class Artist(
     val followers: Long? = null,
     val monthlyListeners: Long? = null,
     val verified: Boolean = false,
+    /** MusicBrainz artist id, when the server knows it (DroppedNeedle does). */
+    val musicBrainzId: String? = null,
 )
 
 data class Playlist(

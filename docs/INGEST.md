@@ -72,25 +72,27 @@ Release tags publish the matching version (`ghcr.io/cherifad/sonora-ingest:1.5.0
 
 ### Recommended name
 
-Give the service its own name next to the server, not a random host:
+Give the service its own name on the domain the server already uses:
 
 ```
-<server-name>-upload.<domain>
+navidrome-ingest.<domain>
 ```
 
-Examples:
+The app derives it from the server address, whatever the server is called:
 
 | Server | Ingest |
 |---|---|
-| `https://music.example.com` | `https://music-upload.example.com` |
-| `https://navidrome.example.com` | `https://navidrome-upload.example.com` |
+| `https://musics.example.com` | `https://navidrome-ingest.example.com` |
+| `https://jellyfin.example.com` | `https://navidrome-ingest.example.com` |
+| `https://music.example.co.uk` | `https://navidrome-ingest.example.co.uk` |
 | `http://192.168.1.20:4533` | `http://192.168.1.20:8088` |
 
-The onboarding and the Settings field prefill this address for you. Put the ingest behind the
-same reverse proxy as the server, with TLS:
+The onboarding step and the Settings field prefill this address, always over HTTPS for a
+registered name (an address on the LAN, an IP or a bare host name, keeps plain HTTP). Put the
+ingest behind the same reverse proxy as the server, with TLS:
 
 ```caddyfile
-music-upload.example.com {
+navidrome-ingest.example.com {
     reverse_proxy 127.0.0.1:8088
 }
 ```
@@ -131,11 +133,22 @@ fresh upload, and never prompts.
 
 ### What is sent
 
-The app skips obvious non-music before it even queues a file: blank title or artist, files
-between 1 s and 30 s, and the usual voice-note folders (WhatsApp, Telegram, Recordings, call
-recordings, ringtones, alarms, notifications). The ingest enforces the same floor again with
-`ffprobe`: a file shorter than 30 s, without an audio stream, or not audio at all (a ZIP
-renamed `.mp3`, for example) is rejected.
+The app skips obvious non-music before it even queues a file: missing title, artist or album,
+files between 1 s and 30 s, and the usual voice-note folders (WhatsApp, Telegram, Recordings,
+call recordings, ringtones, alarms, notifications). A skipped file gets a `Skipped` badge with
+the reason; it is never sent.
+
+The ingest enforces the same floor again with `ffprobe`: a file shorter than 30 s, without an
+audio stream, or not audio at all (a ZIP renamed `.mp3`, for example) is rejected. With
+`REQUIRE_TAGS` (default), the file's embedded title, artist and album must match the metadata
+the app sent — renaming a file or lying in the request does not pass. With `REQUIRE_COVER_ART`
+(default), the file must carry an embedded cover picture. Finally, `MusicBrainz` must know a
+recording with that title and artist (and a duration within 5 s): a file that only exists in
+the uploader's imagination becomes `Review`, never a library entry.
+
+With an `ACOUSTID_API_KEY`, the audio itself is checked too: `fpcalc` fingerprints the file,
+AcoustID says what those bytes are, and a confident answer naming a different recording rejects
+the upload — the one check a renamed file cannot pass.
 
 ### Deduplication
 
@@ -148,6 +161,7 @@ The ingest decides, the app only reports:
 | same MusicBrainz recording id | duplicate | `Uploaded` / `On server` |
 | same normalised title + artist, duration ±2 s | `needs_review` | `Review`, **not uploaded** |
 | same track already in the server's library | `needs_review` | `Review`, **not uploaded** |
+| MusicBrainz does not know the recording | `needs_review` | `Review`, **not uploaded** |
 | otherwise | new | upload |
 
 The ingest checks its own state first (hash, ISRC, MBID), then the server's `search3` index:
@@ -196,6 +210,16 @@ dialog is capped at 2000 files per request.
 | `SCAN_USER` / `SCAN_PASSWORD` | — | Subsonic token auth for scan/verify |
 | `SCAN_API_KEY` | — | Jellyfin API key |
 | `MAX_UPLOAD_BYTES` | 4 GiB | Per-file limit |
+| `SKIP_AUDIO_VALIDATION` | `false` | Skip ffprobe entirely (no duration, tag or cover check) |
+| `REQUIRE_TAGS` | `true` | The embedded title/artist/album must match the upload metadata |
+| `REQUIRE_COVER_ART` | `true` | The file must carry an embedded cover picture |
+| `VERIFY_MUSICBRAINZ` | `true` | Ask MusicBrainz before accepting a new recording |
+| `ACOUSTID_API_KEY` | — | AcoustID key: check the audio itself, not only its tags |
+| `ACOUSTID_MIN_SCORE` | `0.6` | Below this AcoustID score, the answer is ignored |
+| `MUSICBRAINZ_URL` | `https://musicbrainz.org/ws/2` | MusicBrainz API base |
+| `MUSICBRAINZ_USER_AGENT` | `sonora-ingest/1.0 (…)` | User-Agent MusicBrainz requires |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `LOG_FORMAT` | `text` | `text` for people, `json` for a log collector |
 
 The full HTTP API (`/health`, `/library/match`, `/uploads`, `/scan`) is documented in
 [`ingest/README.md`](../ingest/README.md).
@@ -207,8 +231,12 @@ The full HTTP API (`/health`, `/library/match`, `/uploads`, `/scan`) is document
 - `Scanning` entries are retried on the next worker run; a slow server scan can leave a file
   in that state for a while.
 - One library path and one server per ingest instance.
-- No acoustic fingerprint (Chromaprint) yet: two different masters of the same recording are
-  only caught when their metadata is close (`Review`) or their tags match (duplicate).
+- The acoustic fingerprint needs two things a host may not have: the `fpcalc` binary (in the
+  Docker image) and a free `ACOUSTID_API_KEY`. Without either, only the tags are checked:
+  MusicBrainz then proves the metadata is plausible, not that the audio is the recording it
+  names.
+- `REQUIRE_TAGS` and `REQUIRE_COVER_ART` need `ffprobe`; a host run without ffmpeg skips
+  those two checks (the Docker image includes it).
 - Uploads are not transcoded: the server receives the original file.
 - Deleting local copies needs Android 11+.
 - Losing `state.json` does not lose music, but the ingest forgets what it already uploaded;
@@ -220,18 +248,48 @@ The full HTTP API (`/health`, `/library/match`, `/uploads`, `/scan`) is document
 |---|---|
 | `401` from the ingest | token expired or `TOKEN` changed; the app re-exchanges on its own, or reconnect from Settings |
 | `no Subsonic endpoint configured` | set `SUBSONIC_URL` (or `SCAN_URL`) |
-| `/health` says `"ffprobe": false` | you run the service outside Docker without ffmpeg; validation falls back to the app duration |
+| `/health` says `"ffprobe": false` | you run the service outside Docker without ffmpeg; duration validation falls back to the app value and the tag/cover checks are skipped |
 | stuck on `Scanning` | `SCAN_URL`, `SCAN_USER`/`SCAN_PASSWORD`; check the ingest logs |
 | `Review` | a close metadata match exists; adjust tags or remove the server copy, then upload again |
 | `On server` when you expected an upload | the hash/ISRC/MBID already exists; that is the intended result |
 | nothing deleted | the server did not confirm the track, or Android is older than 11 |
 
-Logs: `docker compose logs -f ingest`.
+### Logs
+
+Everything the service does is in its own log, one line per event, so a problem can be read
+without attaching a debugger:
+
+```bash
+docker compose logs -f ingest          # follow
+docker compose logs --tail 200 ingest  # the last 200 lines
+```
+
+```
+2026-11-13T14:30:12.345Z  INFO   upload accepted   id=3f2a9c11  file=tagged.flac  size=8.4MiB  title="Some Song"  artist="Someone"
+2026-11-13T14:30:19.900Z  WARN   upload rejected   id=3f2a9c11  file=tagged.flac  reason="the file tags do not match the uploaded metadata"
+2026-11-13T14:30:20.010Z  INFO   http   req=7c35c781  method=POST  path=/uploads  status=422  bytes=40B  took=112ms  ip=192.168.1.42
+```
+
+Levels, set with `LOG_LEVEL` (default `info`):
+
+| Level | What it holds |
+|---|---|
+| `error` | the service cannot work: a missing `TOKEN`, an unreadable state, a listener that stopped |
+| `warn` | something the user must know: refused credentials, a rejected file, a failed scan trigger, MusicBrainz unreachable, a throttled token exchange |
+| `info` | the story of an upload: accepted, held for review (and why), skipped as a duplicate, written to the library, indexed by the server, deleted |
+| `debug` | every request, each 8 MiB chunk, the MusicBrainz query, why the scan is not done yet |
+
+`LOG_FORMAT=json` emits one object per line (`time`, `level`, `msg` and the fields) for Loki,
+ELK or similar. Values with spaces are quoted in the text shape; sizes are `MiB`/`GiB` and
+durations `µs`/`ms`/`s`.
+
+Every answer also carries an `X-Request-Id` header, the `req=` of the `http` line: when the
+app reports an error, that id leads straight to the request and the lines it produced.
+Secrets are never logged: the token appears as `te…56`, and passwords not at all.
 
 ## Roadmap
 
 - Stream uploads instead of buffering whole files.
 - Automatic retry of `Scanning` entries with backoff.
-- Chromaprint acoustic fingerprint.
 - Optional tag rewriting and cover embedding.
 - A small admin page for `needs_review`.

@@ -116,6 +116,8 @@ fun ImmersiveRecentlyPlayedScreen(navController: NavController) {
     // The list holds thousands of rows: the next pages load as the end comes into view.
     var nextOffset by remember { mutableStateOf<Int?>(null) }
     var loadingMore by remember { mutableStateOf(false) }
+    var loadMoreFailed by remember { mutableStateOf(false) }
+    var loadMoreTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     // The pill and the unfolded contexts survive a recreation; the loaded entries load again.
     var podcasts by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable(
@@ -141,15 +143,17 @@ fun ImmersiveRecentlyPlayedScreen(navController: NavController) {
             last >= listState.layoutInfo.totalItemsCount - 5
         }
     }
-    LaunchedEffect(atEnd, nextOffset) {
+    LaunchedEffect(atEnd, nextOffset, loadMoreTick) {
         val offset = nextOffset ?: return@LaunchedEffect
-        if (!atEnd || loadingMore) return@LaunchedEffect
+        if (!atEnd || loadingMore || loadMoreFailed) return@LaunchedEffect
         loadingMore = true
         runCatching { SonoraRuntime.api.recents.recentEntries(offset, PAGE) }
             .onSuccess { page ->
                 entries = entries.orEmpty() + page.items
                 nextOffset = page.nextOffset
+                loadMoreFailed = false
             }
+            .onFailure { loadMoreFailed = true }
         loadingMore = false
     }
 
@@ -179,7 +183,7 @@ fun ImmersiveRecentlyPlayedScreen(navController: NavController) {
             when {
                 entries == null && failure != null -> item(key = "recents:failed") {
                     ImmersiveMessageState(
-                        message = stringResource(R.string.recently_played_failed, failure.orEmpty()),
+                        message = stringResource(R.string.recently_played_load_failed),
                         actionLabel = stringResource(R.string.home_retry),
                         onAction = { generation++ },
                     )
@@ -231,7 +235,13 @@ fun ImmersiveRecentlyPlayedScreen(navController: NavController) {
                             }
                         }
                     }
-                    if (nextOffset != null) item(key = "recents:more") { ImmersiveSongRowSkeleton(index = 1) }
+                    if (nextOffset != null) item(key = "recents:more") {
+                        if (loadMoreFailed) ImmersiveMessageState(
+                            message = stringResource(R.string.recently_played_load_failed),
+                            actionLabel = stringResource(R.string.home_retry),
+                            onAction = { loadMoreFailed = false; loadMoreTick++ },
+                        ) else ImmersiveSongRowSkeleton(index = 1)
+                    }
                 }
             }
         }

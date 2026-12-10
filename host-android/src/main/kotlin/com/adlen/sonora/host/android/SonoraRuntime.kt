@@ -26,6 +26,37 @@ object SonoraRuntime {
     val api: SonoraApi get() = subsonic ?: spotify
     /** The Subsonic backend itself (download URLs, server config), null in Spotify mode. */
     val subsonicApi: com.adlen.sonora.subsonic.SubsonicApi? get() = subsonic as? com.adlen.sonora.subsonic.SubsonicApi
+
+    /**
+     * The DroppedNeedle v3 client, created on demand from the saved link. Null when the
+     * server is not DroppedNeedle or no account has been linked: requests are optional and
+     * never gate playback.
+     */
+    @Volatile
+    private var droppedNeedleClient: com.adlen.sonora.droppedneedle.DroppedNeedleClient? = null
+
+    fun droppedNeedle(context: Context): com.adlen.sonora.droppedneedle.DroppedNeedleClient? {
+        droppedNeedleClient?.let { return it }
+        val link = com.adlen.sonora.droppedneedle.DroppedNeedleSettings.load(context) ?: return null
+        return com.adlen.sonora.droppedneedle.DroppedNeedleClient(link.config())
+            .also { droppedNeedleClient = it }
+    }
+
+    /** Saves a freshly minted companion token and points the running client at it. */
+    fun linkDroppedNeedle(context: Context, link: com.adlen.sonora.droppedneedle.DroppedNeedleSettings.Link) {
+        com.adlen.sonora.droppedneedle.DroppedNeedleSettings.save(context, link)
+        droppedNeedleClient?.updateConfig(link.config())
+            ?: run { droppedNeedleClient = com.adlen.sonora.droppedneedle.DroppedNeedleClient(link.config()) }
+        Logbook.log("DroppedNeedle linked: ${link.baseUrl}")
+    }
+
+    /** Forgets the link and its token; the Subsonic session and playback stay as they are. */
+    fun unlinkDroppedNeedle(context: Context) {
+        com.adlen.sonora.droppedneedle.DroppedNeedleSettings.clear(context)
+        droppedNeedleClient = null
+        Logbook.log("DroppedNeedle unlinked")
+    }
+
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /** Starts the Subsonic backend. No WebView, no login page, no Spotify session. */

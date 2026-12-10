@@ -27,7 +27,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
-import com.adlen.sonora.app.extensions.MediaHttp
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -93,8 +92,10 @@ fun withinDownloadBudget(
     freeBytes: Long,
     maxBytes: Long,
     keepFreeBytes: Long,
-): Boolean = (maxBytes <= 0 || usedBytes < maxBytes) &&
-    (keepFreeBytes <= 0 || freeBytes > keepFreeBytes)
+    /** The file about to be written: it must fit too, not only what is already there. */
+    expectedBytes: Long = 0,
+): Boolean = (maxBytes <= 0 || usedBytes + expectedBytes < maxBytes) &&
+    (keepFreeBytes <= 0 || freeBytes - expectedBytes > keepFreeBytes)
 
     /** Two AAC encodes at once at most: the CPU stays free for the rest of the app. */
     private val encodeSlots = kotlinx.coroutines.sync.Semaphore(2)
@@ -161,14 +162,6 @@ fun withinDownloadBudget(
         if (!isDownloadsEnabled(Graph.app)) {
             scope.launch(Dispatchers.Main) {
                 android.widget.Toast.makeText(Graph.app, com.adlen.sonora.engine.R.string.downloads_off_toast, android.widget.Toast.LENGTH_LONG).show()
-            }
-            return false
-        }
-        // Subsonic downloads come from the server itself: no download-source extension needed.
-        if (com.adlen.sonora.host.android.SonoraRuntime.isSubsonic) return true
-        if (!com.adlen.sonora.app.extensions.Extensions.hasDownloadSource()) {
-            if (!auto) scope.launch(Dispatchers.Main) {
-                android.widget.Toast.makeText(Graph.app, com.adlen.sonora.engine.R.string.downloads_need_source, android.widget.Toast.LENGTH_LONG).show()
             }
             return false
         }
@@ -332,10 +325,6 @@ fun withinDownloadBudget(
             } catch (e: Unavailable) {
                 Log.i(TAG, "${r.title}: ${e.message}")
                 OfflineStatus.Unavailable
-            } catch (e: com.adlen.sonora.app.extensions.Extensions.NotAnswering) {
-                // Failed, not unavailable: the source could not answer, so a tap on the song tries it again.
-                Log.i(TAG, "${r.title}: download source not answering: ${e.message}")
-                OfflineStatus.Failed
             } catch (t: Throwable) {
                 Log.w(TAG, "${r.title} failed", t)
                 OfflineStatus.Failed
@@ -348,14 +337,16 @@ fun withinDownloadBudget(
         running.remove(r.trackId, job)
     }
 
-    private fun checkBudget() {
+    private fun checkBudget(expectedBytes: Long = 0) {
         val context = Graph.app
         val used = OfflineStore.totalBytes()
         val max = com.adlen.sonora.app.data.preferences.maxDownloadBytes(context)
         val free = context.filesDir.usableSpace
         val keep = com.adlen.sonora.app.data.preferences.keepFreeBytes(context)
-        if (!withinDownloadBudget(used, free, max, keep)) {
-            throw StorageFull(if (max > 0 && used >= max) "download limit reached" else "not enough free space")
+        if (!withinDownloadBudget(used, free, max, keep, expectedBytes)) {
+            throw StorageFull(
+                if (max > 0 && used + expectedBytes > max) "download limit reached" else "not enough free space",
+            )
         }
     }
 
@@ -375,63 +366,7 @@ fun withinDownloadBudget(
         throw last ?: IOException("download failed")
     }
 
-    private suspend fun download(r: Request): OfflineTrack {
-        if (!isDownloadsEnabled(Graph.app)) throw Unavailable("downloads are off")
-        // Subsonic: the server itself serves the file (original or transcoded), no extension.
-        if (com.adlen.sonora.host.android.SonoraRuntime.isSubsonic) return downloadSubsonic(r)
-        val quality = qualityOf(r)
-        val tmp = OfflineStore.tmpDir
-        val audioTmp = File(tmp, "${r.trackId}.part")
-        try {
-            val meta = spotifyMeta(r)
-            Log.i(TAG, "${meta.title}: isrc=${meta.isrc ?: "-"}")
-
-            // ── The files the download-source extensions give, tried in their order; each one
-            // is checked (real audio, the song's length) before it is taken.
-            val file = resolveAndFetch(r, meta, audioTmp, quality)
-            currentCoroutineContext().ensureActive()
-
-            val out: File
-            if (file.lossy != null) {
-                // A small file as the source served it (M4A, MP3): kept as it is.
-                out = File(OfflineStore.audioDir, "${r.trackId}.${file.lossy}")
-                if (!audioTmp.renameTo(out)) throw IOException("could not move the file")
-            } else if (quality == com.adlen.sonora.app.data.preferences.DownloadQuality.SMALL) {
-                // "Smallest": the checked FLAC becomes AAC, encoded on the phone.
-                out = File(OfflineStore.audioDir, "${r.trackId}.m4a")
-                val aacTmp = File(OfflineStore.tmpDir, "${r.trackId}.m4apart")
-                try {
-                    // Encoding is long: a few at a time, the other downloads go on meanwhile.
-                    encodeSlots.withPermit { runInterruptible(Dispatchers.Default) { AacTranscoder.transcode(audioTmp, aacTmp) } }
-                    if (aacTmp.length() < 10_000 || !aacTmp.renameTo(out)) throw IOException("could not encode the small file")
-                } finally {
-                    aacTmp.delete()
-                }
-            } else {
-                out = File(OfflineStore.audioDir, "${r.trackId}.flac")
-                if (!audioTmp.renameTo(out)) throw IOException("could not move the file")
-            }
-            // The audio is complete on disk from here on: "stop all" must not interrupt this last
-            // part, or the file would stay out of the index and be swept as a stray at startup.
-            return withContext(NonCancellable) {
-                // Kept encrypted: the file only plays in Sonora, on this phone.
-                runInterruptible(Dispatchers.IO) { OfflineCrypto.encryptInPlace(Graph.app, out) }
-                val cover = runCatching {
-                    val c = File(OfflineStore.coverDir, "${r.trackId}.jpg")
-                    httpGet(com.adlen.sonora.host.android.Covers.large(meta.coverUrl), c); c.name
-                }.getOrDefault("")
-                OfflineTrack(
-                    trackId = r.trackId, title = meta.title, artist = meta.artist, album = meta.album,
-                    albumId = meta.albumId, durationMs = meta.durationMs, coverUrl = meta.coverUrl,
-                    file = out.name, cover = cover, source = file.provider, verified = file.isrcMatched,
-                    bytes = out.length(), addedAt = System.currentTimeMillis(), providerId = file.extensionId,
-                    extensionQuality = com.adlen.sonora.app.extensions.Extensions.qualityLine(file.extensionId, com.adlen.sonora.extensions.SettingSection.DOWNLOADS),
-                )
-            }
-        } finally {
-            audioTmp.delete()
-        }
-    }
+    private suspend fun download(r: Request): OfflineTrack = downloadSubsonic(r)
 
     /**
      * The Subsonic download: the server's own `stream` endpoint (original file, or transcoded to
@@ -481,6 +416,8 @@ fun withinDownloadBudget(
             }
             if (!fetched) throw Unavailable(lastError)
             currentCoroutineContext().ensureActive()
+            // The file is on disk now: it must fit in the limit and leave the phone its reserve.
+            checkBudget(tmp.length())
             val out = File(OfflineStore.audioDir, "$name.${sniffAudioExtension(tmp)}")
             if (!tmp.renameTo(out)) throw IOException("could not move the file")
             // The audio is complete on disk: "stop all" must not leave it out of the index.
@@ -544,7 +481,15 @@ fun withinDownloadBudget(
                     if (!append && start > 0) out.delete()
                     val already = if (append) start else 0L
                     copied.set(already)
-                    total.set(if (body.contentLength() > 0) already + body.contentLength() else -1)
+                    val announced = body.contentLength()
+                    val rangeTotal = res.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
+                    total.set(
+                        when {
+                            announced > 0 -> already + announced
+                            rangeTotal != null && rangeTotal > 0 -> rangeTotal
+                            else -> -1L
+                        },
+                    )
                     java.io.FileOutputStream(out, append).use { output ->
                         body.byteStream().use { input ->
                             val buf = ByteArray(256 * 1024)
@@ -555,6 +500,11 @@ fun withinDownloadBudget(
                                 copied.addAndGet(n.toLong())
                             }
                         }
+                    }
+                    val expected = total.get()
+                    if (expected > 0 && copied.get() != expected) {
+                        // Keep the partial: the next attempt resumes it instead of starting over.
+                        throw IOException("truncated: ${copied.get()} of $expected bytes")
                     }
                 }
                 true
@@ -620,85 +570,11 @@ fun withinDownloadBudget(
     private fun safeFileName(id: String): String =
         id.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "track" }
 
-    private class Fetched(
-        val provider: String,
-        val isrcMatched: Boolean,
-        /** The id of the download-source extension that supplied it. */
-        val extensionId: String,
-        /** The extension of a lossy file kept as served (m4a, mp3); null for a FLAC. */
-        val lossy: String? = null,
-    )
-
     /** This download's quality: the one chosen when it started, else Settings (CD when Settings says "ask"). */
     private fun qualityOf(r: Request): com.adlen.sonora.app.data.preferences.DownloadQuality =
         com.adlen.sonora.app.data.preferences.DownloadQuality.saved(r.quality)
             ?: com.adlen.sonora.app.data.preferences.DownloadQuality.saved(com.adlen.sonora.app.data.preferences.getDownloadQuality(Graph.app).name)
             ?: com.adlen.sonora.app.data.preferences.DownloadQuality.CD
-
-    /** The quality as a download-source extension is asked for it. */
-    internal fun queryQuality(q: com.adlen.sonora.app.data.preferences.DownloadQuality): String = when (q) {
-        com.adlen.sonora.app.data.preferences.DownloadQuality.HI_RES -> "hi-res"
-        com.adlen.sonora.app.data.preferences.DownloadQuality.SMALL -> "small"
-        else -> "cd"
-    }
-
-    /**
-     * Asks the download-source extensions for [meta]'s files and saves the first one that works
-     * into [out]. Unavailable when no extension has a file, or none of them could be used.
-     */
-    private suspend fun resolveAndFetch(r: Request, meta: Meta, out: File, quality: com.adlen.sonora.app.data.preferences.DownloadQuality): Fetched {
-        val track = com.adlen.sonora.app.extensions.Extensions.trackInfo(r.trackId, meta.title, meta.artist, meta.album, meta.durationMs, meta.coverUrl)
-            .copy(isrc = meta.isrc)
-        val (extensionId, extension, files) = com.adlen.sonora.app.extensions.Extensions.downloadFiles(track, queryQuality(quality))
-            ?: throw Unavailable("no download source has this song")
-        // The last error of a file that could not be fetched (not refused or failed a check): the song is then
-        // a download that failed and can be tried again, not a recording that was not found.
-        var fetchError: Exception? = null
-        for (file in files) {
-            currentCoroutineContext().ensureActive()
-            setStatus(r.trackId, OfflineStatus.Downloading(-1f))
-            val label = listOfNotNull(file.provider ?: extension, file.bitDepth?.takeIf { file.lossless }?.let { "$it-bit" }).joinToString(" ")
-            val ok = try {
-                when {
-                    file.format == "dash-flac" -> runInterruptible(Dispatchers.IO) {
-                        DashFlacRemux.download("data:application/dash+xml;base64,${file.manifest}", out, file.headers)
-                    }
-                    else -> fetchWithProgress(r.trackId, file.url!!, out, file.headers)
-                } && out.length() >= 10_000 && runInterruptible(Dispatchers.IO) {
-                    file.transform?.let { spec ->
-                        val staged = File.createTempFile("download-transform-", ".partial", out.parentFile)
-                        try {
-                            out.inputStream().use { input -> staged.outputStream().use { output ->
-                                com.adlen.sonora.extensions.PatternedBlowfish.transform(input, output, spec)
-                            } }
-                            if (Thread.currentThread().isInterrupted) throw java.io.InterruptedIOException("transform cancelled")
-                            java.nio.file.Files.move(staged.toPath(), out.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-                        } finally { staged.delete() }
-                    }
-                    true
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "${meta.title}: $label ${file.format}: ${e.message}")
-                if (e !is com.adlen.sonora.extensions.ExtensionMediaHttp.Refused && !com.adlen.sonora.extensions.SafeNet.isRefusal(e)) fetchError = e
-                false
-            }
-            if (!ok) continue
-            val refused = runCatching {
-                if (file.lossless) checkFlacHeader(out, meta, file.bitDepth) else checkAudio(out, meta)
-            }.exceptionOrNull()
-            if (refused != null) { Log.i(TAG, "${meta.title}: $label: ${refused.message}"); continue }
-            if (!file.lossless) {
-                Log.i(TAG, "${meta.title}: saved $label ${file.format}")
-                return Fetched(label, file.isrcMatched, extensionId, lossy = file.format)
-            }
-            Log.i(TAG, "${meta.title}: saved FLAC from $label")
-            return Fetched(label, file.isrcMatched, extensionId)
-        }
-        fetchError?.let { throw IOException("none of the ${files.size} files from $extension could be fetched: ${it.message}", it) }
-        throw Unavailable("none of the ${files.size} files from $extension could be used")
-    }
 
     /**
      * A STREAMINFO read on the saved file: anything that is not a FLAC file (an encrypted or
@@ -780,28 +656,6 @@ fun withinDownloadBudget(
     }
 
     /**
-     * Downloads the file URL into [out] with HTTP **Range** requests in chunks,
-     * reporting progress: a plain streaming GET with a browser User-Agent and the
-     * extension's headers, retried per chunk on resets.
-     */
-    private suspend fun fetchWithProgress(trackId: String, url: String, out: File, headers: Map<String, String> = emptyMap()): Boolean {
-        // A quick HEAD for the size: the progress bar needs it (-1 when the server says nothing).
-        val total = runInterruptible(Dispatchers.IO) { contentLength(url, headers) }
-        val watcher = if (total > 0) scope.launch {
-            while (isActive) {
-                setStatus(trackId, OfflineStatus.Downloading((out.length().toFloat() / total).coerceIn(0f, 1f)))
-                delay(400)
-            }
-        } else null
-        try {
-            return runInterruptible(Dispatchers.IO) { rangedDownload(url, out, total, headers) }
-        } finally {
-            watcher?.cancel()
-            setStatus(trackId, OfflineStatus.Downloading(-1f))
-        }
-    }
-
-    /**
      * The byte range loop, shared with [PodcastDownloader]: a publisher's MP3 is fetched the
      * same way (follows the 302s to podtrac/radiofrance/simplecast, restarts from zero when a
      * server ignores Range, retries each chunk three times).
@@ -820,10 +674,14 @@ fun withinDownloadBudget(
                 while (true) {
                     attempt++
                     val position = output.length()
-                    // The safe client (see MediaHttp): redirects followed by hand and re-checked, the headers kept on their own host only.
                     try {
-                        MediaHttp.open(url, headers = headers, fixed = mapOf("User-Agent" to DownloadUa, "Range" to "bytes=$position-$end"), timeoutMs = 60_000).use { conn ->
-                            val code = conn.response.code
+                        val request = okhttp3.Request.Builder().url(url)
+                            .header("User-Agent", DownloadUa)
+                            .header("Range", "bytes=$position-$end")
+                            .apply { headers.forEach { (k, v) -> header(k, v) } }
+                            .build()
+                        plainHttp.newCall(request).execute().use { response ->
+                            val code = response.code
                             // Asked past the end of a file whose size was unknown: it is complete.
                             if (code == 416 && total <= 0 && position > 0) { done = true; return@use }
                             if (code !in 200..299) throw IOException("stream HTTP $code")
@@ -832,15 +690,15 @@ fun withinDownloadBudget(
                             // A part must be the one asked for: bytes from elsewhere in the file would be
                             // written at the wrong place and make a file that plays wrong.
                             if (!full) {
-                                val span = contentRangeSpan(conn.response.header("Content-Range"))
+                                val span = contentRangeSpan(response.header("Content-Range"))
                                 if (span == null || span.first != position || span.last > end)
-                                    throw IOException("stream sent ${conn.response.header("Content-Range") ?: "no Content-Range"} for bytes $position-$end")
+                                    throw IOException("stream sent ${response.header("Content-Range") ?: "no Content-Range"} for bytes $position-$end")
                             }
-                            if (total <= 0) total = contentRangeTotal(conn.response.header("Content-Range")) ?: -1L
+                            if (total <= 0) total = contentRangeTotal(response.header("Content-Range")) ?: -1L
                             output.seek(output.length())
                             val expected = if (full) -1L else end - position + 1
                             var got = 0L
-                            conn.response.body.byteStream().use { input ->
+                            response.body?.byteStream()?.use { input ->
                                 val buf = ByteArray(256 * 1024)
                                 while (true) {
                                     val n = input.read(buf)
@@ -858,7 +716,7 @@ fun withinDownloadBudget(
                         }
                         break
                     } catch (e: IOException) {
-                        if (attempt >= 3 || e is com.adlen.sonora.extensions.ExtensionMediaHttp.Refused || com.adlen.sonora.extensions.SafeNet.isRefusal(e)) throw e
+                        if (attempt >= 3) throw e
                         Log.w(TAG, "chunk at ${output.length()} failed (attempt $attempt): ${e.message}")
                     }
                 }
@@ -884,13 +742,6 @@ fun withinDownloadBudget(
         com.adlen.sonora.app.di.SongPlayer.isPlaying() && com.adlen.sonora.app.di.SongPlayer.isBuffering &&
             com.adlen.sonora.app.di.SongPlayer.activeDevice.value == null && !com.adlen.sonora.app.di.LocalPlayer.active.value
     }.getOrDefault(false)
-
-    private fun contentLength(url: String, headers: Map<String, String> = emptyMap()): Long =
-        runCatching {
-            MediaHttp.open(url, "HEAD", headers, mapOf("User-Agent" to DownloadUa)).use { conn ->
-                conn.response.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0 } ?: -1L
-            }
-        }.getOrDefault(-1L)
 
     // ── Pure helpers (unit-tested) ──
 

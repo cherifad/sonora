@@ -80,6 +80,7 @@ internal fun SubsonicClient.artistOf(json: JSONObject): Artist {
         uri = "spotify:artist:$id",
         name = name,
         images = image?.let { listOf(Image(it)) }.orEmpty(),
+        musicBrainzId = json.optString("musicBrainzId").takeIf { it.isNotBlank() },
     )
 }
 

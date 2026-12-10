@@ -103,8 +103,8 @@ tools see becomes Sonora.
 - [x] `grep -ri myspoti` returns only the deliberate exceptions above.
 - [x] `grep -ri "app.myspoti\|com.music.spotui\|com.myspoti"` returns nothing.
 - [x] Unit tests and both debug APKs build.
-- [ ] Install the phone APK on the emulator; Home, an album, playback, Settings open.
-- [ ] Check the signed release path (R8) still builds.
+- [x] Install the phone APK on the emulator; Home, an album, playback, Settings open.
+- [x] Check the signed release path (R8) still builds.
 
 **Done when:** the code, manifest, resources and tools contain no `myspoti`/`spotui`
 identifiers, the app builds, and the attribution files are untouched.
@@ -182,7 +182,8 @@ clear "not supported by this server", never an empty screen.
 
 - [x] Instant mix from a track, album and artist: `TrackExtras.similarTracks` uses
       `getSimilarSongs2`; an album seed uses its first song, an artist seed its top song.
-      The server has no radio playlist id, so "Go to song radio" stays a Spotify-only route.
+      The server has no radio playlist id, so Subsonic does not show "Go to song radio" at all
+      (the row is hidden, not offered and failed).
 - [x] "For you" shelf on Home from `getRandomSongs`; "Recently played" from
       `getAlbumList2?type=recent`; "Frequently played" already covered most played.
 - [x] "More like this" on the album page: `similarAlbums` maps `getSimilarSongs2` rows to
@@ -201,9 +202,15 @@ clear "not supported by this server", never an empty screen.
       screen has "Normalize volume" and "Use album gain".
 - [x] `EqualizerProcessor` moved to `api-subsonic` so the Subsonic player uses the same
       chain as the local player: equalizer, ReplayGain, skip-silence.
-- [ ] Crossfade in `SubsonicPlayer` (the local player's two-player ramp is not shared).
-- [ ] Buffer tuning + pre-cache the next track on Wi-Fi.
-- [ ] Audio offload where the device supports it.
+- [x] Crossfade in `SubsonicPlayer`: `CrossfadeRamp` moved to `api-subsonic`, and a second
+      player carries the outgoing tail while the main one fades the next song in. The setting
+      is the local player's, pushed through `AudioSettings`.
+- [x] Buffer tuning + pre-cache the next track on Wi-Fi: a tuned `DefaultLoadControl`, a
+      bounded read-through cache under `cacheDir/streams`, and a Wi-Fi-only warm-up of the
+      next song (the warm-up is the only cache writer, so no two writers race a span).
+- [x] Audio offload where the device supports it: the sink is switched to offload only when
+      nothing is processing (no equalizer, gain, silence skipping or speed change), since
+      offload bypasses the whole chain; a "Hardware audio" switch turns it off.
 - [x] Tests: ReplayGain math (track/album/peak cap), `replayGain` mapping, the moved
       equalizer tests. A crossfade-ramp test waits for crossfade.
 
@@ -251,12 +258,17 @@ action.
 
 - [ ] Cast a Subsonic `stream` URL: needs the Google Cast SDK and a receiver; the existing
       `cast/` module speaks Spotify's protocol, not Cast. Deferred to its own change.
-- [ ] Wear OS: media controls + a downloaded subset. Needs a new module and dependencies.
+- [x] Wear OS companion: a `wear` module that shows the phone's track, artwork and queue and
+      drives it over the Data Layer: play/pause, previous/next, and an "Up next" list the phone
+      fills — a tap jumps to that song. The phone keeps the audio; the watch has no account and
+      no player.
+- [ ] Wear OS offline: a downloaded subset playable on the watch itself.
 - [x] `NowPlayingWidget` drives `SongPlayer`, so it covers Subsonic streams; it now has a
       shuffle button that reflects the queue's mode.
 - [x] Quick Settings tile: play/pause, state follows the player.
-- [~] Automotive/two-pane polish: the existing layouts are unchanged; the TalkBack and
-      font-scale pass is still to do.
+- [~] Automotive/two-pane polish: above 840 dp the album and playlist page shows two panes and
+      the tabs become a rail on the left edge, checked on the tablet AVD and in the README. Left:
+      the TalkBack and font-scale pass.
 
 **Done when:** the phone, tablet, car, watch and Cast all play the same queue.
 
@@ -271,7 +283,9 @@ action.
       client needs; the manifest keeps cleartext and the setup screen warns on `http://`.
 - [x] Clear the cached server credentials on logout. Downloads stay parked, encrypted, under
       the account (deleting them on sign-out would silently lose offline content).
-- [ ] Optional biometric lock.
+- [~] Optional biometric lock: off by default; when on, a system prompt (fingerprint, face or
+      PIN) stands in front of the app on a cold start and on returning, never over
+      picture-in-picture or a rotation. The rule is tested; the device pass is pending.
 - [~] Tests: the HTTP warning is visible, the TLS fingerprint has a unit test, and the
       encrypted prefs file still needs a Context-level test.
 
@@ -286,8 +300,9 @@ action.
       A few read endpoints (`getGenres`, the player's internal calls) are still only
       exercised through their screens.
 - [~] Capability-matrix CI: `tools/server_contract.py` checks the required endpoints and
-      reports OpenSubsonic extensions against any live server; the Docker Navidrome/Jellyfin
-      job and the emulator run are still manual.
+      reports OpenSubsonic extensions against any live server. The `contract` and
+      `contract-jellyfin` jobs run it against a real Navidrome and a real Jellyfin + Subfin on
+      every push; only the emulator run is still manual.
 - [x] Typed-error tests: auth, not-found, HTTP 500, protocol, empty answer, network refusal,
       timeout, and `Unsupported`.
 - [~] Performance budget from `docs/audit-2026-10-18.md`: `tools/tap_latency.py` and
@@ -363,6 +378,78 @@ report arrives with the server facts needed to reproduce it.
 | 2026-11-08 | 13 | User-facing ingest guide (`docs/INGEST.md`), early-version status, limits | `docs(ingest)` |
 | 2026-11-08 | 13 | Publish the ingest image on GHCR (amd64/arm64), compose pulls it | `ci(ingest)` |
 | 2026-11-08 | 13 | Immersive upload/delete, resume without re-upload, server-side duplicate check | `fix(upload)` |
+| 2026-11-09 | 13 | Admission policy: embedded tags/cover + MusicBrainz, app skips untagged | `feat(ingest)` |
+| 2026-11-08 | 9 | Immersive server and upload editors: styled dialogs, then full pages | `feat(ui)` |
+| 2026-11-08 | 10 | Server rows that need admin rights are hidden for non-admin users | `feat(auth)` |
+| 2026-11-09 | 9 | Profile shows listening stats directly; Spotify profile relics dropped | `feat(profile)` |
+| 2026-11-13 | 1 | Device pass on the phone emulator (Home, album, playback, Settings) and the R8 release build | `test(device)` |
+| 2026-11-13 | 1 | Media notification and download notification use Sonora's bars; the Myspoti wave leaves the APK | `fix(ui)` |
+| 2026-11-13 | 6 | Crossfade on streamed albums: shared `CrossfadeRamp`, second player for the outgoing tail, pause/seek/skip safety | `feat(subsonic)` |
+| 2026-11-13 | 6 | Stream buffering: tuned load control, 256 MB disk cache, Wi-Fi-only warm-up of the next song | `feat(subsonic)` |
+| 2026-11-13 | 13 | Upload step in the real onboarding (`SetupScreen`), offered once per install | `feat(setup)` |
+| 2026-11-13 | 13 | Ingest prefill from the server domain (`navidrome-ingest.<domain>`), HTTPS by default | `feat(upload)` |
+| 2026-11-13 | 13 | Connect feedback readable at a glance: green tick for success, red warning for failure | `fix(ui)` |
+| 2026-11-13 | 13 | Levelled logs in the ingest (text/JSON, request id, startup summary, graceful stop), `SKIP_AUDIO_VALIDATION` wired | `feat(ingest)` |
+| 2026-11-18 | 6 | Audio offload on streams behind a settings switch, disabled while any processor is active | `feat(subsonic)` |
+| 2026-11-18 | 11 | CI `contract` job: a real Navidrome, the required endpoints checked on every push | `ci(contract)` |
+| 2026-11-18 | 11 | CI `contract-jellyfin` job: Subfin installed, wizard and Subsonic device automated | `ci(contract)` |
+| 2026-11-18 | 13 | Chromaprint fingerprint via fpcalc + AcoustID, rejecting a confidently wrong file | `feat(ingest)` |
+| 2026-12-03 | 13 | Local Files says when the Wi-Fi rule holds the queue, with a one-tap way out | `feat(upload)` |
+| 2026-12-03 | 2 | Streams follow an http→https redirect (the API worked, the audio never started) | `fix(subsonic)` |
+| 2026-11-18 | 10 | Optional app lock behind the phone's own biometric prompt, both looks | `feat(security)` |
+| 2026-11-18 | 9 | Navigation rail on tablets, two-pane checked, four screenshots in the README | `docs(ui)` |
+| 2026-12-03 | 11 | Classic Settings: Downloads and Extensions tabs were gated on indices 98/99 and unreachable | `fix(settings)` |
+| 2026-12-03 | 11 | Immersive Playback page opens streaming quality, crossfade and the equalizer | `fix(settings)` |
+| 2026-12-03 | 11 | A failed library load reaches the screens as an error with Retry, not an empty library | `fix(library)` |
+| 2026-12-03 | 11 | Library hides the Podcasts chip while the backend has no podcasts | `fix(library)` |
+| 2026-12-03 | 11 | Refused likes reach the rollback/outbox path; library changes fire after each edit | `fix(subsonic)` |
+| 2026-12-03 | 11 | Skips follow the player's shuffle order; queue rows act on their own position | `fix(player)` |
+| 2026-12-03 | 11 | Playlist rows carry a row id, so removing one copy of a song no longer takes both | `fix(subsonic)` |
+| 2026-12-03 | 11 | "Clear queue" drops the upcoming songs and keeps playing; no phantom now-playing | `fix(player)` |
+| 2026-12-03 | 11 | Server form and its errors use string resources (fr included), not raw exception text | `fix(setup)` |
+| 2026-12-03 | 11 | Immersive accent picker marks the colour the look actually draws, and can reset it | `fix(settings)` |
+| 2026-12-03 | 11 | Stream cache is keyed by server + song, so a server change cannot serve another song | `fix(player)` |
+| 2026-12-03 | 11 | Search results scroll above the keyboard in both looks | `fix(search)` |
+| 2026-12-03 | 11 | Hidden songs page reachable from Settings, where it can be undone | `fix(settings)` |
+| 2026-12-03 | 11 | Settings no longer calls composables conditionally (slot-table crash risk) | `fix(settings)` |
+| 2026-12-03 | 11 | Copy no longer credits Spotify for the server's streams, playback or likes | `fix(strings)` |
+| 2026-12-03 | 11 | Setup's companion step turns its Connect button into Continue once connected | `fix(setup)` |
+| 2026-12-03 | — | Extensions store, discovery, ratings and repositories removed; install from file/address stays | `refactor(extensions)` |
+| 2026-12-03 | — | Third-party extensions removed end to end: engine, sandbox, hooks, UI, audio/lyrics/download sources | `refactor(extensions)!` |
+| 2026-12-03 | 11 | Download bytes verified against the announced length; budget counts the new file | `fix(offline)` |
+| 2026-12-03 | 11 | Interrupted uploads recover; the upload index is written atomically | `fix(upload)` |
+| 2026-12-03 | 11 | A server change clears the previous caches; stream cache emptied through its API | `fix(subsonic)` |
+| 2026-12-03 | 11 | Clear cache asks first and never deletes the open stream cache | `fix(storage)` |
+| 2026-12-03 | 11 | Saved-in playlist row, About sheet, Profiles/recents/category/releases states | `fix(ui)` |
+| 2026-12-03 | 11 | Genres merged by spelling; grid tiles get the row menu; tab strip opaque | `fix(ui)` |
+| 2026-12-03 | 11 | Sliders named, tabs selectable, larger targets, cutout and RTL | `fix(a11y)` |
+| 2026-12-03 | 11 | Language picker lists translated locales; plural-hostile strings reworded | `fix(i18n)` |
+| 2026-12-03 | 11 | Dead bottom-bar state and player route removed; cold-start links handled | `refactor(nav)` |
+| 2026-12-03 | 11 | Podcast downloads obey Wi-Fi only and the download budget | `fix(podcast)` |
+| 2026-12-03 | — | Prerelease tags skip the stable release and ingest-image workflows | `ci(release)` |
+| 2026-12-03 | 12 | `v1.7.0-beta.1` prerelease published with the signed phone APK | release |
+| 2026-12-03 | 11 | The companion form in Settings says Reconnect after a successful connection | `fix(upload)` |
+| 2026-12-03 | 11 | Resetting the certificate trust asks first; a mis-tap no longer breaks every request | `fix(settings)` |
+| 2026-12-03 | 11 | Immersive player uses the heart for Liked Songs, as the album pages do | `fix(player)` |
+| 2026-12-03 | 11 | Play/pause stays tappable while buffering; a ring shows the wait | `fix(player)` |
+| 2026-12-07 | 14 | `:api-droppedneedle` client (login, companion token, search, requests, history, covers) with 25 contract/parsing tests; detection from `ping` | `feat(requests)` |
+| 2026-12-07 | 14 | Link dialog, Requests screen (Find music + live/history asks), Settings rows and Home card in both looks | `feat(requests)` |
+| 2026-12-07 | 14 | Live pass on v3.4.0: song asks carry `kind` on cancel/retry/clear; a row is listed once; minimal track intake still confirms | `fix(requests)` |
+| 2026-12-07 | 14 | Phone pass: link, search, request, cancel, retry and remove work; token survives a restart; unlink revokes it; link state refreshes on both Home cards | `fix(requests)` |
+| 2026-12-07 | 14 | A library search with no results offers the same query to the catalog, opening Requests on it | `feat(requests)` |
+| 2026-12-07 | 14 | Artist pages list the albums and EPs the library lacks (by MusicBrainz id) with one-tap requests | `feat(requests)` |
+| 2026-12-07 | 14 | Requests follow the server's SSE stream while open, with reconnect and a slow poll fallback | `feat(requests)` |
+| 2026-12-07 | 14 | Upgrades tab (Trusted/Admin) over the cutoff worklist with one-tap album upgrades; role remembered from the link | `feat(requests)` |
+| 2026-12-07 | 14 | Artist pages follow the artist on DroppedNeedle for new releases, beside the missing-albums list | `feat(requests)` |
+| 2026-12-07 | 14 | Immersive polish: loading/failure/empty states, search prompt and retry, look-styled link dialog, requested rows leave the missing list | `fix(requests)` |
+| 2026-12-07 | 14 | Catalog search re-asks while MusicBrainz answers `partial`, so songs that arrive late are not lost | `fix(requests)` |
+| 2026-12-07 | 14 | The way in reads "Request music": Home card whenever a link exists, Settings row, screen title and "Search & request" / "My requests" tabs | `feat(requests)` |
+| 2026-12-07 | 14 | UI conventions file + AGENTS rule; the Home request tile copies the shortcut grid's columns | `docs(ui)` |
+| 2026-12-10 | 14 | Live ask count on the Home tile and My requests tab; the open tab polls the count every 10 s and reloads when it moves | `feat(requests)` |
+| 2026-12-10 | 14 | "Show all N missing" opens a dedicated artist page with the full album/EP list, paged and requestable | `feat(requests)` |
+| 2026-12-10 | 13 | The optional upload companion reads as optional: "Optional · not configured", and Local Files says "Connect upload service" before a target exists | `fix(upload)` |
+| 2026-12-10 | 15 | Phase 15 records the parked features with their unblockers (album missing tracks, native upload, notifications, auto-download, upgrades check, standalone polish) | `docs(plan)` |
+| 2026-12-10 | — | One chip per look: artist releases and Recap use the shared capsules; every filter chip is a capsule, 8 dp apart, ≥48 dp wide, on the look's height | `refactor(ui)` |
 
 ## Decisions and risks
 
@@ -398,8 +485,126 @@ Navidrome and Jellyfin have no Subsonic upload endpoint. A companion service
       marked `UPLOADED / DUPLICATE` like a fresh upload, `NEEDS_REVIEW` kept local.
 - [x] App: Local Files badge, "Upload to server", live progress, and "delete local copies"
       after a server check, through the system MediaStore delete dialog (Android 11+).
-- [x] Onboarding: an optional upload step after the server, prefilled with the recommended
-      `<server-name>-upload.<domain>` address (or `<host>:8088` for an IP).
+- [x] Onboarding: the optional upload step lives in the real setup flow (`SetupScreen`, after
+      the storage step, offered once), prefilled with `navidrome-ingest.<domain>` and HTTPS for
+      a registered name (or `<host>:8088` for an IP).
+- [x] Admission policy: the app skips files without title/artist/album, the ingest checks the
+      embedded tags and cover with ffprobe and asks MusicBrainz; anything unverified is
+      `needs_review`, never uploaded.
 - [x] End-to-end checks with `ingest/music/test_songs`, locally and in the Docker image
       (ffprobe true; short/non-audio rejected).
-- [ ] Acoustic fingerprint (Chromaprint) and optional tag rewriting.
+- [x] Acoustic fingerprint (Chromaprint): `fpcalc` reads the file, AcoustID says which
+      recording it is, and a confident mismatch rejects the upload. Off without
+      `ACOUSTID_API_KEY` or `fpcalc`; the Docker image ships both the binary and the key slot.
+- [ ] Optional tag rewriting and cover embedding.
+
+---
+
+## Phase 14 — DroppedNeedle: request music from the app
+
+DroppedNeedle is a self-hosted request server (slskd/SABnzbd behind it) that also serves
+OpenSubsonic, so playback already works. This phase adds what the Subsonic API cannot do:
+find an album the library lacks, ask for it, and follow the ask. The v3 REST API is the
+contract; it is a separate link with its own credential so unlinking requests never stops
+playback.
+
+- [x] `:api-droppedneedle`: bearer client for login, companion token, search, album and track
+      requests, live asks, history, cancel/retry/clear, cover URLs. Typed failures from the
+      server's error envelope; JSON read field by field and unknown statuses kept as `UNKNOWN`.
+- [x] Contract tests per call (method, path, auth header, query, body) plus parsing and error
+      mapping tests; the site root is derived from the `/subsonic` address.
+- [x] Detection: the OpenSubsonic `ping` already says `type: DroppedNeedle`.
+- [x] Link: one password sign-in, exchanged for a named companion token (no password stored),
+      in EncryptedSharedPreferences; Settings row to connect, relink and unlink.
+- [x] Requests screen: live asks with status, progress, ETA and size; history paged on the
+      server; cancel, retry and clear. Hidden entirely when the server is not DroppedNeedle.
+- [x] Catalog search in the app: albums, artists and tracks from MusicBrainz with "In library"
+      and "Requested" states; request an album or one exact song.
+- [x] Entry points: Settings and Home, in both looks (classic and Immersive), with strings in
+      `values/` and `values-fr/`.
+- [x] Live pass against a real server (v3.4.0) and on a phone: login, companion token, search,
+      album and track asks, live asks, history, cancel, retry, remove, cover art and the token
+      surviving a restart all confirmed. Gaps found and fixed: cancel/retry/clear key track asks
+      by `kind`, history also lists live asks, the Immersive history row lacked Remove, and
+      unlinking left the token valid on the server.
+- [ ] `docs/DROPPEDNEEDLE.md`: the link, the credential, what is sent, and what stays on the
+      server.
+- [x] From the library's own search: when nothing matches, the same words go to the catalog
+      ("Request “…” on DroppedNeedle"), opening Requests on that query in both looks.
+- [x] Artist pages toggle DroppedNeedle's own follow ("Follow new releases"): the artist's
+      new releases are asked for as they come out, approval-gated for Users. Read from
+      `follow-status`, written with `PUT /artists/{mbid}/follow`, in both looks.
+- [x] Trusted and Admin accounts get an Upgrades tab on the Requests page: the server's
+      `downloads/cutoff-unmet` worklist with one-tap `downloads/upgrade/album`. The link
+      remembers the login's role; User accounts never see it. Checked against a User account
+      (the server answers "Curator role required"), not yet against a Trusted one.
+- [x] Live asks follow `GET /api/v3/events/stream` (SSE) while the Requests tab is open: no
+      read timeout, reconnect with a back-off, one refresh per event batch. The 60 s poll stays
+      as the safety net for a proxy that buffers the stream.
+- [x] Artist pages: the artist's MusicBrainz id (now carried from `getArtist`) drives a
+      "Missing from your library" section of albums and EPs with one-tap requests, in both
+      looks; singles stay out of the count.
+
+**Done when:** a user on a DroppedNeedle server can request a missing album from the app,
+watch it reach the library, and no screen appears on a Navidrome or Jellyfin server.
+
+## Decisions and risks (DroppedNeedle)
+
+- **Companion token, not the account password.** `POST /api/v3/auth/device-sessions` mints a
+  token named after the app, revocable from DroppedNeedle's session list, and re-minting the
+  same label revokes the previous one. The password is used once and never persisted.
+- **The v3 API is versioned and the app targets what the server serves.** The public docs ship
+  v3.1.0 while servers may run newer (the test server is 3.4.0); read fields defensively and
+  keep unknown enum values as `UNKNOWN` so a newer server cannot empty a screen.
+- **Requests are optional.** They never gate playback: no link, a dead link or an expired
+  token leaves the Subsonic side untouched.
+
+---
+
+## Phase 15 — Parked: the next optional features
+
+Everything here is additive and none of it gates a release. Each item names what unblocks it.
+
+### 15.1 Request missing tracks from an album page
+
+- [ ] Carry `musicBrainzId` on `Album`/`Track` (Subsonic mappers) into `AlbumsModel`/`SongsModel`.
+- [ ] Client `albumTracks(releaseGroupMbid)`: the catalog tracklist (disc, position,
+      `recording_id`).
+- [ ] Diff against the library album's recording ids; list the missing tracks with **Request**
+      (`requests/tracks`, `release_group_mbid` = the album's group) in both looks.
+- Verified path: `getAlbum` carries the ids on the album and its songs; the catalog tracklist
+  has no `in_library` flag, hence the diff.
+
+### 15.2 Native upload on DroppedNeedle
+
+- [ ] Gate on the link's role (`trusted`/`admin`) and post to `POST /api/v3/import/uploads`
+      (multipart `files`, ≤25 files and 8 GB per drop).
+- [ ] Reuse `UploadWorker`/progress; follow the job through `import/jobs` or the
+      `drop_import_updated` SSE event.
+- [ ] Keep the companion ingest for Navidrome/Jellyfin; hide this path for plain Users.
+- Unblocks with a Trusted/Admin account to verify a real drop.
+
+### 15.3 Live request notifications
+
+- [ ] A local notification on `request_imported` / `wanted_fulfilled` from the SSE stream,
+      behind the existing notification permission.
+
+### 15.4 Auto-download on follow
+
+- [ ] A second switch (Trusted/Admin only) writing `auto_download` with the follow, and
+      showing `auto_download_state` (`pending`, `granted`, `rejected`).
+
+### 15.5 Upgrades, verified
+
+- [ ] Run the cutoff worklist with a **Trusted/Admin** link: queue one album, see `queued`,
+      then `satisfied` once the cut-off is met.
+
+### 15.6 Standalone polish (no DroppedNeedle needed)
+
+- [ ] The search dead end offers **Upload** when the companion is configured.
+- [ ] "For you" mixes plays/likes/similar artists instead of `getRandomSongs`.
+- [ ] Remove the Spotify-era code (`api-spotify`, `host-cdp`, WebView runtime) as planned
+      in `ROADMAP.md` M2.
+
+**Done when:** each item is either shipped behind the same runtime gates (server type, link
+role, companion target) or explicitly dropped here with the reason.

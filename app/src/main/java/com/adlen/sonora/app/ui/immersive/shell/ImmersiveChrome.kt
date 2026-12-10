@@ -32,6 +32,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -96,8 +99,10 @@ class ImmersiveChromeState internal constructor(private val foldDistancePx: Floa
             if (dy != 0f) {
                 if (travel != 0f && sign(travel) != sign(dy)) travel = 0f
                 travel += dy
-                if (travel <= -foldDistancePx) minimize()
-                else if (travel >= foldDistancePx) expand()
+                // The bar no longer folds away into a pill on scroll: the top-level destinations
+                // stayed reachable instead of disappearing behind a context-dependent circle
+                // (reported as the nav vanishing exactly when the page was scrolled).
+                if (travel >= foldDistancePx) expand()
             } else if (available.y > 0f && minimized) {
                 expand()
             }
@@ -170,23 +175,15 @@ fun ImmersiveBottomChrome(
     // The keyboard is up (a search, a name to type): the bar and the mini player would sit on it or
     // over the results right above it, so they step aside until it goes.
     if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0) return
-    // Large windows (tablets, foldables, DeX): the tab bar and the mini player side by side in one
-    // floating row, centred, each at its own capped width; there is room, so it never folds.
+    // Large windows (tablets, foldables, DeX): the tabs are a rail at the side (App's shell), so
+    // only the mini player floats here, and nothing is drawn over the track list.
     if (com.adlen.sonora.app.ui.components.windowSize().large) {
         Box(
             modifier.fillMaxWidth().windowInsetsPadding(ImmersiveBarInsets)
                 .padding(horizontal = MINI_MARGIN).padding(bottom = 2.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            androidx.compose.foundation.layout.Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(CHROME_GAP),
-            ) {
-                Box(Modifier.widthIn(max = ImmersiveBarMaxWidth)) {
-                    TabBarContent(selectedTab = tabs.selectedTab, onTabClick = tabs.onTabClick, modifier = Modifier)
-                }
-                Box(Modifier.weight(1f, fill = false).widthIn(max = LargeMiniPlayerWidth)) { miniPlayer(Modifier) }
-            }
+            Box(Modifier.widthIn(max = LargeMiniPlayerWidth)) { miniPlayer(Modifier) }
         }
         return
     }
@@ -211,6 +208,15 @@ fun ImmersiveBottomChrome(
     val insetPx = with(density) { TAB_INSET.roundToPx() }
 
     Box(modifier.fillMaxWidth().windowInsetsPadding(ImmersiveBarInsets), contentAlignment = Alignment.BottomCenter) {
+        // The list reads through the gaps around the floating bar; a short fade under it keeps
+        // the rows from colliding with the labels, as a standard bottom app bar's scrim does.
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.82f)),
+                ),
+            ),
+        )
         Layout(
             contents = listOf<@Composable () -> Unit>(
                 {

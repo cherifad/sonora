@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.adlen.sonora.app.ui.navigation.Routes
 import com.adlen.sonora.engine.R
 import kotlinx.coroutines.launch
 import com.adlen.sonora.app.ui.components.DownloadQualityPicker
@@ -75,14 +76,19 @@ fun SettingsScreen(navController: NavController) {
             Text(stringResource(R.string.settings_title), color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { showServer = true }) {
-                Icon(Icons.Filled.Cloud, contentDescription = "Server", tint = AppText)
+                Icon(Icons.Filled.Cloud, contentDescription = stringResource(R.string.server_title), tint = AppText)
             }
         }
         // One tab per group, so the page is no longer one long list.
         var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
-        val tabs = listOf(R.string.settings_section_playback, R.string.settings_tab_appearance, R.string.settings_tab_about)
+        val tabs = listOf(
+            R.string.settings_section_playback,
+            R.string.settings_section_downloads,
+            R.string.settings_tab_appearance,
+            R.string.settings_tab_about,
+        )
         androidx.compose.material3.ScrollableTabRow(
-            selectedTabIndex = tab, containerColor = Color.Transparent, contentColor = AppText, edgePadding = 12.dp,
+            selectedTabIndex = tab, containerColor = AppBackground, contentColor = AppText, edgePadding = 12.dp,
             indicator = { positions ->
                 androidx.compose.material3.TabRowDefaults.SecondaryIndicator(
                     Modifier.tabIndicatorOffset(positions[tab]), color = com.adlen.sonora.app.ui.theme.AppAccent)
@@ -98,10 +104,6 @@ fun SettingsScreen(navController: NavController) {
             }
         }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            // The first source of each order, when it is an extension announcing settings in that tab.
-            val registry by com.adlen.sonora.app.extensions.Extensions.registry.collectAsStateWithLifecycle()
-            // A source picked in the player for this session leads too ([com.adlen.sonora.app.extensions.SessionSource]).
-            val session by com.adlen.sonora.app.extensions.Extensions.sessionSource.collectAsStateWithLifecycle()
             if (tab == 0) {
             Section(R.string.settings_section_playback)
             // The Subsonic server: the same dialog as the cloud icon and the profile menu.
@@ -110,14 +112,17 @@ fun SettingsScreen(navController: NavController) {
                 Modifier.fillMaxWidth().clickable { showServer = true }
                     .padding(horizontal = 20.dp, vertical = 10.dp),
             ) {
-                Text("Server", color = AppText, fontSize = 16.sp)
-                Text(serverConfig?.baseUrl ?: "No server configured", color = AppMuted, fontSize = 12.sp)
+                Text(stringResource(R.string.server_title), color = AppText, fontSize = 16.sp)
+                Text(serverConfig?.baseUrl ?: stringResource(R.string.server_no_server), color = AppMuted, fontSize = 12.sp)
             }
             com.adlen.sonora.app.ui.components.ServerScanRow()
             com.adlen.sonora.app.ui.components.NowPlayingSettingsRow()
             com.adlen.sonora.app.ui.components.MusicFolderSettingsRow()
             com.adlen.sonora.app.ui.components.ServerTrustSettingsRow()
             com.adlen.sonora.app.ui.components.ServerUploadSettingsRow()
+            com.adlen.sonora.app.ui.components.DroppedNeedleSettingsRow(
+                onOpen = { navController.navigate(Routes.Requests.route) },
+            )
             Divider()
             Section(R.string.settings_section_data)
             OptionRow(
@@ -156,38 +161,12 @@ fun SettingsScreen(navController: NavController) {
             }
             StorageInfoRows(ctx)
             }
-            if (tab == 99) {
+            if (tab == 1) {
             Section(R.string.settings_section_downloads)
-            // Its role quality takes the place of the app's (kept, and still passed to every extension as `quality`).
-            val subsonic = com.adlen.sonora.host.android.SonoraRuntime.isSubsonic
-            val ext = remember(registry) {
-                if (subsonic) null
-                else com.adlen.sonora.app.extensions.Extensions.sectionPlacement(com.adlen.sonora.extensions.SettingSection.DOWNLOADS)
-            }
-            if (ext?.hidesAppQuality != true) DownloadQualityPicker()
-            ext?.let { ExtensionSectionSettings(it) }
-            // Where downloads come from: the download-source extensions, in the order they are asked.
-            // Subsonic serves its own files, so there is no source to choose.
-            if (!subsonic) {
-                if (com.adlen.sonora.app.extensions.Extensions.sources(com.adlen.sonora.extensions.Action.DOWNLOAD_SOURCE).isNotEmpty())
-                    SourcesBlock(com.adlen.sonora.extensions.Action.DOWNLOAD_SOURCE, navController)
-                else Column(
-                    Modifier.fillMaxWidth().clickable { navController.navigate(com.adlen.sonora.app.ui.navigation.Routes.Extensions.route) }
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                ) {
-                    Text(stringResource(R.string.downloads_source_row_title), color = AppText, fontSize = 16.sp)
-                    Text(
-                        stringResource(
-                            if (com.adlen.sonora.app.extensions.Extensions.hasDownloadSource()) R.string.downloads_source_row_on
-                            else R.string.downloads_source_row_off,
-                        ),
-                        color = AppMuted, fontSize = 12.sp,
-                    )
-                }
-            }
+            DownloadQualityPicker()
             if (com.adlen.sonora.app.data.offline.OfflineStore.tracks.isNotEmpty()) RemoveDownloadsRow()
             }
-            if (tab == 1) {
+            if (tab == 2) {
 
             Section(R.string.settings_section_display)
             OptionRow(
@@ -213,20 +192,33 @@ fun SettingsScreen(navController: NavController) {
             OrientationRow()
             LanguageRow()
             }
-            if (tab == 98) {
-            ExtensionSettingsRows(navController)
-            // Third-party extensions: lyrics, a song's audio, scripts reacting to the music.
+            if (tab == 3) {
+            Section(R.string.settings_section_app)
+            val lockReady = com.adlen.sonora.app.data.preferences.LockPref.deviceLocked(ctx)
+            OptionRow(
+                label = stringResource(R.string.settings_app_lock_title),
+                detail = stringResource(
+                    if (lockReady) R.string.settings_app_lock_detail
+                    else R.string.settings_app_lock_unavailable,
+                ),
+                checked = lockReady && com.adlen.sonora.app.data.preferences.LockPref.enabled,
+                // Without a device lock the switch can do nothing: show it disabled rather than
+                // as a live switch that ignores taps (reported as a no-op).
+                enabled = lockReady,
+                onChecked = { on ->
+                    // Without a screen lock the phone has nothing to ask for: the row explains it.
+                    if (lockReady) com.adlen.sonora.app.data.preferences.LockPref.set(ctx, on)
+                },
+            )
+            AboutRow()
+            // The songs marked "Not interested", where they can be shown again.
             Column(
-                Modifier.fillMaxWidth().clickable { navController.navigate(com.adlen.sonora.app.ui.navigation.Routes.Extensions.route) }
+                Modifier.fillMaxWidth().clickable { navController.navigate(com.adlen.sonora.app.ui.navigation.Routes.HiddenSongs.route) }
                     .padding(horizontal = 20.dp, vertical = 10.dp),
             ) {
-                Text(stringResource(R.string.extensions_title), color = AppText, fontSize = 16.sp)
-                Text(stringResource(R.string.extensions_row_detail), color = AppMuted, fontSize = 12.sp)
+                Text(stringResource(R.string.hidden_songs_title), color = AppText, fontSize = 16.sp)
+                Text(stringResource(R.string.hidden_songs_detail), color = AppMuted, fontSize = 12.sp)
             }
-            }
-            if (tab == 2) {
-            Section(R.string.settings_section_app)
-            AboutRow()
             // A18: the launch check can be turned off; the manual check below keeps working.
             OptionRow(
                 label = stringResource(R.string.settings_auto_update_title),
@@ -262,43 +254,6 @@ fun SettingsScreen(navController: NavController) {
             },
         )
     }
-}
-
-/**
- * The installed extensions that declare settings (manifest `settings`), each one opening its page,
- * where they are edited. Nothing when none has any.
- */
-@Composable
-private fun ExtensionSettingsRows(navController: NavController) {
-    val registry by com.adlen.sonora.app.extensions.Extensions.registry.collectAsStateWithLifecycle()
-    val withSettings = registry.extensions.mapNotNull { e ->
-        com.adlen.sonora.app.extensions.Extensions.manifest(e.id)?.settings?.takeIf { it.isNotEmpty() }?.let { e to it }
-    }
-    if (withSettings.isEmpty()) return
-    Section(R.string.extensions_title)
-    withSettings.forEach { (e, settings) ->
-        Column(
-            Modifier.fillMaxWidth().clickable { navController.navigate(installedRoute(e.id)) }
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-        ) {
-            Text(e.name, color = AppText, fontSize = 16.sp)
-            Text(settings.joinToString { it.label }, color = AppMuted, fontSize = 12.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
-    }
-    Divider()
-}
-
-/** The order a source action asks extensions in ([SourceOrderList]); nothing without any such extension. */
-@Composable
-private fun SourcesBlock(action: com.adlen.sonora.extensions.Action, navController: NavController) {
-    val registry by com.adlen.sonora.app.extensions.Extensions.registry.collectAsStateWithLifecycle()
-    val audio = action == com.adlen.sonora.extensions.Action.AUDIO_SOURCE
-    if (remember(registry) { com.adlen.sonora.app.extensions.Extensions.sources(action).isEmpty() }) return
-    Section(if (audio) R.string.sources_audio_title else R.string.sources_download_title)
-    SourceOrderList(action, spotifyLast = audio, look = SourceLook.Classic, onOpen = { navController.navigate(installedRoute(it)) })
-    Text(stringResource(if (audio) R.string.sources_audio_footer else R.string.sources_download_footer), color = AppMuted, fontSize = 12.sp,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-    if (audio) Divider()
 }
 
 @Composable
@@ -504,6 +459,7 @@ private fun StorageInfoRows(ctx: android.content.Context) {
     )
     val limits = listOf(2L, 8L, 32L, 0L)
     var maxBytes by remember { mutableStateOf(com.adlen.sonora.app.data.preferences.maxDownloadBytes(ctx)) }
+    var askClear by remember { mutableStateOf(false) }
     val limitText = if (maxBytes <= 0) stringResource(R.string.download_storage_limit_unlimited)
         else android.text.format.Formatter.formatShortFileSize(ctx, maxBytes)
     Column(
@@ -517,16 +473,26 @@ private fun StorageInfoRows(ctx: android.content.Context) {
         Text(limitText, color = AppMuted, fontSize = 12.sp)
     }
     Column(
-        Modifier.fillMaxWidth().clickable {
-            com.adlen.sonora.app.data.offline.StorageInfo.clearCache(ctx) { left ->
-                cache = left
-                android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_storage_cache_cleared), android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }.padding(horizontal = 20.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable { askClear = true }.padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
         Text(stringResource(R.string.settings_storage_cache_clear), color = AppText, fontSize = 16.sp)
         Text(cacheText, color = AppMuted, fontSize = 12.sp)
     }
+    if (askClear) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { askClear = false },
+        containerColor = tone(0xFF282828),
+        text = { Text(stringResource(R.string.settings_storage_cache_clear_confirm), color = AppText) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                askClear = false
+                com.adlen.sonora.app.data.offline.StorageInfo.clearCache(ctx) { left ->
+                    cache = left
+                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_storage_cache_cleared), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }) { Text(stringResource(R.string.settings_storage_cache_clear), color = Color(0xFFE5534B)) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { askClear = false }) { Text(stringResource(R.string.cancel), color = AppText) } },
+    )
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
         Text(stringResource(R.string.settings_storage_free_title), color = AppText, fontSize = 16.sp)
         Text(free, color = AppMuted, fontSize = 12.sp)

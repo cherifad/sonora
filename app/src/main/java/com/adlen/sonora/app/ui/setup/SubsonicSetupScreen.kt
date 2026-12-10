@@ -2,6 +2,10 @@
 package com.adlen.sonora.app.ui.setup
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,11 +39,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.autofill.contentType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,17 +56,18 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.adlen.sonora.engine.R
 import com.adlen.sonora.host.android.SonoraRuntime
 import com.adlen.sonora.subsonic.SubsonicClient
 import com.adlen.sonora.subsonic.SubsonicConfig
-import com.adlen.sonora.subsonic.SubsonicFailure
+import com.adlen.sonora.subsonic.SubsonicException
+import com.adlen.sonora.subsonic.SubsonicNetworkException
 import com.adlen.sonora.subsonic.SubsonicSettings
 import com.adlen.sonora.app.data.preferences.Look
 import com.adlen.sonora.app.data.preferences.LookPref
-import com.adlen.sonora.app.data.upload.UploadSettings
-import com.adlen.sonora.app.ui.components.UploadConnectForm
 import com.adlen.sonora.app.ui.immersive.Immersive
 import com.adlen.sonora.app.ui.immersive.components.ImmersiveButton
 import com.adlen.sonora.app.ui.immersive.pages.ImmersivePage
@@ -67,100 +78,6 @@ import com.adlen.sonora.app.ui.theme.AppSans
 import com.adlen.sonora.app.ui.theme.AppText
 import kotlinx.coroutines.launch
 
-/** First-run setup: no Spotify login, just the Subsonic server, then the optional upload target. */
-@Composable
-fun SubsonicSetupScreen(onDone: () -> Unit) {
-    val context = LocalContext.current
-    val immersive = LookPref.look == Look.IMMERSIVE
-    var step by remember { mutableStateOf(0) }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(if (immersive) Immersive.Page else AppBackground)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            if (step == 0) {
-                if (immersive) {
-                    Text(text = "Connect to your server", style = Immersive.LargeTitle)
-                } else {
-                    Text(
-                        text = "Connect to your server",
-                        color = AppText,
-                        fontFamily = AppSans,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 30.sp,
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "Subsonic / OpenSubsonic. Jellyfin + Subfin: http://<host>:8096/subfin/ — Navidrome: http://<host>:4533/",
-                    style = if (immersive) Immersive.Subhead else TextStyle(fontFamily = AppSans, fontSize = 14.sp, lineHeight = 20.sp),
-                    color = if (immersive) Immersive.TextSecondary else AppMuted,
-                )
-                Spacer(Modifier.height(24.dp))
-                SubsonicServerForm(
-                    initial = SubsonicSettings.load(context),
-                    onCancel = null,
-                    onSaved = { step = 1 },
-                )
-            } else {
-                val server = SubsonicSettings.load(context)
-                val suggestion = UploadSettings.suggestUrl(server?.baseUrl.orEmpty())
-                val suggestedHost = suggestion.removePrefix("http://").removePrefix("https://").substringBefore('/')
-                val rule = if (suggestedHost.contains("-upload.")) {
-                    "your server name with -upload before the domain"
-                } else {
-                    "the same host on port 8088"
-                }
-                if (immersive) {
-                    Text(text = "Upload your music (optional)", style = Immersive.LargeTitle)
-                } else {
-                    Text(
-                        text = "Upload your music (optional)",
-                        color = AppText,
-                        fontFamily = AppSans,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 30.sp,
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "Run the companion ingest service next to your server, then connect it here so Sonora " +
-                        "can send your local files to the library. Recommended address: $suggestion ($rule).",
-                    style = if (immersive) Immersive.Subhead else TextStyle(fontFamily = AppSans, fontSize = 14.sp, lineHeight = 20.sp),
-                    color = if (immersive) Immersive.TextSecondary else AppMuted,
-                )
-                Spacer(Modifier.height(24.dp))
-                UploadConnectForm(
-                    initialUrl = UploadSettings.load(context)?.baseUrl
-                        ?: UploadSettings.url(context)
-                        ?: suggestion,
-                    onConnected = {},
-                    immersive = immersive,
-                    trailing = { connected ->
-                        TextButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                if (connected) "Continue" else "Skip for now",
-                                style = if (immersive) Immersive.BodyStrong.copy(color = Immersive.TextSecondary) else TextStyle(fontFamily = AppSans),
-                                color = if (immersive) Immersive.TextSecondary else AppMuted,
-                            )
-                        }
-                    },
-                )
-            }
-        }
-    }
-}
-
 /** Re-open the server form from Settings. */
 @Composable
 fun SubsonicSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
@@ -168,10 +85,12 @@ fun SubsonicSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
     if (immersive) {
         Dialog(
             onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            // Edge to edge: without this the dialog window stopped short of the navigation bar
+            // and the page behind it showed under the form (reported).
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             Box(Modifier.fillMaxSize().background(Immersive.Page)) {
-                ImmersivePage(title = "Server", onBack = onDismiss) {
+                ImmersivePage(title = stringResource(R.string.server_title), onBack = onDismiss) {
                     item(key = "server-form") {
                         Column(Modifier.padding(horizontal = Immersive.Gutter)) {
                             SubsonicServerForm(
@@ -187,7 +106,9 @@ fun SubsonicSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
     } else {
         Dialog(
             onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            // Edge to edge: without this the dialog window stopped short of the navigation bar
+            // and the page behind it showed under the form (reported).
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             Box(
                 modifier = Modifier
@@ -203,7 +124,7 @@ fun SubsonicSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
                         .padding(24.dp),
                 ) {
                     Text(
-                        text = "Server",
+                        text = stringResource(R.string.server_title),
                         color = AppText,
                         fontFamily = AppSans,
                         fontWeight = FontWeight.Bold,
@@ -229,6 +150,13 @@ private fun ServerField(
     immersive: Boolean,
     keyboardType: KeyboardType = KeyboardType.Text,
     password: Boolean = false,
+    /** When set: this field is the one to fix, with the sentence under it. */
+    error: String? = null,
+    /** What password managers may fill here (username, password); null for other fields. */
+    contentType: ContentType? = null,
+    /** Masked field with an eye that shows the text. */
+    revealed: Boolean = false,
+    onToggleReveal: (() -> Unit)? = null,
     supporting: (@Composable () -> Unit)? = null,
 ) {
     if (immersive) {
@@ -238,19 +166,38 @@ private fun ServerField(
                 style = Immersive.Caption,
                 modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
             )
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = Immersive.Body,
-                cursorBrush = SolidColor(Immersive.Accent),
-                visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.White.copy(alpha = 0.08f), Immersive.Button)
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-            )
+                    .then(if (error != null) Modifier.border(1.dp, Immersive.Destructive, Immersive.Button) else Modifier)
+                    .padding(start = 14.dp, end = if (onToggleReveal != null) 4.dp else 14.dp, top = 6.dp, bottom = 6.dp),
+            ) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = Immersive.Body,
+                    cursorBrush = SolidColor(Immersive.Accent),
+                    visualTransformation = if (password && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+                        .then(if (contentType != null) Modifier.contentType(contentType) else Modifier),
+                )
+                if (onToggleReveal != null) {
+                    Icon(
+                        imageVector = if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        contentDescription = stringResource(if (revealed) R.string.server_form_hide_password else R.string.server_form_show_password),
+                        tint = Immersive.TextSecondary,
+                        modifier = Modifier.size(44.dp).clip(Immersive.Button)
+                            .clickable(onClick = onToggleReveal).padding(10.dp),
+                    )
+                }
+            }
+            if (error != null) {
+                Text(error, style = Immersive.Caption, color = Immersive.Destructive, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+            }
             supporting?.invoke()
         }
     } else {
@@ -270,10 +217,20 @@ private fun ServerField(
                 focusedLabelColor = AppAccent,
                 unfocusedLabelColor = AppMuted,
             ),
-            visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if (password && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            supportingText = supporting,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            isError = error != null,
+            trailingIcon = if (onToggleReveal != null) ({
+                Icon(
+                    imageVector = if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                    contentDescription = stringResource(if (revealed) R.string.server_form_hide_password else R.string.server_form_show_password),
+                    tint = AppMuted,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(50)).clickable(onClick = onToggleReveal).padding(10.dp),
+                )
+            }) else null,
+            supportingText = if (error != null) ({ Text(error, color = Color(0xFFFF6B6B)) }) else supporting,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                .then(if (contentType != null) Modifier.contentType(contentType) else Modifier),
         )
     }
 }
@@ -293,11 +250,20 @@ internal fun SubsonicServerForm(
     var apiKey by remember { mutableStateOf(initial?.apiKey.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Which fields are still empty, so the answer sits under the field itself.
+    var missing by remember { mutableStateOf(emptySet<String>()) }
+    var showPassword by remember { mutableStateOf(false) }
 
     fun connect() {
         val trimmedUrl = url.trim()
-        if (trimmedUrl.isBlank() || username.isBlank() || password.isBlank()) {
-            error = "Fill in the server URL, username and password."
+        val absent = buildSet {
+            if (trimmedUrl.isBlank()) add("url")
+            if (username.isBlank()) add("username")
+            if (password.isBlank()) add("password")
+        }
+        missing = absent
+        if (absent.isNotEmpty()) {
+            error = null
             return
         }
         val config = SubsonicConfig(
@@ -319,44 +285,49 @@ internal fun SubsonicServerForm(
                 SonoraRuntime.updateSubsonicConfig(config)
                 onSaved()
             }.onFailure {
-                error = (it as? SubsonicFailure)?.userMessage
-                    ?: it.message
-                    ?: "Could not connect to the server."
+                error = failureText(context, it)
             }
         }
     }
 
     ServerField(
-        label = "Server URL",
+        label = stringResource(R.string.server_form_url),
         value = url,
         onValueChange = { url = it },
         immersive = immersive,
         keyboardType = KeyboardType.Uri,
+        error = if ("url" in missing) stringResource(R.string.server_form_url_required) else null,
     )
     if (url.trim().startsWith("http://")) {
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "HTTP sends the password and the token in clear text on the network. Use HTTPS when the server supports it.",
+            text = stringResource(R.string.server_form_http_warning),
             style = if (immersive) Immersive.Caption else TextStyle(fontFamily = AppSans, fontSize = 12.sp, lineHeight = 16.sp),
             color = Color(0xFFFFB74D),
         )
     }
     ServerField(
-        label = "Username",
+        label = stringResource(R.string.server_form_username),
         value = username,
         onValueChange = { username = it },
         immersive = immersive,
+        contentType = ContentType.Username,
+        error = if ("username" in missing) stringResource(R.string.server_form_username_required) else null,
     )
     ServerField(
-        label = "Password / app password",
+        label = stringResource(R.string.server_form_password),
         value = password,
         onValueChange = { password = it },
         immersive = immersive,
         keyboardType = KeyboardType.Password,
         password = true,
+        contentType = ContentType.Password,
+        error = if ("password" in missing) stringResource(R.string.server_form_password_required) else null,
+        revealed = showPassword,
+        onToggleReveal = { showPassword = !showPassword },
     )
     ServerField(
-        label = "API key (optional)",
+        label = stringResource(R.string.server_form_api_key),
         value = apiKey,
         onValueChange = { apiKey = it },
         immersive = immersive,
@@ -364,7 +335,7 @@ internal fun SubsonicServerForm(
         password = true,
         supporting = {
             Text(
-                "Only for servers that advertise OpenSubsonic API-key login; it replaces the password.",
+                stringResource(R.string.server_form_api_key_detail),
                 style = if (immersive) Immersive.Caption else TextStyle(fontFamily = AppSans, fontSize = 12.sp),
                 color = if (immersive) Immersive.TextSecondary else AppMuted,
             )
@@ -383,7 +354,7 @@ internal fun SubsonicServerForm(
     Spacer(Modifier.height(20.dp))
     if (immersive) {
         ImmersiveButton(
-            text = "Connect",
+            text = stringResource(R.string.server_form_connect),
             onClick = { connect() },
             filled = true,
             enabled = !busy,
@@ -391,7 +362,7 @@ internal fun SubsonicServerForm(
         )
         if (onCancel != null) {
             ImmersiveButton(
-                text = "Cancel",
+                text = stringResource(R.string.server_form_cancel),
                 onClick = onCancel,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
@@ -415,13 +386,31 @@ internal fun SubsonicServerForm(
                     color = Color.Black,
                 )
             } else {
-                Text("Connect", fontFamily = AppSans, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.server_form_connect), fontFamily = AppSans, fontWeight = FontWeight.Bold)
             }
         }
         if (onCancel != null) {
             TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                Text("Cancel", color = AppMuted, fontFamily = AppSans)
+                Text(stringResource(R.string.server_form_cancel), color = AppMuted, fontFamily = AppSans)
             }
         }
     }
+}
+
+/** The server's answer in the user's language; only a server-sent message is shown as it came. */
+private fun failureText(context: android.content.Context, error: Throwable): String = when (error) {
+    is SubsonicException.Auth -> context.getString(R.string.server_error_auth)
+    is SubsonicException.NotFound -> context.getString(R.string.server_error_not_found)
+    is SubsonicException.Protocol -> context.getString(R.string.server_error_not_subsonic)
+    is SubsonicException.Unsupported -> context.getString(R.string.server_error_unsupported, error.feature)
+    is SubsonicException.Server -> when {
+        !error.fromHttp -> error.message?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.server_error_refused)
+        error.code == 401 || error.code == 403 -> context.getString(R.string.server_error_credentials)
+        error.code == 429 -> context.getString(R.string.server_error_rate_limited)
+        error.code in 500..599 -> context.getString(R.string.server_error_internal, error.code)
+        else -> context.getString(R.string.server_error_http, error.code)
+    }
+    is SubsonicNetworkException -> context.getString(R.string.server_error_unreachable)
+    else -> context.getString(R.string.server_error_generic)
 }

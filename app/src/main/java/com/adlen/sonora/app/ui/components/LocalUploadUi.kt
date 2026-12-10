@@ -7,6 +7,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -143,4 +155,40 @@ fun LocalDeleteFlow(
         )
     }
     return LocalDeleteHandle(deleting = deleting, request = request)
+}
+
+/**
+ * Uploads are queued but the worker is under a "unmetered network" constraint: on mobile data
+ * nothing ever starts, and the badges sit on "Queued" with no reason. The notice says why, and
+ * offers the one tap that lifts the rule.
+ */
+@Composable
+fun UploadWaitNotice(count: Int, immersive: Boolean, onUseMobileData: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (immersive) Color.White.copy(alpha = 0.08f) else com.adlen.sonora.app.ui.theme.tone(0xFF2A2A2A))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.upload_waiting_wifi_title),
+                color = if (immersive) Immersive.Text else com.adlen.sonora.app.ui.theme.AppText,
+                fontSize = 15.sp,
+            )
+            Text(
+                stringResource(R.string.upload_waiting_wifi_detail, count),
+                color = if (immersive) Immersive.TextSecondary else com.adlen.sonora.app.ui.theme.AppMuted,
+                fontSize = 12.sp,
+            )
+        }
+        TextButton(onClick = onUseMobileData) {
+            Text(
+                stringResource(R.string.upload_use_mobile_data),
+                color = if (immersive) Immersive.Accent else com.adlen.sonora.app.ui.theme.AppAccent,
+                fontSize = 13.sp,
+            )
+        }
+    }
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -28,11 +29,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.adlen.sonora.app.ui.immersive.Immersive
 
-/** Rounded, but well short of a capsule: the corner reads as a cut, not a curve. */
-private val ChipShape = RoundedCornerShape(12.dp)
+/** A capsule, as the look has always drawn its chips. */
+private val ChipShape = RoundedCornerShape(50)
 
 /**
- * Filter pills rather than a tab row: squarish rounded rectangles, the selected one inverted.
+ * Filter pills rather than a tab row: capsules, the selected one inverted.
  * They scroll sideways so a long label set never squeezes the text, and the gutter padding sits
  * inside the scroll so it scrolls with them. Shared by the Home facets, the Search filters and
  * the Library kinds.
@@ -40,12 +41,13 @@ private val ChipShape = RoundedCornerShape(12.dp)
 @Composable
 internal fun ImmersiveChipRow(
     modifier: Modifier = Modifier,
+    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scrollState)
             .padding(PaddingValues(horizontal = Immersive.Gutter, vertical = 6.dp)),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -58,11 +60,13 @@ internal fun ImmersiveChipRow(
 internal fun ImmersiveChip(
     label: String,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     Box(
-        modifier = Modifier
+        modifier = modifier
+            .widthIn(min = 48.dp)
             .clip(ChipShape)
             .background(if (selected) Immersive.Text else Immersive.Raised)
             // Only a pill that is not already selected has anything to report: re-tapping the

@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Cloud
@@ -67,7 +68,6 @@ import com.adlen.sonora.app.data.preferences.setStreamingQuality
 import com.adlen.sonora.app.ui.immersive.Immersive
 import com.adlen.sonora.app.ui.look.rememberReduceMotion
 import com.adlen.sonora.app.ui.navigation.Routes
-import com.adlen.sonora.app.ui.screens.installedRoute
 import com.adlen.sonora.app.ui.screens.shareDiagnosticReport
 import kotlinx.coroutines.launch
 
@@ -167,8 +167,8 @@ private fun SettingsRoot(navController: NavController, open: (SettingsPage) -> U
         immersiveGroup("root") {
             row {
                 ImmersiveGroupRow(
-                    "Server",
-                    detail = config?.baseUrl ?: "No server configured",
+                    stringResource(R.string.server_title),
+                    detail = config?.baseUrl ?: stringResource(R.string.server_no_server),
                     icon = Icons.Rounded.Cloud,
                     chevron = true,
                     onClick = { showServer = true },
@@ -203,6 +203,11 @@ private fun SettingsRoot(navController: NavController, open: (SettingsPage) -> U
             row { com.adlen.sonora.app.ui.components.MusicFolderImmersiveRow() }
             row { com.adlen.sonora.app.ui.components.ServerTrustImmersiveRow() }
             row { com.adlen.sonora.app.ui.components.ServerUploadImmersiveRow() }
+            row {
+                com.adlen.sonora.app.ui.components.DroppedNeedleImmersiveRow(
+                    onOpen = { navController.navigate(com.adlen.sonora.app.ui.navigation.Routes.Requests.route) },
+                )
+            }
             row { ImmersiveGroupRow(stringResource(R.string.settings_section_playback), icon = Icons.Rounded.PlayArrow, chevron = true, onClick = { open(SettingsPage.Playback) }) }
             row { ImmersiveGroupRow(stringResource(R.string.settings_section_downloads), icon = Icons.Rounded.Download, chevron = true, onClick = { open(SettingsPage.Downloads) }) }
             row { ImmersiveGroupRow(stringResource(R.string.settings_section_data), icon = Icons.Rounded.SignalCellularAlt, chevron = true, onClick = { open(SettingsPage.Data) }) }
@@ -215,47 +220,52 @@ private fun SettingsRoot(navController: NavController, open: (SettingsPage) -> U
 
 // ---------------------------------------------------------------- Playback
 
-private val ImmersiveSourceLook = com.adlen.sonora.app.ui.screens.SourceLook(
-    Immersive.Text, Immersive.TextSecondary, Immersive.Accent, Immersive.BodyStrong, Immersive.Caption)
-
-/** The order a source action asks extensions in, as a card ([com.adlen.sonora.app.ui.screens.SourceOrderList]); nothing without any such extension. */
-private fun androidx.compose.foundation.lazy.LazyListScope.sourcesGroup(action: com.adlen.sonora.extensions.Action, navController: NavController) {
-    if (com.adlen.sonora.app.extensions.Extensions.sources(action).isEmpty()) return
-    val audio = action == com.adlen.sonora.extensions.Action.AUDIO_SOURCE
-    immersiveGroup("sources:${action.key}",
-        headerRes = if (audio) R.string.sources_audio_title else R.string.sources_download_title,
-        footerRes = if (audio) R.string.sources_audio_footer else R.string.sources_download_footer) {
-        row {
-            com.adlen.sonora.app.ui.screens.SourceOrderList(action, spotifyLast = audio, look = ImmersiveSourceLook,
-                onOpen = { navController.navigate(com.adlen.sonora.app.ui.screens.installedRoute(it)) },
-                rowPadding = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        }
-    }
-}
-
 @Composable
 private fun PlaybackPage(navController: NavController, open: (SettingsPage) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
-    val config = com.adlen.sonora.subsonic.SubsonicSettings.load(context)
-    var showServer by remember { mutableStateOf(false) }
-    if (showServer) {
-        com.adlen.sonora.app.ui.setup.SubsonicSetupDialog(
-            onDismiss = { showServer = false },
-            onSaved = {
-                showServer = false
-                (context as? android.app.Activity)?.recreate()
-            },
-        )
-    }
+    val wifi = getStreamingQuality(context, cellular = false)
+    val cellular = getStreamingQuality(context, cellular = true)
+    val wifiLabel = stringResource(StreamingChoices.first { it.first == wifi }.second)
+    val cellularLabel = stringResource(StreamingChoices.first { it.first == cellular }.second)
+    val crossfade = com.adlen.sonora.app.data.preferences.CrossfadePref.seconds
     ImmersivePage(title = stringResource(R.string.settings_section_playback), onBack = back) {
-        immersiveGroup("server") {
+        immersiveGroup("streaming", footerRes = R.string.quality_streaming_detail) {
             row {
                 ImmersiveGroupRow(
-                    "Server",
-                    detail = config?.baseUrl ?: "No server configured",
-                    icon = Icons.Rounded.Cloud,
+                    stringResource(R.string.quality_streaming_wifi_title),
+                    value = wifiLabel,
                     chevron = true,
-                    onClick = { showServer = true },
+                    onClick = { open(SettingsPage.StreamingWifi) },
+                )
+            }
+            row {
+                ImmersiveGroupRow(
+                    stringResource(R.string.quality_streaming_cell_title),
+                    value = cellularLabel,
+                    chevron = true,
+                    onClick = { open(SettingsPage.StreamingCell) },
+                )
+            }
+        }
+        immersiveGroup("crossfade", footerRes = R.string.settings_crossfade_detail) {
+            row {
+                ImmersiveGroupRow(
+                    stringResource(R.string.settings_crossfade_title),
+                    value = if (crossfade <= 0) stringResource(R.string.settings_crossfade_off)
+                        else stringResource(R.string.settings_crossfade_seconds, crossfade),
+                    chevron = true,
+                    onClick = { open(SettingsPage.Crossfade) },
+                )
+            }
+        }
+        immersiveGroup("equalizer") {
+            row {
+                ImmersiveGroupRow(
+                    stringResource(R.string.equalizer_title),
+                    detail = stringResource(R.string.equalizer_settings_detail),
+                    icon = Icons.Rounded.GraphicEq,
+                    chevron = true,
+                    onClick = { navController.navigate(Routes.Equalizer.route) },
                 )
             }
         }
@@ -309,40 +319,17 @@ private fun DownloadsPage(navController: NavController, open: (SettingsPage) -> 
     var cacheBytes by remember { mutableStateOf(com.adlen.sonora.app.data.offline.StorageInfo.cacheBytes(ctx)) }
     var wifiOnly by remember { mutableStateOf(com.adlen.sonora.app.data.preferences.isWifiOnly(ctx)) }
     var maxBytes by remember { mutableStateOf(com.adlen.sonora.app.data.preferences.maxDownloadBytes(ctx)) }
+    var askClear by remember { mutableStateOf(false) }
     val size = android.text.format.Formatter.formatShortFileSize(ctx, com.adlen.sonora.app.data.offline.OfflineStore.totalBytes())
     val count = com.adlen.sonora.app.data.offline.OfflineStore.tracks.size
     val cache = android.text.format.Formatter.formatShortFileSize(ctx, cacheBytes)
     val free = android.text.format.Formatter.formatShortFileSize(ctx, com.adlen.sonora.app.data.offline.StorageInfo.freeBytes(ctx))
-    // The first extension of the download order, when it announces settings here; its role quality
-    // takes the place of the app's (kept, and still passed to every extension as `quality`).
-    val registry by com.adlen.sonora.app.extensions.Extensions.registry.collectAsStateWithLifecycle()
-    val subsonic = com.adlen.sonora.host.android.SonoraRuntime.isSubsonic
-    val ext = remember(registry) { if (subsonic) null else com.adlen.sonora.app.extensions.Extensions.sectionPlacement(com.adlen.sonora.extensions.SettingSection.DOWNLOADS) }
-    val extHeader = ext?.let { stringResource(R.string.ext_section_settings, it.name) }
     ImmersivePage(title = stringResource(R.string.settings_section_downloads), onBack = back) {
-        if (ext?.hidesAppQuality != true) immersiveGroup("quality", footerRes = R.string.quality_download_detail) {
+        immersiveGroup("quality", footerRes = R.string.quality_download_detail) {
             row {
                 ImmersiveGroupRow(stringResource(R.string.quality_download_title),
                     value = stringResource(DownloadChoices.first { it.first == quality }.second), chevron = true,
                     onClick = { open(SettingsPage.DownloadQuality) })
-            }
-        }
-        if (ext != null && extHeader != null) extensionSectionGroup(ext, extHeader)
-        // Where downloads come from: the download-source extensions, in the order they are asked.
-        // Subsonic serves its own files, so there is no source to choose.
-        if (!subsonic) {
-            sourcesGroup(com.adlen.sonora.extensions.Action.DOWNLOAD_SOURCE, navController)
-            if (com.adlen.sonora.app.extensions.Extensions.sources(com.adlen.sonora.extensions.Action.DOWNLOAD_SOURCE).isEmpty()) immersiveGroup("source") {
-                row {
-                    ImmersiveGroupRow(
-                        stringResource(R.string.downloads_source_row_title),
-                        detail = stringResource(
-                            if (com.adlen.sonora.app.extensions.Extensions.hasDownloadSource()) R.string.downloads_source_row_on
-                            else R.string.downloads_source_row_off,
-                        ),
-                        chevron = true, onClick = { navController.navigate(Routes.Extensions.route) },
-                    )
-                }
             }
         }
         immersiveGroup("storage") {
@@ -380,12 +367,7 @@ private fun DownloadsPage(navController: NavController, open: (SettingsPage) -> 
             row {
                 ImmersiveGroupRow(
                     stringResource(R.string.settings_storage_cache_clear), detail = cache,
-                    onClick = {
-                        com.adlen.sonora.app.data.offline.StorageInfo.clearCache(ctx) { left ->
-                            cacheBytes = left
-                            android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_storage_cache_cleared), android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    },
+                    onClick = { askClear = true },
                 )
             }
             row {
@@ -414,6 +396,21 @@ private fun DownloadsPage(navController: NavController, open: (SettingsPage) -> 
         dismissButton = {
             TextButton(onClick = { ask = false }) { Text(stringResource(R.string.add_to_playlist_button_cancel), color = Immersive.Accent) }
         },
+    )
+    if (askClear) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { askClear = false },
+        containerColor = Immersive.Raised,
+        text = { Text(stringResource(R.string.settings_storage_cache_clear_confirm), style = Immersive.Body) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                askClear = false
+                com.adlen.sonora.app.data.offline.StorageInfo.clearCache(ctx) { left ->
+                    cacheBytes = left
+                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_storage_cache_cleared), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }) { Text(stringResource(R.string.settings_storage_cache_clear), color = Immersive.Destructive) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { askClear = false }) { Text(stringResource(R.string.cancel), color = Immersive.Text) } },
     )
 }
 
@@ -565,9 +562,21 @@ private fun AccentRow(look: com.adlen.sonora.app.data.preferences.Look) {
     val ctx = LocalContext.current
     androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(stringResource(R.string.supporter_accent), style = Immersive.Body)
+        val default = look == com.adlen.sonora.app.data.preferences.Look.IMMERSIVE &&
+            !com.adlen.sonora.app.data.api.SupportReminder.immersiveAccentChosen
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 10.dp)) {
+            // The look's own pink is not in the palette: a swatch of its own, so a fresh
+            // install marks the colour it actually draws instead of marking Green.
+            if (look == com.adlen.sonora.app.data.preferences.Look.IMMERSIVE) {
+                AccentSwatch(
+                    color = Immersive.AccentDefault,
+                    name = stringResource(R.string.color_default),
+                    selected = default,
+                    onClick = { com.adlen.sonora.app.data.api.SupportReminder.resetImmersiveAccent(ctx) },
+                )
+            }
             for (a in com.adlen.sonora.app.data.api.SupportReminder.Accent.entries) {
-                val selected = com.adlen.sonora.app.data.api.SupportReminder.accentOf(look) == a
+                val selected = !default && com.adlen.sonora.app.data.api.SupportReminder.accentOf(look) == a
                 val name = stringResource(when (a) {
                     com.adlen.sonora.app.data.api.SupportReminder.Accent.GREEN -> R.string.color_green
                     com.adlen.sonora.app.data.api.SupportReminder.Accent.BLUE -> R.string.color_blue
@@ -575,16 +584,26 @@ private fun AccentRow(look: com.adlen.sonora.app.data.preferences.Look) {
                     com.adlen.sonora.app.data.api.SupportReminder.Accent.PINK -> R.string.color_pink
                     com.adlen.sonora.app.data.api.SupportReminder.Accent.ORANGE -> R.string.color_orange
                 })
-                Box(
-                    Modifier.size(38.dp)
-                        .semantics { contentDescription = name; role = Role.RadioButton }
-                        .clip(CircleShape).background(a.color)
-                        .then(if (selected) Modifier.border(3.dp, Immersive.Text, CircleShape) else Modifier)
-                        .clickable { com.adlen.sonora.app.data.api.SupportReminder.setAccent(ctx, look, a) },
+                AccentSwatch(
+                    color = a.color,
+                    name = name,
+                    selected = selected,
+                    onClick = { com.adlen.sonora.app.data.api.SupportReminder.setAccent(ctx, look, a) },
                 )
             }
         }
     }
+}
+
+@Composable
+private fun AccentSwatch(color: Color, name: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(38.dp)
+            .semantics { contentDescription = name; role = Role.RadioButton }
+            .clip(CircleShape).background(color)
+            .then(if (selected) Modifier.border(3.dp, Immersive.Text, CircleShape) else Modifier)
+            .clickable(onClick = onClick),
+    )
 }
 
 @Composable
@@ -661,14 +680,31 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val check = com.adlen.sonora.app.data.api.rememberUpdateCheckState(ctx)
+    val lockReady = com.adlen.sonora.app.data.preferences.LockPref.deviceLocked(ctx)
     ImmersivePage(title = stringResource(R.string.settings_section_app), onBack = back) {
+        immersiveGroup("lock") {
+            row {
+                ImmersiveSwitchRow(
+                    stringResource(R.string.settings_app_lock_title),
+                    checked = lockReady && com.adlen.sonora.app.data.preferences.LockPref.enabled,
+                    onChecked = { on ->
+                        if (lockReady) com.adlen.sonora.app.data.preferences.LockPref.set(ctx, on)
+                    },
+                    detail = stringResource(
+                        if (lockReady) R.string.settings_app_lock_detail
+                        else R.string.settings_app_lock_unavailable,
+                    ),
+                )
+            }
+        }
         immersiveGroup("updates") {
             row {
                 ImmersiveSwitchRow(stringResource(R.string.settings_auto_update_title), checked = com.adlen.sonora.app.data.preferences.AutoUpdateCheckPref.on,
                     onChecked = { com.adlen.sonora.app.data.preferences.AutoUpdateCheckPref.set(ctx, it) }, detail = stringResource(R.string.settings_auto_update_detail))
             }
             row {
-                val known = com.adlen.sonora.app.updateRelease.value ?: remember { com.adlen.sonora.app.data.api.UpdateChecker.known(ctx) }
+                val remembered = remember { com.adlen.sonora.app.data.api.UpdateChecker.known(ctx) }
+                val known = com.adlen.sonora.app.updateRelease.value ?: remembered
                 val detail = buildString {
                     if (known != null) appendLine(ctx.getString(R.string.settings_update_available, known.version))
                     check.message?.takeIf { known == null || check.isError }?.let { appendLine(it) }
@@ -685,6 +721,16 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
                             androidx.compose.material3.Icon(Icons.Rounded.Refresh, stringResource(R.string.settings_update_refresh), tint = Immersive.Accent)
                         }
                     },
+                )
+            }
+        }
+        immersiveGroup("content") {
+            row {
+                ImmersiveGroupRow(
+                    stringResource(R.string.hidden_songs_title),
+                    detail = stringResource(R.string.hidden_songs_detail),
+                    chevron = true,
+                    onClick = { navController.navigate(Routes.HiddenSongs.route) },
                 )
             }
         }
@@ -705,6 +751,9 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
 
 @Composable
 private fun rememberIsAdmin(): Boolean? {
-    val api = com.adlen.sonora.host.android.SonoraRuntime.subsonicApi ?: return null
-    return api.isAdmin.collectAsStateWithLifecycle().value
+    // Read through an empty flow when there is no backend yet: the lifecycle state must be
+    // called unconditionally, and the server appears while Settings can already be composed.
+    val flow = com.adlen.sonora.host.android.SonoraRuntime.subsonicApi?.isAdmin
+        ?: kotlinx.coroutines.flow.emptyFlow()
+    return flow.collectAsStateWithLifecycle(initialValue = null).value
 }

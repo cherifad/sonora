@@ -295,6 +295,16 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
             }
             queueSection(nextUp, rowsNow, removed, drag, { hoverNow }, onDrop, offsetOf)
         }
+        if (hasCurrent && queued.isEmpty() && nextUp.isEmpty()) {
+            item(key = "nothing-next") {
+                Text(
+                    text = stringResource(R.string.immersive_queue_nothing_next),
+                    style = Immersive.Subhead,
+                    color = Immersive.TextSecondary,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        }
         if (!hasCurrent && queued.isEmpty() && nextUp.isEmpty()) {
             item(key = "empty") {
                 Text(

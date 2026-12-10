@@ -4,6 +4,8 @@
  */
 package com.adlen.sonora.app.ui.immersive.screens
 
+import android.widget.Toast
+
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -31,6 +33,8 @@ import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +72,16 @@ import com.adlen.sonora.app.ui.immersive.components.ImmersiveMessageState
 import com.adlen.sonora.app.ui.immersive.components.ImmersiveShelf
 import com.adlen.sonora.app.ui.immersive.components.ImmersiveShelfCard
 import com.adlen.sonora.app.ui.immersive.components.SectionHeader
+import com.adlen.sonora.app.ui.immersive.pages.ImmersiveGroupRow
+import com.adlen.sonora.app.ui.immersive.pages.immersiveBlock
+import com.adlen.sonora.app.ui.immersive.pages.immersiveGroup
+import com.adlen.sonora.app.ui.immersive.components.immersiveClickable
+import com.adlen.sonora.droppedneedle.DroppedNeedleException
+import com.adlen.sonora.droppedneedle.DroppedNeedleNetworkException
+import com.adlen.sonora.droppedneedle.DroppedNeedleRelease
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.adlen.sonora.app.ui.immersive.components.immersiveDetailSkeleton
 import com.adlen.sonora.app.ui.immersive.shell.ImmersiveBarAction
 import com.adlen.sonora.app.ui.immersive.shell.ImmersiveTopBar
@@ -75,6 +89,7 @@ import com.adlen.sonora.app.ui.immersive.shell.immersiveHazeSource
 import com.adlen.sonora.app.ui.immersive.shell.immersiveChromeScroll
 import com.adlen.sonora.app.ui.immersive.shell.immersiveTopBarHeight
 import com.adlen.sonora.app.ui.navigation.Routes
+import com.adlen.sonora.app.ui.navigation.missingReleasesRoute
 import com.adlen.sonora.app.ui.navigation.albumRoute
 import com.adlen.sonora.app.ui.navigation.artistRoute
 import com.adlen.sonora.app.ui.navigation.likedByArtistRoute
@@ -256,6 +271,96 @@ private fun ArtistOverviewContent(
     val isFollowing = SongPlayer.library["spotify:artist:${overview.id}"] ?: following
     val listState = rememberLazyListState()
 
+    // DroppedNeedle, when linked: the releases MusicBrainz knows and the library lacks.
+    val scope = rememberCoroutineScope()
+    val droppedNeedle = remember { com.adlen.sonora.host.android.SonoraRuntime.droppedNeedle(context) }
+    var missingReleases by remember(overview.musicBrainzId) {
+        mutableStateOf<List<DroppedNeedleRelease>>(emptyList())
+    }
+    var missingBusy by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(overview.musicBrainzId, droppedNeedle) {
+        val mbid = overview.musicBrainzId ?: return@LaunchedEffect
+        val client = droppedNeedle ?: return@LaunchedEffect
+        // A big discography answers `warming` first; one more ask fills it in.
+        repeat(2) {
+            val releases = runCatching { client.artistReleases(mbid) }.getOrNull() ?: return@LaunchedEffect
+            // Albums and EPs are what an artist page is about; singles stay out.
+            missingReleases = (releases.albums + releases.eps).filter { !it.inLibrary && !it.requested }
+            if (!releases.warming) return@LaunchedEffect
+            kotlinx.coroutines.delay(2500)
+        }
+    }
+    // DroppedNeedle follow: their new releases, requested on release day (approval-gated).
+    var dnFollowed by remember(overview.musicBrainzId) { mutableStateOf(false) }
+    var dnFollowLoaded by remember(overview.musicBrainzId) { mutableStateOf(false) }
+    var dnFollowBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(overview.musicBrainzId, droppedNeedle) {
+        val mbid = overview.musicBrainzId ?: return@LaunchedEffect
+        val client = droppedNeedle ?: return@LaunchedEffect
+        val status = runCatching { client.followStatus(mbid) }.getOrNull() ?: return@LaunchedEffect
+        dnFollowed = status.followed
+        dnFollowLoaded = true
+    }
+    fun toggleFollow() {
+        val client = droppedNeedle ?: return
+        val mbid = overview.musicBrainzId ?: return
+        if (dnFollowBusy) return
+        dnFollowBusy = true
+        scope.launch {
+            try {
+                val status = client.setFollow(mbid, !dnFollowed, displayName)
+                dnFollowed = status.followed
+                Toast.makeText(
+                    context,
+                    context.getString(
+                        if (status.followed) R.string.droppedneedle_follow_on else R.string.droppedneedle_follow_off,
+                        displayName,
+                    ),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } catch (e: Throwable) {
+                val message = (e as? DroppedNeedleException)?.userMessage
+                    ?: (e as? DroppedNeedleNetworkException)?.userMessage
+                    ?: e.message.orEmpty()
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } finally {
+                dnFollowBusy = false
+            }
+        }
+    }
+
+    fun askFor(release: DroppedNeedleRelease) {
+        val client = droppedNeedle ?: return
+        if (missingBusy != null) return
+        missingBusy = release.id
+        scope.launch {
+            try {
+                val intake = client.requestAlbum(
+                    releaseGroupMbid = release.id,
+                    artist = displayName,
+                    album = release.title,
+                    year = release.year,
+                )
+                // The row leaves the list with its count: it is no longer missing.
+                missingReleases = missingReleases.filterNot { it.id == release.id }
+                Toast.makeText(
+                    context,
+                    intake.message.ifBlank { context.getString(R.string.droppedneedle_request_sent) },
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } catch (e: Throwable) {
+                val message = (e as? DroppedNeedleException)?.userMessage
+                    ?: (e as? DroppedNeedleNetworkException)?.userMessage
+                    ?: e.message.orEmpty()
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } finally {
+                missingBusy = null
+            }
+        }
+    }
+    val missingHeader = if (missingReleases.isEmpty()) "" else
+        stringResource(R.string.droppedneedle_missing_title, missingReleases.size)
+
     fun playTrackAt(index: Int) {
         if (index !in tracks.indices) return
         val songs = tracks.map { it.song }
@@ -426,6 +531,80 @@ private fun ArtistOverviewContent(
             releaseShelf(R.string.artist_releases_albums, albums, "albums", ::openAlbum, openReleases)
             releaseShelf(R.string.artist_releases_singles, singles, "singles", ::openAlbum, openReleases)
             releaseShelf(R.string.popular_releases_section_title, untyped, "untyped", ::openAlbum, openReleases)
+
+            // Follow on DroppedNeedle: their new releases are asked for when they land.
+            if (droppedNeedle != null && dnFollowLoaded) {
+                immersiveGroup("droppedneedle-follow") {
+                    row {
+                        ImmersiveGroupRow(
+                            title = stringResource(R.string.droppedneedle_follow_title),
+                            detail = stringResource(R.string.droppedneedle_follow_detail),
+                            trailing = {
+                                Switch(
+                                    checked = dnFollowed,
+                                    onCheckedChange = { toggleFollow() },
+                                    enabled = !dnFollowBusy,
+                                    colors = androidx.compose.material3.SwitchDefaults.colors(
+                                        checkedThumbColor = androidx.compose.ui.graphics.Color.White,
+                                        checkedTrackColor = Immersive.Accent,
+                                        uncheckedThumbColor = androidx.compose.ui.graphics.Color.White,
+                                        uncheckedTrackColor = androidx.compose.ui.graphics.Color(0xFF3A3A3F),
+                                        uncheckedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            // What the library lacks: ask for it without leaving the artist.
+            if (missingReleases.isNotEmpty()) {
+                immersiveGroup("droppedneedle-missing", header = missingHeader) {
+                    missingReleases.take(10).forEach { release ->
+                        row {
+                            ImmersiveGroupRow(
+                                title = release.title,
+                                detail = listOfNotNull(release.type, release.year?.toString()).joinToString(" · "),
+                                trailing = {
+                                    if (release.requested) {
+                                        Text(stringResource(R.string.droppedneedle_requested), style = Immersive.Caption)
+                                    } else {
+                                        TextButton(
+                                            onClick = { askFor(release) },
+                                            enabled = missingBusy == null,
+                                        ) {
+                                            Text(
+                                                stringResource(
+                                                    if (missingBusy == release.id) R.string.droppedneedle_requesting
+                                                    else R.string.droppedneedle_request,
+                                                ),
+                                                color = Immersive.Accent,
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (missingReleases.size > 10) {
+                immersiveBlock("droppedneedle-missing-all") {
+                    Text(
+                        stringResource(R.string.droppedneedle_see_all_missing, missingReleases.size),
+                        style = Immersive.Body.copy(color = Immersive.Accent, fontWeight = FontWeight.Medium),
+                        modifier = Modifier
+                            .immersiveClickable(onClick = {
+                                navController.navigate(
+                                    missingReleasesRoute(displayName, overview.musicBrainzId.orEmpty()),
+                                )
+                            })
+                            .padding(vertical = 8.dp),
+                    )
+                }
+            }
 
             if (overview.appearsOn.isNotEmpty()) item(key = "appears-on") {
                 ImmersiveShelf(

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -87,6 +88,9 @@ import com.adlen.sonora.app.ui.immersive.components.ImmersiveSongRow
 import com.adlen.sonora.app.ui.immersive.components.SectionHeader
 import com.adlen.sonora.app.ui.immersive.components.immersiveClickable
 import com.adlen.sonora.app.ui.immersive.components.immersiveSongListSkeleton
+import androidx.compose.material.icons.rounded.QueueMusic
+import com.adlen.sonora.app.ui.immersive.pages.ImmersiveGroupRow
+import com.adlen.sonora.app.ui.immersive.pages.immersiveGroup
 import com.adlen.sonora.app.ui.immersive.shell.ImmersiveTopBar
 import com.adlen.sonora.app.ui.immersive.shell.immersiveLargeTitle
 import com.adlen.sonora.app.ui.immersive.shell.immersiveTopContentPadding
@@ -96,7 +100,9 @@ import com.adlen.sonora.app.ui.navigation.albumRoute
 import com.adlen.sonora.app.ui.navigation.artistRoute
 import com.adlen.sonora.app.ui.navigation.categoryRoute
 import com.adlen.sonora.app.ui.navigation.playlistRoute
+import com.adlen.sonora.app.ui.navigation.navigateSingleTop
 import com.adlen.sonora.app.ui.navigation.profileRoute
+import com.adlen.sonora.app.ui.navigation.requestsRoute
 import com.adlen.sonora.app.ui.navigation.showRoute
 import com.adlen.sonora.app.ui.screens.SearchFilter
 import com.adlen.sonora.app.ui.viewmodel.SearchViewModel
@@ -133,6 +139,13 @@ fun ImmersiveSearchScreen(navController: NavController) {
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val dismissKeyboard = { keyboard?.hide(); focusManager.clearFocus() }
+    // With a DroppedNeedle link (or server), the empty state can hand the words to the catalog.
+    val droppedNeedleServer = com.adlen.sonora.app.ui.components.rememberDroppedNeedleServer()
+    val droppedNeedleVersion by com.adlen.sonora.droppedneedle.DroppedNeedleSettings.changes.collectAsState()
+    val droppedNeedleLinked = remember(droppedNeedleVersion) {
+        com.adlen.sonora.droppedneedle.DroppedNeedleSettings.load(context) != null
+    }
+    val showRequest = droppedNeedleServer || droppedNeedleLinked
     val recordRecent: (RecentItem) -> Unit = { item ->
         dismissKeyboard()
         addRecentItem(context, item)
@@ -180,7 +193,7 @@ fun ImmersiveSearchScreen(navController: NavController) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(top = immersiveTopContentPadding(), bottom = Immersive.BottomChrome),
-            modifier = Modifier.fillMaxSize().immersiveHazeSource().immersiveChromeScroll(),
+            modifier = Modifier.fillMaxSize().imePadding().immersiveHazeSource().immersiveChromeScroll(),
         ) {
             immersiveLargeTitle(title)
             stickyHeader(key = "search:field") {
@@ -251,6 +264,11 @@ fun ImmersiveSearchScreen(navController: NavController) {
                     loading = loading,
                     failed = failed,
                     onRetry = { vm.retry() },
+                    showRequest = showRequest,
+                    onRequest = { q ->
+                        dismissKeyboard()
+                        navController.navigateSingleTop(requestsRoute(q))
+                    },
                     currentSongId = vm.currentSongId.value,
                     playing = Graph.currentSongState.playingState.value,
                     onSong = { song -> recordRecent(song.toRecentItem()); playSong(song) },
@@ -430,6 +448,8 @@ private fun LazyListScope.searchResults(
     loading: Boolean,
     failed: Boolean,
     onRetry: () -> Unit,
+    showRequest: Boolean,
+    onRequest: (String) -> Unit,
     currentSongId: Int,
     playing: Boolean,
     onSong: (SongsModel) -> Unit,
@@ -466,10 +486,38 @@ private fun LazyListScope.searchResults(
                 ImmersiveMessageState(stringResource(R.string.assisted_curation_search_empty_view_no_result_title, text.trim()))
             }
         }
+        // The library has nothing for this search: ask the catalog for it.
+        if (showRequest && !loading && !failed && filter != SearchFilter.Podcasts && text.trim().length >= 2) {
+            immersiveGroup("search:request") {
+                row {
+                    ImmersiveGroupRow(
+                        stringResource(R.string.droppedneedle_request_missing_title, text.trim()),
+                        detail = stringResource(R.string.droppedneedle_request_missing_detail),
+                        icon = Icons.Rounded.QueueMusic,
+                        chevron = true,
+                        onClick = { onRequest(text.trim()) },
+                    )
+                }
+            }
+        }
         return
     }
 
     if (filter == SearchFilter.Profiles) {
+        when {
+            loading -> immersiveSongListSkeleton(keyPrefix = "skeleton:profiles")
+            failed -> item(key = "profiles:failed") {
+                ImmersiveMessageState(
+                    message = stringResource(R.string.search_failed),
+                    actionLabel = stringResource(R.string.home_retry),
+                    onAction = onRetry,
+                )
+            }
+            profiles.isEmpty() -> item(key = "profiles:empty") {
+                ImmersiveMessageState(stringResource(R.string.assisted_curation_search_empty_view_no_result_title, text.trim()))
+            }
+        }
+        if (loading || failed || profiles.isEmpty()) return
         items(profiles.size, key = { "profile:${profiles[it].uri}" }) { i ->
             val card = profiles[i]
             ImmersiveListRow(
@@ -561,14 +609,6 @@ private fun LazyListScope.searchResults(
             SongResultRow(ep, currentSongId, playing, onClick = { onSong(ep) }, onMore = { onSongMore(ep) })
             if (n < range.count() - 1) RowDivider()
         }
-    }
-    // What extensions add for this search (search.provide), under Spotify's results.
-    if (filter != SearchFilter.Profiles && text.isNotBlank()) item(key = "search:extensions") {
-        com.adlen.sonora.app.extensions.ExtensionBlocks(
-            com.adlen.sonora.extensions.Hook.SEARCH, com.adlen.sonora.extensions.Surface.SEARCH,
-            kotlinx.serialization.json.buildJsonObject { put("query", kotlinx.serialization.json.JsonPrimitive(text.trim())) }.toString(),
-            delayMs = 400,
-        )
     }
 }
 

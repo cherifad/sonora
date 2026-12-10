@@ -35,12 +35,23 @@ sealed class Routes(
     object Recap : Routes(0, "Recap", "recap")
     object Recent : Routes(0, "Recent", "recent")
     object Settings : Routes(0, "Settings", "settings")
-    object Extensions : Routes(0, "Extensions", "extensions")
-    object Extension : Routes(0, "Extension", "extension")
-    /** A repository's extension, before it is installed (by id). */
-    object ExtensionEntry : Routes(0, "ExtensionEntry", "extension-store")
+    object Requests : Routes(0, "Requests", "requests")
+    object MissingReleases : Routes(0, "MissingReleases", "missingreleases")
     object Profile : Routes(0, "Profile", "profile")
 }
+
+/**
+ * The DroppedNeedle requests page, optionally opened on a catalog search: the library's own
+ * search found nothing, so the same words go to MusicBrainz through the server.
+ */
+fun requestsRoute(query: String = ""): String =
+    if (query.isBlank()) Routes.Requests.route
+    else "${Routes.Requests.route}?q=${android.net.Uri.encode(query)}"
+
+/** Every album and EP of an artist that the library lacks, with one-tap requests. */
+fun missingReleasesRoute(artistName: String, mbid: String): String =
+    "${Routes.MissingReleases.route}?mbid=${android.net.Uri.encode(mbid)}" +
+        "&artist=${android.net.Uri.encode(artistName)}"
 
 /** A Spotify user's profile, by user id (the part after spotify:user:). */
 fun profileRoute(userId: String, name: String = ""): String =

@@ -192,7 +192,16 @@ fun LocalFilesScreen(navController: NavController) {
                                     else tracks?.let { UploadManager.enqueue(context, it) }
                                 },
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF7F7F7F)),
-                            ) { Text(stringResource(R.string.local_files_upload_button), color = AppText, fontSize = 13.sp) }
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (UploadSettings.load(context) == null) R.string.local_files_connect_upload
+                                        else R.string.local_files_upload_button,
+                                    ),
+                                    color = AppText,
+                                    fontSize = 13.sp,
+                                )
+                            }
                             if (uploaded.isNotEmpty()) {
                                 Spacer(Modifier.width(4.dp))
                                 IconButton(onClick = { showDelete = true }, enabled = !delete.deleting) {
@@ -224,6 +233,21 @@ fun LocalFilesScreen(navController: NavController) {
                                     stringResource(R.string.content_description_play_button), tint = Color.Black, modifier = Modifier.size(26.dp))
                             }
                         }
+                    }
+                }
+                item(key = "upload-wait") {
+                    val queued = uploads.values.count { it.state == UploadState.QUEUED }
+                    var wifiOnly by remember { mutableStateOf(com.adlen.sonora.app.data.upload.UploadSettings.isWifiOnly(context)) }
+                    if (queued > 0 && wifiOnly && com.adlen.sonora.app.data.DataSaver.metered) {
+                        com.adlen.sonora.app.ui.components.UploadWaitNotice(
+                            count = queued,
+                            immersive = false,
+                            onUseMobileData = {
+                                com.adlen.sonora.app.data.upload.UploadSettings.setWifiOnly(context, false)
+                                wifiOnly = false
+                                com.adlen.sonora.app.data.upload.UploadWork.requeue(context)
+                            },
+                        )
                     }
                 }
                 item(key = "find") {

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -74,6 +75,10 @@ import com.adlen.sonora.app.ui.immersive.shell.LocalBarControlSize
 import com.adlen.sonora.app.ui.immersive.shell.immersiveChromeScroll
 import com.adlen.sonora.app.ui.immersive.shell.immersiveHeaderContentPadding
 import com.adlen.sonora.app.ui.immersive.shell.rememberTopBarCollapse
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.QueueMusic
+import com.adlen.sonora.app.ui.immersive.pages.ImmersiveGroupRow
+import com.adlen.sonora.app.ui.immersive.pages.immersiveGroup
 import com.adlen.sonora.app.ui.navigation.Routes
 import com.adlen.sonora.app.ui.navigation.TabReselect
 import com.adlen.sonora.app.ui.navigation.albumRoute
@@ -109,13 +114,21 @@ fun ImmersiveHomeScreen(navController: NavController) {
 
     val homeTitle = stringResource(R.string.navigationbar_musicappitems_home_title)
     val title = feed?.greeting?.takeIf { it.isNotBlank() } ?: homeTitle
+    val droppedNeedle = com.adlen.sonora.app.ui.components.rememberDroppedNeedleServer()
+    val droppedNeedleVersion by com.adlen.sonora.droppedneedle.DroppedNeedleSettings.changes.collectAsState()
+    val droppedNeedleLink = remember(droppedNeedleVersion) {
+        com.adlen.sonora.droppedneedle.DroppedNeedleSettings.load(context)
+    }
     var showProfile by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
     if (showProfile) {
         ImmersiveProfileSheet(
             onOpen = { route -> showProfile = false; navController.navigate(route) },
             onDismiss = { showProfile = false },
+            onOpenAbout = { showAbout = true },
         )
     }
+    if (showAbout) com.adlen.sonora.app.ui.components.AboutSheet(onDismiss = { showAbout = false })
 
     // The context playing right now (empty while paused), derived once for every card: a card
     // only recomposes when its own answer flips, not on every change of the player's state.
@@ -158,7 +171,9 @@ fun ImmersiveHomeScreen(navController: NavController) {
                     Modifier.padding(horizontal = Immersive.Gutter, vertical = 6.dp),
                 )
             }
-            item(key = "home:facets") {
+            // Without podcasts or audiobooks, "All" and "Music" return the same feed (measured:
+            // identical shelves and items), so the whole facet row was a dead control.
+            if (Features.PODCASTS) item(key = "home:facets") {
                 ImmersiveChipRow {
                     ImmersiveChip(stringResource(R.string.filter_chip_all_label), selected = facet.isEmpty()) {
                         if (facet.isNotEmpty()) homeViewModel.selectFacet(facet)
@@ -166,15 +181,16 @@ fun ImmersiveHomeScreen(navController: NavController) {
                     ImmersiveChip(stringResource(R.string.recents_content_filter_music), selected = facet == "music-chip") {
                         homeViewModel.selectFacet("music-chip")
                     }
-                    if (Features.PODCASTS) {
-                        ImmersiveChip(stringResource(R.string.ad_category_title_podcasts), selected = facet == "podcasts-chip") {
-                            homeViewModel.selectFacet("podcasts-chip")
-                        }
-                        ImmersiveChip(stringResource(R.string.audiobooks_title), selected = facet == "audiobooks-chip") {
-                            homeViewModel.selectFacet("audiobooks-chip")
-                        }
+                    ImmersiveChip(stringResource(R.string.ad_category_title_podcasts), selected = facet == "podcasts-chip") {
+                        homeViewModel.selectFacet("podcasts-chip")
+                    }
+                    ImmersiveChip(stringResource(R.string.audiobooks_title), selected = facet == "audiobooks-chip") {
+                        homeViewModel.selectFacet("audiobooks-chip")
                     }
                 }
+            }
+            if (droppedNeedle || droppedNeedleLink != null) item(key = "droppedneedle") {
+                com.adlen.sonora.app.ui.components.DroppedNeedleHomeEntry(navController)
             }
             when {
                 feed != null && feed.sections.isNotEmpty() -> {
@@ -189,10 +205,6 @@ fun ImmersiveHomeScreen(navController: NavController) {
                             val hero = index == 0 && section.items.none { it is HomeItem.Artist }
                             if (hero) HeroSection(navController, section, playingContext) else ShelfSection(navController, section, playingContext)
                         }
-                    }
-                    // Sections from extensions (home.sections), after Spotify's own.
-                    item(key = "home:extensions") {
-                        com.adlen.sonora.app.extensions.ExtensionBlocks(com.adlen.sonora.extensions.Hook.HOME, com.adlen.sonora.extensions.Surface.HOME, "{}")
                     }
                 }
                 home is Response.Loading -> immersiveFeedSkeleton(firstIsHero = true)
@@ -363,7 +375,8 @@ private fun ShortcutGrid(navController: NavController, items: List<HomeItem>, pl
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp)
+                            // Grows with the two lines at a large font; the cover keeps 56 dp.
+                            .heightIn(min = 56.dp)
                             .pressHint { prefetchHomeItem(item) }
                             .immersiveClickable(onClick = { onHomeItemClick(navController, item) })
                             .clip(Immersive.CoverMedium)
