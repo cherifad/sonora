@@ -447,6 +447,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-10 | 14 | Live ask count on the Home tile and My requests tab; the open tab polls the count every 10 s and reloads when it moves | `feat(requests)` |
 | 2026-12-10 | 14 | "Show all N missing" opens a dedicated artist page with the full album/EP list, paged and requestable | `feat(requests)` |
 | 2026-12-10 | 13 | The optional upload companion reads as optional: "Optional · not configured", and Local Files says "Connect upload service" before a target exists | `fix(upload)` |
+| 2026-12-10 | 15 | Phase 15 records the parked features with their unblockers (album missing tracks, native upload, notifications, auto-download, upgrades check, standalone polish) | `docs(plan)` |
 
 ## Decisions and risks
 
@@ -555,3 +556,53 @@ watch it reach the library, and no screen appears on a Navidrome or Jellyfin ser
   keep unknown enum values as `UNKNOWN` so a newer server cannot empty a screen.
 - **Requests are optional.** They never gate playback: no link, a dead link or an expired
   token leaves the Subsonic side untouched.
+
+---
+
+## Phase 15 — Parked: the next optional features
+
+Everything here is additive and none of it gates a release. Each item names what unblocks it.
+
+### 15.1 Request missing tracks from an album page
+
+- [ ] Carry `musicBrainzId` on `Album`/`Track` (Subsonic mappers) into `AlbumsModel`/`SongsModel`.
+- [ ] Client `albumTracks(releaseGroupMbid)`: the catalog tracklist (disc, position,
+      `recording_id`).
+- [ ] Diff against the library album's recording ids; list the missing tracks with **Request**
+      (`requests/tracks`, `release_group_mbid` = the album's group) in both looks.
+- Verified path: `getAlbum` carries the ids on the album and its songs; the catalog tracklist
+  has no `in_library` flag, hence the diff.
+
+### 15.2 Native upload on DroppedNeedle
+
+- [ ] Gate on the link's role (`trusted`/`admin`) and post to `POST /api/v3/import/uploads`
+      (multipart `files`, ≤25 files and 8 GB per drop).
+- [ ] Reuse `UploadWorker`/progress; follow the job through `import/jobs` or the
+      `drop_import_updated` SSE event.
+- [ ] Keep the companion ingest for Navidrome/Jellyfin; hide this path for plain Users.
+- Unblocks with a Trusted/Admin account to verify a real drop.
+
+### 15.3 Live request notifications
+
+- [ ] A local notification on `request_imported` / `wanted_fulfilled` from the SSE stream,
+      behind the existing notification permission.
+
+### 15.4 Auto-download on follow
+
+- [ ] A second switch (Trusted/Admin only) writing `auto_download` with the follow, and
+      showing `auto_download_state` (`pending`, `granted`, `rejected`).
+
+### 15.5 Upgrades, verified
+
+- [ ] Run the cutoff worklist with a **Trusted/Admin** link: queue one album, see `queued`,
+      then `satisfied` once the cut-off is met.
+
+### 15.6 Standalone polish (no DroppedNeedle needed)
+
+- [ ] The search dead end offers **Upload** when the companion is configured.
+- [ ] "For you" mixes plays/likes/similar artists instead of `getRandomSongs`.
+- [ ] Remove the Spotify-era code (`api-spotify`, `host-cdp`, WebView runtime) as planned
+      in `ROADMAP.md` M2.
+
+**Done when:** each item is either shipped behind the same runtime gates (server type, link
+role, companion target) or explicitly dropped here with the reason.
