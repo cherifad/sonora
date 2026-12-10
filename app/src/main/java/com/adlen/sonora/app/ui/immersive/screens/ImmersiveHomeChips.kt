@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,11 +28,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.adlen.sonora.app.ui.immersive.Immersive
 
-/** Rounded, but well short of a capsule: the corner reads as a cut, not a curve. */
-private val ChipShape = RoundedCornerShape(12.dp)
+/** A capsule, as the look has always drawn its chips. */
+private val ChipShape = RoundedCornerShape(50)
 
 /**
- * Filter pills rather than a tab row: squarish rounded rectangles, the selected one inverted.
+ * Filter pills rather than a tab row: capsules, the selected one inverted.
  * They scroll sideways so a long label set never squeezes the text, and the gutter padding sits
  * inside the scroll so it scrolls with them. Shared by the Home facets, the Search filters and
  * the Library kinds.
@@ -65,7 +64,6 @@ internal fun ImmersiveChip(
 ) {
     val haptics = LocalHapticFeedback.current
     Box(
-        contentAlignment = Alignment.Center,
         modifier = modifier
             .clip(ChipShape)
             .background(if (selected) Immersive.Text else Immersive.Raised)
@@ -75,8 +73,6 @@ internal fun ImmersiveChip(
                 if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            // 48 dp touch target: the pill is the most-tapped control of the Library.
-            .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Text(
