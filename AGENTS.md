@@ -98,9 +98,12 @@ follow it. The rules that matter most, from the mistakes already made:
   button or green switch on the black page is a bug. Classic uses `AppMuted`,
   `tone(0xFF2A2A2A)`; `AppAccent` now resolves per look (Immersive pink or the chosen colour,
   Classic green or the chosen colour), so shared components may read it and stay correct.
-- **Touch targets, type and bars.** Interactive controls are at least 48 dp on both axes
-  (chips included); text scales to 200% without clipping (no fixed-height label rows or mini
-  player). A floating bar carries a scrim: page content and its text never sit behind a label.
+- **Touch targets, type and bars.** Interactive controls are at least 48 dp on both axes.
+  The look's filter chips are the one exception: they keep the look's capsule height, because
+  48 dp made them read as rounded boxes. Chips stay wider than 48 dp, 8 dp apart, and the
+  selected one scrolls into view. Text scales to 200% without clipping (no fixed-height label
+  rows or mini player). A floating bar carries a scrim: page content and its text never sit
+  behind a label.
 - **Only what the server can do.** A row, filter or chip that the backend cannot serve (a
   no-op, a null answer, a missing right) is hidden, not shown and failed. Gate it on a
   capability or on the data being present; never on "it is probably fine".

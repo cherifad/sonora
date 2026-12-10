@@ -25,6 +25,18 @@ Never put a raw `OutlinedTextField`, `Button`, `TextButton`, `Switch` or `Card` 
 page without its look's colours and shape. A green focus ring or a green switch on the black
 Immersive page is a bug, not a style choice.
 
+### Chips are the one touch-target exception
+
+Every control is at least 48 dp on both axes — buttons, rows, switches, sort rows, icon buttons,
+the scrubber. **Filter chips keep the look's capsule height** (~28 dp, the app's original): growing
+them to 48 dp made them read as rounded boxes, and that was reverted after the review. Keep the
+chip contract instead:
+
+- the capsule shape (`RoundedCornerShape(50)`) and the look's height;
+- at least 48 dp wide (the label plus 12 dp of padding each side clears it);
+- 8 dp between chips, never compressed, and the selected one scrolled into view;
+- the row scrolls sideways instead of squeezing labels.
+
 **Accent.** One choice serves both looks: `AppAccent` reads the active look's accent (Immersive
 pink or the chosen colour, Classic green or the chosen colour). A shared component can therefore
 use `AppAccent` and stay correct in both; an Immersive-only screen should still prefer
@@ -116,7 +128,8 @@ happens to use it first.
 - [ ] Gutters and leading columns follow this file; trailing actions mirrored.
 - [ ] Loading / empty / error+retry / partial handled; no misleading empty, filters name
       themselves.
-- [ ] Every interactive control is at least 48 dp on both axes, at 100% and 200% font.
+- [ ] Every interactive control is at least 48 dp on both axes, at 100% and 200% font — the
+      look's filter chips excepted (capsule height, ≥48 dp wide, 8 dp apart).
 - [ ] Floating bars carry a scrim; no page text sits behind a label.
 - [ ] Every row/action has a capability or data gate; no dead row on the server being used.
 - [ ] No conditional `remember`, no `stringResource` in a list builder.
