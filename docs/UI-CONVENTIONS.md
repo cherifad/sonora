@@ -25,6 +25,12 @@ Never put a raw `OutlinedTextField`, `Button`, `TextButton`, `Switch` or `Card` 
 page without its look's colours and shape. A green focus ring or a green switch on the black
 Immersive page is a bug, not a style choice.
 
+**Accent.** One choice serves both looks: `AppAccent` reads the active look's accent (Immersive
+pink or the chosen colour, Classic green or the chosen colour). A shared component can therefore
+use `AppAccent` and stay correct in both; an Immersive-only screen should still prefer
+`Immersive.Accent`. A sheet's cover tint is a ground only: its ticks, badges and selected rows use
+the accent, never the cover's colour.
+
 ## 2. Alignment grid
 
 - **Immersive:** page content starts at `Immersive.Gutter` (20 dp). Large title, chip rows,
@@ -50,7 +56,8 @@ Immersive page is a bug, not a style choice.
 1. **Loading** — say "Loading…" or show the look's skeleton. Never show "Nothing yet" while
    the first answer is in flight.
 2. **Empty** — say what to do next ("Open Search & request to ask for an album or a song") and,
-   where it exists, offer the action itself.
+   where it exists, offer the action itself. An empty **filter or search** is not an empty
+   library: name the query ("Couldn't find “zzz”") or the filter ("Nothing in this filter").
 3. **Error** — show the server's own sentence in the muted style and a **Retry** that repeats
    the exact call.
 4. **Partial / stale** — show what arrived, keep waiting, and update in place; do not clear the
@@ -67,7 +74,25 @@ Immersive page is a bug, not a style choice.
 - State that another screen can change (the DroppedNeedle link, a server setting) must be
   observed (a `changes` flow), not read once into `remember`.
 
-## 5. Words
+## 5. Only what the server can do
+
+A control the backend cannot serve is **hidden**, not shown and failed. Before adding a row,
+chip or button, name the capability that backs it, then gate it:
+
+- **Capability**: the server advertises it (`ServerCapabilities`, an OpenSubsonic extension) and
+  the account has the right (admin for scan / now playing).
+- **Data**: the filter has something to filter — Home's All/Music chips only when the account
+  also has podcasts or audiobooks (otherwise both return the same feed); Library's "By me" only
+  when an entry is actually owned; no "Songs" chip when the list holds folders and albums only.
+- **Backend**: no Cast picker, song radio, Blend, playlist invitations, visibility, profile
+  listing or cover editing on a plain Subsonic server; those are Spotify-only and their local
+  implementations are no-ops that would report success.
+
+A no-op in the backend (`= Unit`, `""`, `null`) is a bug that reaches the user as a dead row:
+hide it at the call site, and keep the gate next to the component, not in the screen that
+happens to use it first.
+
+## 6. Words
 
 - An entry reads as the action ("Request music", "Search & request"), not as the backend's
   product name. The product name belongs in the detail line and the connect form.
@@ -75,7 +100,7 @@ Immersive page is a bug, not a style choice.
 - A server answer is shown as sent; never invent an outcome, and never show an empty list as
   success.
 
-## 6. Verify before saying it is done
+## 7. Verify before saying it is done
 
 - `./gradlew :app:assembleMobileDebug`, install on the phone.
 - Screenshot **both looks** for the screens touched, and every state you wrote: loading,
@@ -89,7 +114,11 @@ Immersive page is a bug, not a style choice.
 
 - [ ] Only the look's components/colours/surfaces; no Material defaults in Immersive.
 - [ ] Gutters and leading columns follow this file; trailing actions mirrored.
-- [ ] Loading / empty / error+retry / partial handled; no misleading empty.
+- [ ] Loading / empty / error+retry / partial handled; no misleading empty, filters name
+      themselves.
+- [ ] Every interactive control is at least 48 dp on both axes, at 100% and 200% font.
+- [ ] Floating bars carry a scrim; no page text sits behind a label.
+- [ ] Every row/action has a capability or data gate; no dead row on the server being used.
 - [ ] No conditional `remember`, no `stringResource` in a list builder.
 - [ ] Labels are actions; server sentences shown as sent.
 - [ ] Screenshots of both looks and every state reviewed.

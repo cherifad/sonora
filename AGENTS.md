@@ -95,8 +95,15 @@ follow it. The rules that matter most, from the mistakes already made:
 - **Build only from the look's own parts.** In Immersive that means `ImmersivePage`,
   `ImmersiveChip`, `ImmersiveSearchField`, `immersiveGroup`/`ImmersiveGroupRow`,
   `ImmersiveButton`, `Immersive.Accent` and the look's switch colours. A raw Material field,
-  button or green switch on the black page is a bug. Classic uses `AppAccent`, `AppMuted`,
-  `tone(0xFF2A2A2A)`.
+  button or green switch on the black page is a bug. Classic uses `AppMuted`,
+  `tone(0xFF2A2A2A)`; `AppAccent` now resolves per look (Immersive pink or the chosen colour,
+  Classic green or the chosen colour), so shared components may read it and stay correct.
+- **Touch targets, type and bars.** Interactive controls are at least 48 dp on both axes
+  (chips included); text scales to 200% without clipping (no fixed-height label rows or mini
+  player). A floating bar carries a scrim: page content and its text never sit behind a label.
+- **Only what the server can do.** A row, filter or chip that the backend cannot serve (a
+  no-op, a null answer, a missing right) is hidden, not shown and failed. Gate it on a
+  capability or on the data being present; never on "it is probably fine".
 - **Align to the grid.** Immersive content starts at `Immersive.Gutter` (20 dp); group rows
   inset 16 dp inside their card; a Home row beside the shortcut grid copies its columns (20/56/10
   Immersive, 16/48/8 Classic). One leading width per screen, trailing actions mirrored to the leading text.

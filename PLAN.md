@@ -182,7 +182,8 @@ clear "not supported by this server", never an empty screen.
 
 - [x] Instant mix from a track, album and artist: `TrackExtras.similarTracks` uses
       `getSimilarSongs2`; an album seed uses its first song, an artist seed its top song.
-      The server has no radio playlist id, so "Go to song radio" stays a Spotify-only route.
+      The server has no radio playlist id, so Subsonic does not show "Go to song radio" at all
+      (the row is hidden, not offered and failed).
 - [x] "For you" shelf on Home from `getRandomSongs`; "Recently played" from
       `getAlbumList2?type=recent`; "Frequently played" already covered most played.
 - [x] "More like this" on the album page: `similarAlbums` maps `getSimilarSongs2` rows to

@@ -52,7 +52,7 @@ Also: [Immersive search](docs/screenshots/sonora/immersive-search.png) ·
 ## What it does
 
 - **Home, Search, Library, Album, Artist, Now Playing, Queue**, in two looks (Immersive by
-  default, Classic in Settings → Look).
+  default, Classic in Settings → Display and language → Look).
 - **Playback** through Media3 `ExoPlayer`: gapless, seek, shuffle/repeat, background playback
   with a media notification, lock screen and headset/Bluetooth controls.
 - **Your library's own data**: favourites (`star`), ratings (`setRating`), playlists (create,

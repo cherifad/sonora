@@ -41,7 +41,8 @@ Navidrome, shows a useful error on bad credentials, and no credential is hard-co
       Settings / Server / About.
 - [x] Settings: Downloads/Extensions tabs hidden; Playback reduced to Server + data/battery;
       the WebView "Restart player" row removed (it crashed in Subsonic mode).
-- [x] Home: only the All/Music chips (Podcasts/Audiobooks are not supported).
+- [x] Home: no content-type chips while the account only has music — All and Music returned
+      the same feed (measured); the row stays in the code for servers with podcasts/audiobooks.
 - [x] Immersive profile sheet: Spotify entries replaced by Settings / Server / About.
 - [x] Player output sheet: local "This phone" only (no Connect list, no Spotify quality probe).
 - [x] Own profile: listening-stats/extensions buttons hidden.
@@ -55,7 +56,7 @@ Navidrome, shows a useful error on bad credentials, and no credential is hard-co
       "Sonora". The internal Kotlin namespace (`com.adlen.sonora.*`) is a later mechanical
       rename.
 - [x] Default look switched to **Immersive** (the look of the Myspoti README); Classic is
-      still selectable in Settings → Display → Look.
+      still selectable in Settings → Display and language → Look.
 - [x] Immersive Settings cleaned: Server / Playback (Server) / Data / Display / App;
       Downloads and Extensions tabs removed.
 - [x] Home quick-tile grid (the 2-column "shortcuts" of the Myspoti look): an untitled

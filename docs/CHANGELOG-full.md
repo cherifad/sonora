@@ -1,6 +1,8 @@
-# Myspoti — detailed changelog
+# Sonora — detailed changelog
 
-Every change, release by release. The short version is in [CHANGELOG.md](../CHANGELOG.md), which the app and the GitHub releases show.
+Every change, release by release. This file begins with the Myspoti history Sonora forked from;
+the short version of each Sonora release is on the [releases page](https://github.com/cherifad/sonora/releases),
+which the app and GitHub show.
 
 ## 2.3.0
 
@@ -42,7 +44,8 @@ Every change, release by release. The short version is in [CHANGELOG.md](../CHAN
 
 ## 2.1.0
 
-Stable release of the 2.0.2 betas (see [CHANGELOG.md](../CHANGELOG.md) for their notes), plus:
+Stable release of the 2.0.2 betas (see the [upstream notes](upstream/CHANGELOG.md) for their
+notes), plus:
 
 - **Connect mirror for extension sources**: while an audio-source extension plays a Spotify song, the Web Player plays the same song muted at low quality as this phone's Connect device. Controls from other devices (official apps included) reach the local player through the track-playback state; transfers away and back, ads and page reloads are held; drift above 1.5 s is corrected. Setting in Playback (on by default, shown only with an audio-source extension).
 - **Per-look settings**: one accent colour per look (seeded from the old one); each look's settings list only what concerns it.
@@ -65,6 +68,9 @@ Stable release of the 2.0.2 betas (see [CHANGELOG.md](../CHANGELOG.md) for their
 - **Skip intent**: next / previous / "skip to" made while the page cannot take them (an ad is current: "The operation is not allowed"; a reload: "local player is disabled", "not ready") move an intent instead of reaching the page; the screen shows that song, waiting. Whatever recovers playback (the ad recovery, any reload, the end of the ad) plays the intent, not the song after the last state seen; skips made meanwhile move it and the newest wins. A plain next is remembered too: if the page goes into an ad break instead, that song is asked for again after it. "Previous" refused during an ad is held, never turned into a seek (which restarted the ad).
 - **Ad breaks**: the watcher wakes as soon as an ad starts (its recovery starts after 1 s, no longer up to a 2 s tick later).
 - **Tests**: `tools/playback_test.py` fakes an ad in the page (`ad_taps`, `ad_previous`) and reloads it under taps (`reload_taps`), and checks that the app's media session shows the song that plays.
+- **Interface review** (both looks): glass bars got a stronger tint and a scrim under the floating chrome, so page text no longer sits behind a label; the tab bar no longer folds away while scrolling and Search shows a selected disc; the top bar keeps clear of the status bar and the action pill. Chips, the sort row, the grid toggle, the scrubber and the volume are 48 dp, the selected chip scrolls into view, and 200% font no longer clips the Home tiles or the mini player. The player's cover-derived backdrop carries a scrim (queue accent 2.0:1 → 3.8:1) and the artist is clipped to its column instead of running under the like button; the end of the last song reports paused, the queue says "Nothing up next", and an empty filter or search names itself.
+- **One accent**: the colour picked in either look applies to both, and shared components resolve `AppAccent` per look — green no longer leaks into Immersive sheets; Immersive sheet controls use the app accent over the cover tint; avatars keep their initial under a picture that fails to load.
+- **No dead controls**: a row, filter or chip the server cannot serve is hidden. Home's All/Music chips appear only with podcasts or audiobooks (identical feed otherwise), Library's "By me" only with owned playlists, and plain Subsonic no longer offers song radio, the Cast picker, Blend, playlist invitations, visibility, profile listing or cover editing. Library scan and now playing stay admin- and capability-gated.
 
 ## 2.0.0-beta.8
 
