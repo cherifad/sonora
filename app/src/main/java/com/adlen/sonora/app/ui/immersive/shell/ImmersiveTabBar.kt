@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -232,7 +233,9 @@ internal fun TabBarContent(
                     icon = { TabIcon(item, tint) },
                     title = {
                         Text(
-                            text = tabLabel(item),
+                            // "Library" also on the phone bar: "Your Library" was ellipsized to
+                            // "Your Libr…" in its third of the bar at a 200% font.
+                            text = if (item == Routes.Library) stringResource(R.string.aa_library) else tabLabel(item),
                             style = TabLabel,
                             color = tint,
                             maxLines = 1,
@@ -246,10 +249,22 @@ internal fun TabBarContent(
             standaloneTab(
                 key = Routes.Search.route,
                 icon = {
-                    TabIcon(
-                        Routes.Search,
-                        if (selectedTab == Routes.Search.route) Immersive.Accent else Immersive.Text.copy(alpha = 0.65f),
-                    )
+                    // Search is a destination of its own outside the pill: when it is the page
+                    // shown, a tinted disc marks it as selected (the accent icon alone was the
+                    // only cue, and colour alone is not enough).
+                    val searchSelected = selectedTab == Routes.Search.route
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(if (searchSelected) Immersive.Accent.copy(alpha = 0.18f) else Color.Transparent),
+                    ) {
+                        TabIcon(
+                            Routes.Search,
+                            if (searchSelected) Immersive.Accent else Immersive.Text.copy(alpha = 0.65f),
+                        )
+                    }
                 },
                 onClick = { currentOnTabClick(Routes.Search) },
             )

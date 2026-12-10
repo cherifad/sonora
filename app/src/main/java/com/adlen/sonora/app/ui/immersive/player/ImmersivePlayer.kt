@@ -76,6 +76,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -268,6 +269,20 @@ fun ImmersivePlayer(
         val landscape = maxWidth > maxHeight || window.twoPane
         val sidePane = window.large && maxWidth >= SIDE_PANE_MIN_WIDTH
         PlayerBackdrop(palette, outgoingPalette, blend, state.coverUrl)
+        // A dark scrim over the cover's own colours: at full strength the mesh can be mid-grey,
+        // and the 60%-white captions over it measured 3.1:1 (queue accent 2.0:1, lyrics 2.2:1).
+        // The colours still show; the text is readable on every cover.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black.copy(alpha = 0.42f),
+                        Color.Black.copy(alpha = 0.34f),
+                        Color.Black.copy(alpha = 0.50f),
+                    ),
+                ),
+            ),
+        )
         if (canvasUrl != null) {
             com.adlen.sonora.app.ui.screens.CanvasVideo(
                 url = canvasUrl,
@@ -548,6 +563,9 @@ private fun RowScope.PlayerCredits(
     Column(
         Modifier
             .weight(1f)
+            // The marquee draws past the text's bounds: clip it so the artist never runs under
+            // the like and more buttons (measured 67 dp of overlap).
+            .clipToBounds()
             // Measured at its own height and centred on the header's: held to HEADER_HEIGHT, the
             // source line was cut at the bottom with a larger font (reported twice).
             .wrapContentHeight(unbounded = true)

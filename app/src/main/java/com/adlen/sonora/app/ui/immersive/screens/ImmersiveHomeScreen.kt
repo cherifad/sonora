@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -170,7 +171,9 @@ fun ImmersiveHomeScreen(navController: NavController) {
                     Modifier.padding(horizontal = Immersive.Gutter, vertical = 6.dp),
                 )
             }
-            item(key = "home:facets") {
+            // Without podcasts or audiobooks, "All" and "Music" return the same feed (measured:
+            // identical shelves and items), so the whole facet row was a dead control.
+            if (Features.PODCASTS) item(key = "home:facets") {
                 ImmersiveChipRow {
                     ImmersiveChip(stringResource(R.string.filter_chip_all_label), selected = facet.isEmpty()) {
                         if (facet.isNotEmpty()) homeViewModel.selectFacet(facet)
@@ -178,13 +181,11 @@ fun ImmersiveHomeScreen(navController: NavController) {
                     ImmersiveChip(stringResource(R.string.recents_content_filter_music), selected = facet == "music-chip") {
                         homeViewModel.selectFacet("music-chip")
                     }
-                    if (Features.PODCASTS) {
-                        ImmersiveChip(stringResource(R.string.ad_category_title_podcasts), selected = facet == "podcasts-chip") {
-                            homeViewModel.selectFacet("podcasts-chip")
-                        }
-                        ImmersiveChip(stringResource(R.string.audiobooks_title), selected = facet == "audiobooks-chip") {
-                            homeViewModel.selectFacet("audiobooks-chip")
-                        }
+                    ImmersiveChip(stringResource(R.string.ad_category_title_podcasts), selected = facet == "podcasts-chip") {
+                        homeViewModel.selectFacet("podcasts-chip")
+                    }
+                    ImmersiveChip(stringResource(R.string.audiobooks_title), selected = facet == "audiobooks-chip") {
+                        homeViewModel.selectFacet("audiobooks-chip")
                     }
                 }
             }
@@ -374,7 +375,8 @@ private fun ShortcutGrid(navController: NavController, items: List<HomeItem>, pl
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp)
+                            // Grows with the two lines at a large font; the cover keeps 56 dp.
+                            .heightIn(min = 56.dp)
                             .pressHint { prefetchHomeItem(item) }
                             .immersiveClickable(onClick = { onHomeItemClick(navController, item) })
                             .clip(Immersive.CoverMedium)

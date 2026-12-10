@@ -239,7 +239,8 @@ fun ImmersiveSongOptionsSheet(
                 onDismiss()
             }
         }
-        ImmersiveSheetRow(Icons.Rounded.Radio, stringResource(R.string.context_menu_go_to_song_radio), enabled = hasId) {
+        // Song radio is a Spotify playlist; on Subsonic it can only fail with a toast.
+        if (!com.adlen.sonora.host.android.SonoraRuntime.isSubsonic) ImmersiveSheetRow(Icons.Rounded.Radio, stringResource(R.string.context_menu_go_to_song_radio), enabled = hasId) {
             onDismiss()
             playerViewModel.goToSongRadio(song.spotifyTrackId, song.title,
                 navigate = { route -> navController.navigate(route) },
@@ -287,7 +288,7 @@ fun ImmersiveSongOptionsSheet(
                 val on = com.adlen.sonora.app.data.preferences.LyricsRomanizationPref.on
                 ImmersiveSheetRow(
                     Icons.Rounded.SortByAlpha, stringResource(R.string.lyrics_romanization),
-                    tint = if (on) LocalImmersiveSheetTint.current.accent else null,
+                    tint = if (on) Immersive.Accent else null,
                 ) {
                     com.adlen.sonora.app.data.preferences.LyricsRomanizationPref.set(context, !on)
                     onDismiss()
@@ -369,7 +370,7 @@ fun ImmersiveSongOptionsSheet(
             ImmersiveSheetRow(
                 Icons.Rounded.Bedtime,
                 stringResource(R.string.context_menu_sleep_timer),
-                tint = if (SongPlayer.sleepEndsAt.value != null) LocalImmersiveSheetTint.current.accent else null,
+                tint = if (SongPlayer.sleepEndsAt.value != null) Immersive.Accent else null,
             ) { showSleep = true }
             // The player's source line and capsule are turned off: their sheets are here instead.
             if (!com.adlen.sonora.app.data.preferences.PlayerSourceLinePref.on) {
@@ -389,7 +390,7 @@ fun ImmersiveSongOptionsSheet(
 private fun LikedTick() {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(24.dp).background(LocalImmersiveSheetTint.current.accent, CircleShape),
+        modifier = Modifier.size(24.dp).background(Immersive.Accent, CircleShape),
     ) {
         androidx.compose.material3.Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
     }

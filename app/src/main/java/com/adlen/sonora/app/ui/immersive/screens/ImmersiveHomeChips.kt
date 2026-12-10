@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,12 +41,13 @@ private val ChipShape = RoundedCornerShape(12.dp)
 @Composable
 internal fun ImmersiveChipRow(
     modifier: Modifier = Modifier,
+    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scrollState)
             .padding(PaddingValues(horizontal = Immersive.Gutter, vertical = 6.dp)),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -58,11 +60,13 @@ internal fun ImmersiveChipRow(
 internal fun ImmersiveChip(
     label: String,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     Box(
-        modifier = Modifier
+        contentAlignment = Alignment.Center,
+        modifier = modifier
             .clip(ChipShape)
             .background(if (selected) Immersive.Text else Immersive.Raised)
             // Only a pill that is not already selected has anything to report: re-tapping the
@@ -71,6 +75,8 @@ internal fun ImmersiveChip(
                 if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
+            // 48 dp touch target: the pill is the most-tapped control of the Library.
+            .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Text(

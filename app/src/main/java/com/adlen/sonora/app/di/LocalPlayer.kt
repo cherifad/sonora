@@ -899,7 +899,11 @@ object LocalPlayer {
         if (t in queued) playingQueued = t
         exo?.currentMediaItemIndex?.let { cur -> for (i in 0..minOf(cur, tracks.lastIndex)) queued -= tracks[i] }
         if (CastPlayback.active) CastPlayback.follow(t, exo?.currentPosition ?: 0L)
-        SongPlayer.onLocalState(t, playWhenReady(), position(), duration())
+        // At the end of the last song there is nothing left to play: report it paused. Reporting
+        // playWhenReady (still true) left the player showing Pause at 3:21/3:21 forever, with no
+        // next song to move to (reported, and scenario B of tools/pilot.py).
+        val ended = exo?.playbackState == Player.STATE_ENDED
+        SongPlayer.onLocalState(t, playWhenReady() && !ended, position(), duration())
         SongPlayer.onLocalQueue(t, upcoming(), queuedCount())
         QueueSync.localChanged(queuedUris())
     }

@@ -128,10 +128,12 @@ private fun promptForDeviceLock(activity: FragmentActivity, onSuccess: () -> Uni
 
 @Composable
 private fun LockScreen(onUnlock: () -> Unit) {
+    val immersive = com.adlen.sonora.app.ui.navigation.isImmersive()
+    val accent = if (immersive) com.adlen.sonora.app.ui.immersive.Immersive.Accent else com.adlen.sonora.app.ui.theme.AppAccent
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF121212))
+            .background(if (immersive) com.adlen.sonora.app.ui.immersive.Immersive.Page else Color(0xFF121212))
             .padding(horizontal = 32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -144,14 +146,14 @@ private fun LockScreen(onUnlock: () -> Unit) {
         Spacer(Modifier.height(20.dp))
         Text(
             stringResource(R.string.lock_screen_title),
-            color = Color.White,
+            color = if (immersive) com.adlen.sonora.app.ui.immersive.Immersive.Text else Color.White,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             stringResource(R.string.lock_screen_detail),
-            color = Color(0xFFB3B3B3),
+            color = if (immersive) com.adlen.sonora.app.ui.immersive.Immersive.TextSecondary else Color(0xFFB3B3B3),
             fontSize = 14.sp,
         )
         Spacer(Modifier.height(24.dp))
@@ -159,8 +161,8 @@ private fun LockScreen(onUnlock: () -> Unit) {
             onClick = onUnlock,
             shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(
-                containerColor = com.adlen.sonora.app.ui.theme.AppAccent,
-                contentColor = Color.Black,
+                containerColor = accent,
+                contentColor = if (immersive) com.adlen.sonora.app.ui.immersive.Immersive.Page else Color.Black,
             ),
         ) {
             Text(stringResource(R.string.lock_unlock), fontWeight = FontWeight.Bold)

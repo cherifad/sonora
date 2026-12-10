@@ -202,6 +202,9 @@ fun SettingsScreen(navController: NavController) {
                     else R.string.settings_app_lock_unavailable,
                 ),
                 checked = lockReady && com.adlen.sonora.app.data.preferences.LockPref.enabled,
+                // Without a device lock the switch can do nothing: show it disabled rather than
+                // as a live switch that ignores taps (reported as a no-op).
+                enabled = lockReady,
                 onChecked = { on ->
                     // Without a screen lock the phone has nothing to ask for: the row explains it.
                     if (lockReady) com.adlen.sonora.app.data.preferences.LockPref.set(ctx, on)

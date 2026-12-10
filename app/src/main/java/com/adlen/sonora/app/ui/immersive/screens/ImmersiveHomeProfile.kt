@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +46,10 @@ import com.adlen.sonora.app.di.SessionActions
 import com.adlen.sonora.app.ui.components.AboutSheet
 import com.adlen.sonora.app.ui.immersive.Immersive
 import com.adlen.sonora.app.ui.immersive.components.ImmersiveCover
+import com.adlen.sonora.app.ui.components.spotifyImageUrl
+import com.bumptech.glide.integration.compose.CrossFade
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
+import com.bumptech.glide.integration.compose.GlideImage
 import com.adlen.sonora.app.ui.immersive.components.immersiveClickable
 import com.adlen.sonora.app.ui.navigation.Routes
 import com.adlen.sonora.app.ui.navigation.profileRoute
@@ -52,6 +58,7 @@ import com.adlen.sonora.app.ui.navigation.profileRoute
  * The profile picture as a disc (the first letter of the name until it loads), opening [onClick];
  * null when the caller takes the tap on a wider area around it.
  */
+@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 internal fun ProfileDisc(onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val avatar = ProfileCache.imageUrl
@@ -66,6 +73,7 @@ internal fun ProfileDisc(onClick: (() -> Unit)?, modifier: Modifier = Modifier) 
 }
 
 /** A round avatar: the picture at [url], or [initial] on the accent while there is none. */
+@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 internal fun AvatarDisc(
     url: String?,
@@ -83,16 +91,21 @@ internal fun AvatarDisc(
             .clip(CircleShape)
             .background(Immersive.Accent),
     ) {
-        if (!url.isNullOrBlank()) {
-            ImmersiveCover(
-                url = url,
-                modifier = Modifier.size(size),
-                shape = CircleShape,
+        // The letter stays under the picture: a cover that fails to load leaves it visible
+        // (an empty dark disc was reported when the account image could not be fetched).
+        Text(
+            text = initial,
+            style = Immersive.BodyStrong.copy(color = Immersive.Page, fontWeight = FontWeight.Bold),
+        )
+        val model = spotifyImageUrl(url)
+        if (model != null) {
+            GlideImage(
+                model = model,
                 contentDescription = contentDescription,
-                border = false,
+                contentScale = ContentScale.Crop,
+                transition = CrossFade,
+                modifier = Modifier.fillMaxSize().clip(CircleShape),
             )
-        } else {
-            Text(text = initial, style = Immersive.BodyStrong.copy(color = Immersive.Page, fontWeight = FontWeight.Bold))
         }
     }
 }

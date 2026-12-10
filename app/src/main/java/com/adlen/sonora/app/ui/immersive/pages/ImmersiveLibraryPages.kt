@@ -149,6 +149,7 @@ fun ImmersiveFolderScreen(navController: NavController, uri: String, initialName
                 loading = entries == null,
                 entries = arranged,
                 artists = emptyList(),
+                emptyMessage = stringResource(R.string.library_empty),
                 loadFailed = false,
                 onRetry = { generation++ },
                 navController = navController,

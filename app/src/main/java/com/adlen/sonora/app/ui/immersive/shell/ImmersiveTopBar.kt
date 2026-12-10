@@ -105,7 +105,7 @@ private fun rememberBarControlSize(): Dp {
  */
 @Composable
 fun immersiveTopBarHeight(): Dp =
-    WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + ImmersiveTopBarContentHeight
+    WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + TopBarInsetGap + ImmersiveTopBarContentHeight
 
 /**
  * Where page content should start: clear of the bar, plus [ImmersiveTopBarContentGap]. Use it as
@@ -161,6 +161,9 @@ fun ImmersiveTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
+                // Six dp below the status icons even on ROMs whose status bar is taller than the
+                // window inset reports (at a 200% font the battery sat behind the pill).
+                .padding(top = 6.dp)
                 .height(ImmersiveTopBarContentHeight),
         ) {
             Text(
@@ -171,9 +174,10 @@ fun ImmersiveTopBar(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    // The same room on both sides: the title is centred within this padded box,
-                    // so an inset that differs end to end would move it off the bar's centre.
-                    .padding(horizontal = TitleInset)
+                    // Room for the back disc on the start and, when there are actions, for their
+                    // glass pill on the end: at 64 dp the centred title ran under the pill and its
+                    // last letters were hidden by the (now opaque) glass.
+                    .padding(start = TitleInset, end = if (actions != null) TitleInset + 56.dp else TitleInset)
                     .fillMaxWidth()
                     .graphicsLayer { alpha = collapse() },
             )
@@ -357,6 +361,9 @@ fun LazyListScope.immersiveLargeTitle(
 /** The row of [ImmersiveFloatingHeader] under the status bar. */
 val ImmersiveHeaderContentHeight = 56.dp
 
+/** Room kept between the status bar and the bar's controls on ROMs that draw a taller status bar. */
+internal val TopBarInsetGap = 6.dp
+
 /** The rounded bottom corners of the top glass panel (the Immersive sheet radius). */
 private val HeaderCorner = 28.dp
 
@@ -382,7 +389,10 @@ internal fun ImmersiveTopGlass(visible: () -> Float, modifier: Modifier, hazeSta
     val shape = remember(overscan) { HeaderShape }
     val glass = when {
         page != null && hazeState != null && hazeState === LocalImmersiveHaze.current ->
-            Modifier.immersiveLiquidGlass(shape, page)
+            // A fixed near-black tint here: the adaptive one scales with the surface's smallest
+            // side, and a full-width, 56 dp-tall bar got the thin-surface alpha, so a bright cover
+            // showed through and the header read as a light grey slab.
+            Modifier.immersiveLiquidGlass(shape, page, tint = Color(0xFF0C0C0E).copy(alpha = 0.86f))
         hazeState != null -> Modifier.clip(shape).immersiveFrost(hazeState, tint = Immersive.Page.copy(alpha = 0.55f))
         else -> Modifier.background(Immersive.Page.copy(alpha = 0.94f), shape)
     }
@@ -406,7 +416,7 @@ internal fun ImmersiveTopGlass(visible: () -> Float, modifier: Modifier, hazeSta
  */
 @Composable
 fun immersiveHeaderContentPadding(): Dp =
-    WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + ImmersiveHeaderContentHeight + 10.dp
+    WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + TopBarInsetGap + ImmersiveHeaderContentHeight + 10.dp
 
 /**
  * A tab's heading on floating glass, as Home in Apple Music: the title at the start and the
@@ -439,6 +449,7 @@ fun ImmersiveFloatingHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
+                .padding(top = 6.dp)
                 .height(ImmersiveHeaderContentHeight)
                 .padding(start = Immersive.Gutter, end = Immersive.Gutter - 4.dp),
             verticalAlignment = Alignment.CenterVertically,

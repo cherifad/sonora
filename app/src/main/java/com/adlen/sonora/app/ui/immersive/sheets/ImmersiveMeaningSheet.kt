@@ -165,7 +165,7 @@ private fun MeaningHeader(title: String, songLine: String, quoted: Boolean) {
                         .width(3.dp)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(50))
-                        .background(LocalImmersiveSheetTint.current.accent),
+                        .background(Immersive.Accent),
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
@@ -199,7 +199,7 @@ private fun MeaningText(text: String) {
             .map { p -> p.lines().joinToString("\n") { it.trim() }.trim() }
             .filter { it.isNotEmpty() }
     }
-    val accent = LocalImmersiveSheetTint.current.accent
+    val accent = Immersive.Accent
     val style = Immersive.Body.copy(fontSize = 16.5.sp, lineHeight = 25.sp, color = Immersive.Text.copy(alpha = 0.92f))
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 22.dp),
@@ -230,7 +230,7 @@ private fun MeaningText(text: String) {
 @Composable
 private fun MeaningFooter(shown: com.adlen.sonora.app.ui.components.ShownMeaning, url: String, votes: Int?) {
     val context = LocalContext.current
-    val accent = LocalImmersiveSheetTint.current.accent
+    val accent = Immersive.Accent
     Spacer(Modifier.height(18.dp))
     ImmersiveSheetDivider(Modifier.padding(horizontal = 22.dp))
     Row(

@@ -19,6 +19,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -33,6 +36,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -139,7 +144,8 @@ private val LibraryChipLabels = listOfNotNull(
     // No podcast support in this backend: the chip would open an empty list.
     (LibraryChip.PODCASTS to R.string.library_chip_podcasts)
         .takeIf { com.adlen.sonora.app.data.api.Features.PODCASTS },
-    LibraryChip.SONGS to R.string.library_chip_songs,
+    // No "Songs" chip: the library lists folders, artists and albums, and that filter could only
+    // ever show the pinned Liked Songs / Local Files rows under an empty page (reported).
 )
 
 /**
@@ -197,6 +203,8 @@ fun ImmersiveLibraryScreen(navController: NavController) {
 
     val loading = entries is Response.Loading
     val (allEntries, pinned) = libraryEntries(entries)
+    // "By me" filters on Spotify parent URIs: without any, the chip could never match anything.
+    val showByMe = remember(allEntries) { allEntries.any { it.ownerUri.startsWith("spotify:user:") } }
     // The kind and search filters only run again when their inputs change, not on every recomposition.
     // Read through the name, which redraws the screen once the account is known.
     val myId = ProfileCache.name?.let { ProfileCache.id }
@@ -213,6 +221,13 @@ fun ImmersiveLibraryScreen(navController: NavController) {
     val reorderLevel = if (kind == LibraryChip.ALL && searchQuery.isBlank()) LibraryOrder.ROOT else null
 
     val title = stringResource(R.string.navigationbar_musicappitems_yourlibrary_title)
+    // A search with no match is not an empty library: name the query, as the Search page does.
+    val emptyMessage = when {
+        searchQuery.isNotBlank() -> stringResource(R.string.assisted_curation_search_empty_view_no_result_title, searchQuery)
+        // A kind filter with nothing in it is not an empty library either.
+        kind != LibraryChip.ALL -> stringResource(R.string.library_filter_empty)
+        else -> stringResource(R.string.library_empty)
+    }
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val header: @Composable () -> Unit = {
@@ -227,8 +242,13 @@ fun ImmersiveLibraryScreen(navController: NavController) {
             searchActive = searchActive,
             query = searchQuery,
             onQuery = { searchQuery = it },
+            onCloseSearch = {
+                searchActive = false
+                searchQuery = ""
+            },
             kind = kind,
             onKind = { kind = LibraryChips.toggle(kind, it) },
+            showByMe = showByMe,
         )
     }
     val avatar = (account as? Response.Success)?.data
@@ -247,6 +267,7 @@ fun ImmersiveLibraryScreen(navController: NavController) {
                 header = header,
                 entries = shownEntries,
                 artists = shownArtists,
+                emptyMessage = emptyMessage,
                 loadFailed = entries !is Response.Success,
                 onRetry = { vm.load() },
                 navController = navController,
@@ -261,6 +282,7 @@ fun ImmersiveLibraryScreen(navController: NavController) {
                 loading = loading,
                 entries = shownEntries,
                 artists = shownArtists,
+                emptyMessage = emptyMessage,
                 loadFailed = !loading && entries !is Response.Success,
                 onRetry = { vm.load() },
                 navController = navController,
@@ -381,8 +403,10 @@ private fun LibraryHeader(
     searchActive: Boolean,
     query: String,
     onQuery: (String) -> Unit,
+    onCloseSearch: () -> Unit,
     kind: LibraryChip,
     onKind: (LibraryChip) -> Unit,
+    showByMe: Boolean,
 ) {
     Column {
         // The title itself scrolls the list to its top.
@@ -391,13 +415,20 @@ private fun LibraryHeader(
                 TabReselect.emit(Routes.Library.route)
             },
         ) { ImmersiveLargeTitle(title) }
+        // Offline: say it here too. Home had the banner, the Library silently showed cached rows.
+        com.adlen.sonora.app.ui.components.OfflineBanner(
+            Modifier.padding(horizontal = Immersive.Gutter, vertical = 6.dp),
+        )
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(horizontal = Immersive.Gutter).padding(bottom = 2.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.immersiveClickable(onClick = onSort).padding(vertical = 6.dp),
+                modifier = Modifier.immersiveClickable(onClick = onSort)
+                    .heightIn(min = 48.dp)
+                    .wrapContentHeight(Alignment.CenterVertically)
+                    .padding(vertical = 6.dp),
             ) {
                 Icon(Icons.Rounded.SwapVert, contentDescription = null, tint = Immersive.Text, modifier = Modifier.size(18.dp))
                 Text(
@@ -407,33 +438,65 @@ private fun LibraryHeader(
                 )
             }
             Spacer(Modifier.weight(1f))
-            Icon(
-                painter = painterResource(if (gridView) R.drawable.ic_view_list else R.drawable.ic_view_grid),
-                contentDescription = stringResource(if (gridView) R.string.list_view else R.string.grid_view),
-                tint = Immersive.Text,
+            Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onToggleGrid)
-                    .padding(7.dp),
-            )
+                    .clickable(onClick = onToggleGrid),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(if (gridView) R.drawable.ic_view_list else R.drawable.ic_view_grid),
+                    contentDescription = stringResource(if (gridView) R.string.list_view else R.string.grid_view),
+                    tint = Immersive.Text,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
         AnimatedVisibility(
             visible = searchActive,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
-            ImmersiveSearchField(
-                query = query,
-                onQueryChange = onQuery,
-                onSubmit = {},
-                placeholder = stringResource(R.string.library_search_text_hint),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(horizontal = Immersive.Gutter).padding(top = 4.dp, bottom = 4.dp),
-            )
+            ) {
+                ImmersiveSearchField(
+                    query = query,
+                    onQueryChange = onQuery,
+                    onSubmit = {},
+                    placeholder = stringResource(R.string.library_search_text_hint),
+                    modifier = Modifier.weight(1f),
+                )
+                // A visible way out of the search: the top bar's icon toggles it, which nobody
+                // could see once the field was open (reported).
+                Text(
+                    text = stringResource(R.string.cancel),
+                    style = Immersive.Subhead.copy(color = Immersive.Accent, fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier
+                        .immersiveClickable(onClick = onCloseSearch)
+                        .heightIn(min = 48.dp)
+                        .wrapContentHeight(Alignment.CenterVertically)
+                        .padding(start = 12.dp, end = 4.dp),
+                )
+            }
         }
-        ImmersiveChipRow {
-            LibraryChipLabels.forEach { (k, label) ->
-                ImmersiveChip(stringResource(label), selected = k == kind) { onKind(k) }
+        // The selected chip is scrolled into view: with six chips on a narrow phone the last one
+        // was left half off-screen after being chosen (reported).
+        val chipScroll = rememberScrollState()
+        val chipRequester = remember { BringIntoViewRequester() }
+        LaunchedEffect(kind) { chipRequester.bringIntoView() }
+        ImmersiveChipRow(scrollState = chipScroll) {
+            LibraryChipLabels
+                .filter { (chip, _) -> chip != LibraryChip.BY_ME || showByMe }
+                .forEach { (k, label) ->
+                ImmersiveChip(
+                    label = stringResource(label),
+                    selected = k == kind,
+                    onClick = { onKind(k) },
+                    modifier = if (k == kind) Modifier.bringIntoViewRequester(chipRequester) else Modifier,
+                )
             }
         }
     }
@@ -478,6 +541,7 @@ internal fun LibraryList(
     loading: Boolean,
     entries: List<LibraryEntry>,
     artists: List<ArtistsModel>,
+    emptyMessage: String,
     loadFailed: Boolean,
     onRetry: () -> Unit,
     navController: NavController,
@@ -560,7 +624,7 @@ internal fun LibraryList(
                 return@LazyColumn
             }
             if (entries.isEmpty() && artists.isEmpty() && !loadFailed) {
-                item(key = "library:empty") { ImmersiveMessageState(stringResource(R.string.library_empty)) }
+                item(key = "library:empty") { ImmersiveMessageState(emptyMessage) }
             }
             itemsIndexed(rows, key = { _, e -> LibraryOrder.key(e) }) { index, entry ->
                 val key = LibraryOrder.key(entry)
@@ -689,6 +753,7 @@ private fun LibraryGrid(
     header: @Composable () -> Unit,
     entries: List<LibraryEntry>,
     artists: List<ArtistsModel>,
+    emptyMessage: String,
     loadFailed: Boolean,
     onRetry: () -> Unit,
     navController: NavController,
@@ -776,7 +841,7 @@ private fun LibraryGrid(
         }
         if (entries.isEmpty() && artists.isEmpty() && !loadFailed) {
             item(key = "library:empty", span = { GridItemSpan(maxLineSpan) }) {
-                ImmersiveMessageState(stringResource(R.string.library_empty))
+                ImmersiveMessageState(emptyMessage)
             }
         }
         itemsIndexed(rows, key = { _, e -> LibraryOrder.key(e) }) { index, entry ->

@@ -2,6 +2,10 @@
 package com.adlen.sonora.app.ui.setup
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,11 +39,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.autofill.contentType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
@@ -75,7 +85,9 @@ fun SubsonicSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
     if (immersive) {
         Dialog(
             onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            // Edge to edge: without this the dialog window stopped short of the navigation bar
+            // and the page behind it showed under the form (reported).
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             Box(Modifier.fillMaxSize().background(Immersive.Page)) {
                 ImmersivePage(title = stringResource(R.string.server_title), onBack = onDismiss) {
@@ -94,7 +106,9 @@ fun SubsonicSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
     } else {
         Dialog(
             onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            // Edge to edge: without this the dialog window stopped short of the navigation bar
+            // and the page behind it showed under the form (reported).
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             Box(
                 modifier = Modifier
@@ -136,6 +150,13 @@ private fun ServerField(
     immersive: Boolean,
     keyboardType: KeyboardType = KeyboardType.Text,
     password: Boolean = false,
+    /** When set: this field is the one to fix, with the sentence under it. */
+    error: String? = null,
+    /** What password managers may fill here (username, password); null for other fields. */
+    contentType: ContentType? = null,
+    /** Masked field with an eye that shows the text. */
+    revealed: Boolean = false,
+    onToggleReveal: (() -> Unit)? = null,
     supporting: (@Composable () -> Unit)? = null,
 ) {
     if (immersive) {
@@ -145,19 +166,38 @@ private fun ServerField(
                 style = Immersive.Caption,
                 modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
             )
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = Immersive.Body,
-                cursorBrush = SolidColor(Immersive.Accent),
-                visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.White.copy(alpha = 0.08f), Immersive.Button)
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-            )
+                    .then(if (error != null) Modifier.border(1.dp, Immersive.Destructive, Immersive.Button) else Modifier)
+                    .padding(start = 14.dp, end = if (onToggleReveal != null) 4.dp else 14.dp, top = 6.dp, bottom = 6.dp),
+            ) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = Immersive.Body,
+                    cursorBrush = SolidColor(Immersive.Accent),
+                    visualTransformation = if (password && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+                        .then(if (contentType != null) Modifier.contentType(contentType) else Modifier),
+                )
+                if (onToggleReveal != null) {
+                    Icon(
+                        imageVector = if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        contentDescription = stringResource(if (revealed) R.string.server_form_hide_password else R.string.server_form_show_password),
+                        tint = Immersive.TextSecondary,
+                        modifier = Modifier.size(44.dp).clip(Immersive.Button)
+                            .clickable(onClick = onToggleReveal).padding(10.dp),
+                    )
+                }
+            }
+            if (error != null) {
+                Text(error, style = Immersive.Caption, color = Immersive.Destructive, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+            }
             supporting?.invoke()
         }
     } else {
@@ -177,10 +217,20 @@ private fun ServerField(
                 focusedLabelColor = AppAccent,
                 unfocusedLabelColor = AppMuted,
             ),
-            visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if (password && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            supportingText = supporting,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            isError = error != null,
+            trailingIcon = if (onToggleReveal != null) ({
+                Icon(
+                    imageVector = if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                    contentDescription = stringResource(if (revealed) R.string.server_form_hide_password else R.string.server_form_show_password),
+                    tint = AppMuted,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(50)).clickable(onClick = onToggleReveal).padding(10.dp),
+                )
+            }) else null,
+            supportingText = if (error != null) ({ Text(error, color = Color(0xFFFF6B6B)) }) else supporting,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                .then(if (contentType != null) Modifier.contentType(contentType) else Modifier),
         )
     }
 }
@@ -200,11 +250,20 @@ internal fun SubsonicServerForm(
     var apiKey by remember { mutableStateOf(initial?.apiKey.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Which fields are still empty, so the answer sits under the field itself.
+    var missing by remember { mutableStateOf(emptySet<String>()) }
+    var showPassword by remember { mutableStateOf(false) }
 
     fun connect() {
         val trimmedUrl = url.trim()
-        if (trimmedUrl.isBlank() || username.isBlank() || password.isBlank()) {
-            error = context.getString(R.string.server_form_fill_required)
+        val absent = buildSet {
+            if (trimmedUrl.isBlank()) add("url")
+            if (username.isBlank()) add("username")
+            if (password.isBlank()) add("password")
+        }
+        missing = absent
+        if (absent.isNotEmpty()) {
+            error = null
             return
         }
         val config = SubsonicConfig(
@@ -237,6 +296,7 @@ internal fun SubsonicServerForm(
         onValueChange = { url = it },
         immersive = immersive,
         keyboardType = KeyboardType.Uri,
+        error = if ("url" in missing) stringResource(R.string.server_form_url_required) else null,
     )
     if (url.trim().startsWith("http://")) {
         Spacer(Modifier.height(6.dp))
@@ -251,6 +311,8 @@ internal fun SubsonicServerForm(
         value = username,
         onValueChange = { username = it },
         immersive = immersive,
+        contentType = ContentType.Username,
+        error = if ("username" in missing) stringResource(R.string.server_form_username_required) else null,
     )
     ServerField(
         label = stringResource(R.string.server_form_password),
@@ -259,6 +321,10 @@ internal fun SubsonicServerForm(
         immersive = immersive,
         keyboardType = KeyboardType.Password,
         password = true,
+        contentType = ContentType.Password,
+        error = if ("password" in missing) stringResource(R.string.server_form_password_required) else null,
+        revealed = showPassword,
+        onToggleReveal = { showPassword = !showPassword },
     )
     ServerField(
         label = stringResource(R.string.server_form_api_key),

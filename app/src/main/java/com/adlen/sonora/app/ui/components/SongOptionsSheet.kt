@@ -300,7 +300,8 @@ fun SongOptionsSheet(
                     onDismiss()
                 }
             }
-            MenuRow(Icons.Outlined.Radio, stringResource(R.string.context_menu_go_to_song_radio), enabled = hasId) {
+            // Song radio is a Spotify playlist; on Subsonic it can only fail with a toast.
+            if (!com.adlen.sonora.host.android.SonoraRuntime.isSubsonic) MenuRow(Icons.Outlined.Radio, stringResource(R.string.context_menu_go_to_song_radio), enabled = hasId) {
                 onDismiss()
                 playerViewModel.goToSongRadio(song.spotifyTrackId, song.title,
                     navigate = { route -> navController.navigate(route) },

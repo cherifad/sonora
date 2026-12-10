@@ -488,9 +488,16 @@ internal fun PlayerActionRow(
 ) {
     val modes = com.adlen.sonora.app.data.preferences.PlayerModesPref.on
     val capsule = com.adlen.sonora.app.data.preferences.PlayerCapsulePref.on
+    // Subsonic has no Cast targets and cannot switch the phone's audio route: the devices sheet
+    // listed "This phone" alone and changed nothing. No segment, and no capsule if it would be
+    // empty (the default, with shuffle/repeat kept in the queue panel).
+    val showDevices = !com.adlen.sonora.host.android.SonoraRuntime.isSubsonic
+    val segments = (if (modes) 2 else 0) + (if (showDevices) 1 else 0)
+    val hasPill = capsule && segments > 0
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val widestRow = BOTTOM_ACTION_SIZE * 2 + pillWidth(if (modes) 3 else 2)
-        val edgeInset = ((maxWidth - widestRow) / 4).coerceAtLeast(0.dp)
+        val widestRow = BOTTOM_ACTION_SIZE * 2 + pillWidth(segments.coerceAtLeast(1))
+        // No capsule (Subsonic, modes off): the two glyphs take the two ends, as a standard bar.
+        val edgeInset = if (hasPill) ((maxWidth - widestRow) / 4).coerceAtLeast(0.dp) else 0.dp
         // 0 with the capsule centred between lyrics and queue, 1 with it moved over to where the
         // lyrics glyph sits. Read only while placing, so the slide relays out the row and recomposes nothing.
         val toStart = animateFloatAsState(
@@ -520,7 +527,7 @@ internal fun PlayerActionRow(
             }
             // Laid out across the whole row and placed by hand: centred at 0, flush with the
             // lyrics glyph's left edge at 1. Not there at all with "Capsule in the player" off.
-            if (capsule) Box(
+            if (hasPill) Box(
                 Modifier.layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints.copy(minWidth = 0))
                     layout(constraints.maxWidth, placeable.height) {
@@ -561,7 +568,7 @@ internal fun PlayerActionRow(
                         )
                         PillDivider()
                     }
-                    PillSegment(
+                    if (showDevices) PillSegment(
                         icon = Icons.Rounded.Devices,
                         contentDescription = stringResource(R.string.immersive_player_devices),
                         onClick = onOpenDevices,

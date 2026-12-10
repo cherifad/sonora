@@ -208,7 +208,10 @@ fun MiniPlayer(navController: NavHostController) {
     }
 
     // A new song cross-fades the card's colour instead of snapping to it.
-    val animatedTint by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(400), label = "miniTint")
+    // The raw cover colour can be near-white: darken it (as the full player's gradient does)
+    // so the white title and the #B3B3B3 artist keep their contrast on every cover.
+    val cardTint = androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.55f)
+    val animatedTint by androidx.compose.animation.animateColorAsState(cardTint, androidx.compose.animation.core.tween(400), label = "miniTint")
     // A real crossfade (see SongBlend): cover and colour go from the outgoing song to this one with
     // the fade's progress; the words and the progress line switch once, half way.
     val blend = rememberSongBlend()

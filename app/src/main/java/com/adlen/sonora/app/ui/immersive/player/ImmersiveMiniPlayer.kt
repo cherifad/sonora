@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -94,13 +95,14 @@ fun ImmersiveMiniPlayer(navController: NavController, modifier: Modifier = Modif
     val playing = vm.currentSongPlayingState.value
     val adPlaying = SongPlayer.adPlaying
     val buffering = SongPlayer.isBuffering
-    val shape = RoundedCornerShape(MINI_HEIGHT / 2)
+    val shape = RoundedCornerShape(50)
     val capsuleSource = remember { MutableInteractionSource() }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(MINI_HEIGHT)
+            // At least the 56 dp capsule; grows with the two lines so a 200% font is not clipped.
+            .heightIn(min = MINI_HEIGHT)
             // Where the Classic sheet rises from; kept up to date for the pages that read it.
             .onGloballyPositioned { PlayerSheet.miniTop = it.boundsInWindow().top }
             .miniPlayerGestures()

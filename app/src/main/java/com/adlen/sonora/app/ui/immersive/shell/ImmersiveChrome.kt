@@ -32,6 +32,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -96,8 +99,10 @@ class ImmersiveChromeState internal constructor(private val foldDistancePx: Floa
             if (dy != 0f) {
                 if (travel != 0f && sign(travel) != sign(dy)) travel = 0f
                 travel += dy
-                if (travel <= -foldDistancePx) minimize()
-                else if (travel >= foldDistancePx) expand()
+                // The bar no longer folds away into a pill on scroll: the top-level destinations
+                // stayed reachable instead of disappearing behind a context-dependent circle
+                // (reported as the nav vanishing exactly when the page was scrolled).
+                if (travel >= foldDistancePx) expand()
             } else if (available.y > 0f && minimized) {
                 expand()
             }
@@ -203,6 +208,15 @@ fun ImmersiveBottomChrome(
     val insetPx = with(density) { TAB_INSET.roundToPx() }
 
     Box(modifier.fillMaxWidth().windowInsetsPadding(ImmersiveBarInsets), contentAlignment = Alignment.BottomCenter) {
+        // The list reads through the gaps around the floating bar; a short fade under it keeps
+        // the rows from colliding with the labels, as a standard bottom app bar's scrim does.
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.82f)),
+                ),
+            ),
+        )
         Layout(
             contents = listOf<@Composable () -> Unit>(
                 {

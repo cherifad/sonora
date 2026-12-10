@@ -399,7 +399,7 @@ private fun DownloadsPage(navController: NavController, open: (SettingsPage) -> 
     )
     if (askClear) androidx.compose.material3.AlertDialog(
         onDismissRequest = { askClear = false },
-        containerColor = Color(0xFF2C2C2E),
+        containerColor = Immersive.Raised,
         text = { Text(stringResource(R.string.settings_storage_cache_clear_confirm), style = Immersive.Body) },
         confirmButton = {
             androidx.compose.material3.TextButton(onClick = {

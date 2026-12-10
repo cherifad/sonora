@@ -313,7 +313,7 @@ fun ImmersiveSheetRow(
     modifier: Modifier = Modifier,
     value: String? = null,
     tint: Color? = null,
-    accent: Color = LocalImmersiveSheetTint.current.accent,
+    accent: Color = Immersive.Accent,
     enabled: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
@@ -397,7 +397,7 @@ fun ImmersiveSheetOption(
     danger: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val accent = LocalImmersiveSheetTint.current.accent
+    val accent = Immersive.Accent
     Row(
         modifier = modifier
             .fillMaxWidth()
