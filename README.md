@@ -15,8 +15,9 @@ so the same build works with Jellyfin/Subfin, Navidrome and other OpenSubsonic s
 ## Screenshots
 
 Two looks ship in the same app: **Immersive** (the default: artwork forward, colours taken
-from the cover) and **Classic** (dark player, round play button). Switch in
-**Settings → Look**.
+from the cover, glass bars) and **Classic** (dark player, round play button). Switch in
+**Settings → Display and language → Look** (Classic: **Settings → Appearance**). A colour picked
+in either look's **Accent colour** row applies to both.
 
 **Immersive**
 
@@ -57,10 +58,16 @@ Also: [Immersive search](docs/screenshots/sonora/immersive-search.png) ·
 - **Your library's own data**: favourites (`star`), ratings (`setRating`), playlists (create,
   rename, add/remove, delete), recently played, genres, artist biographies when the server
   provides them, lyrics (OpenSubsonic `getLyricsBySongId`, then `getLyrics`).
-- **Discovery**: similar-track radio (`getSimilarSongs2`), “For you” (`getRandomSongs`),
-  “Recently played” and “More like this”.
-- **Server extras**: bookmarks, share links (`getShares`), library scan status, now playing
-  and the account avatar, each shown only when the server supports it.
+- **Discovery**: similar-track radio where the server provides it (`getSimilarSongs2`), “For you”
+  (`getRandomSongs`), “Recently played” and “More like this”.
+- **Server extras**: bookmarks, share links (`getShares`), library scan and now playing (admin
+  only), ratings and the account avatar, each shown only when the server supports it.
+- **Honest controls**: a menu only offers what the server can actually do. On a plain
+  Subsonic/OpenSubsonic server there is no Cast picker, song radio, Blend, playlist invitation,
+  visibility or cover editing, so those rows are not shown instead of failing with a toast.
+  Home's All/Music chips appear only when the account also has podcasts or audiobooks (otherwise
+  both return the same feed), the Library's “By me” only when the account owns playlists, and a
+  filter with no results says so.
 - **Sound**: ReplayGain (track or album), equalizer, skip-silence and crossfade on streamed songs
   too, next-song pre-caching on Wi-Fi, and hardware audio offload when nothing is processing.
 - **Server queue persistence** (`savePlayQueue` / `getPlayQueue`) and scrobbling
@@ -147,6 +154,10 @@ UI references them; the app itself only starts the Subsonic backend.
 - [`docs/NAVIDROME-COMPAT.md`](docs/NAVIDROME-COMPAT.md) — the client against Navidrome's API docs.
 - [`docs/INGEST.md`](docs/INGEST.md) — local library upload: companion ingest service, token
   exchange, dedup, security and known limits (early version).
+- [`docs/UI-CONVENTIONS.md`](docs/UI-CONVENTIONS.md) — the rules both looks follow (components,
+  gutters, the four states).
+- [`docs/ui-review-2026-12-10.md`](docs/ui-review-2026-12-10.md) — the interface review, the
+  fixes applied and the dead-end/capability audit, with current screenshots of both looks.
 
 ## Licence
 
