@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -65,6 +66,7 @@ internal fun ImmersiveChip(
     val haptics = LocalHapticFeedback.current
     Box(
         modifier = modifier
+            .widthIn(min = 48.dp)
             .clip(ChipShape)
             .background(if (selected) Immersive.Text else Immersive.Raised)
             // Only a pill that is not already selected has anything to report: re-tapping the

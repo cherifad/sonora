@@ -60,6 +60,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import android.widget.Toast
 import androidx.compose.runtime.setValue
+import com.adlen.sonora.app.ui.components.ClassicChip
 import com.adlen.sonora.app.ui.components.SongOptionsSheet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -1020,16 +1021,16 @@ fun ArtistReleasesScreen(navController: NavController, artistName: String, artis
             }
             item {
                 Row(modifier = Modifier.padding(12.dp, 0.dp, 12.dp, 8.dp)) {
-                    ReleaseFilterChip(stringResource(R.string.artist_releases_albums), filter == "albums") {
+                    ClassicChip(stringResource(R.string.artist_releases_albums), filter == "albums") {
                         filter = if (filter == "albums") "" else "albums"
                     }
                     Spacer(Modifier.width(8.dp))
-                    ReleaseFilterChip(stringResource(R.string.artist_releases_singles), filter == "singles") {
+                    ClassicChip(stringResource(R.string.artist_releases_singles), filter == "singles") {
                         filter = if (filter == "singles") "" else "singles"
                     }
                     if (featuredOn.isNotEmpty()) {
                         Spacer(Modifier.width(8.dp))
-                        ReleaseFilterChip("Featured on", filter == "featured") {
+                        ClassicChip("Featured on", filter == "featured") {
                             filter = if (filter == "featured") "" else "featured"
                         }
                     }
@@ -1082,26 +1083,6 @@ private fun ReleaseSectionHeader(title: String) {
         maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         modifier = Modifier.padding(16.dp, 18.dp, 16.dp, 8.dp),
     )
-}
-
-@Composable
-private fun ReleaseFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    // Same pill as the Home chips.
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier.pressable(0.96f) { onClick() }
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) com.adlen.sonora.app.ui.theme.AppAccent else tone(0xFF2A2A2A))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Text(
-            text = label,
-            color = if (selected) Color.Black else AppText,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        )
-    }
 }
 
 @OptIn(ExperimentalGlideComposeApi::class)

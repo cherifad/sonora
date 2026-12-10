@@ -509,15 +509,11 @@ private fun SearchFilterChips(selected: SearchFilter, onSelect: (SearchFilter) -
         items(filters.size) { i ->
             val f = filters[i]
             val on = f == selected
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.height(32.dp).clip(RoundedCornerShape(16.dp))
-                    .background(if (on) com.adlen.sonora.app.ui.theme.AppAccent else tone(0xFF2A2A2A))
-                    .pressable(0.96f) { onSelect(if (on && f != SearchFilter.Top) SearchFilter.Top else f) }
-                    .padding(horizontal = 14.dp),
-            ) {
-                Text(stringResource(f.label), color = if (on) Color.Black else AppText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            }
+            com.adlen.sonora.app.ui.components.ClassicChip(
+                label = stringResource(f.label),
+                selected = on,
+                onClick = { onSelect(if (on && f != SearchFilter.Top) SearchFilter.Top else f) },
+            )
         }
     }
 }

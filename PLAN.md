@@ -449,6 +449,7 @@ report arrives with the server facts needed to reproduce it.
 | 2026-12-10 | 14 | "Show all N missing" opens a dedicated artist page with the full album/EP list, paged and requestable | `feat(requests)` |
 | 2026-12-10 | 13 | The optional upload companion reads as optional: "Optional · not configured", and Local Files says "Connect upload service" before a target exists | `fix(upload)` |
 | 2026-12-10 | 15 | Phase 15 records the parked features with their unblockers (album missing tracks, native upload, notifications, auto-download, upgrades check, standalone polish) | `docs(plan)` |
+| 2026-12-10 | — | One chip per look: artist releases and Recap use the shared capsules; every filter chip is a capsule, 8 dp apart, ≥48 dp wide, on the look's height | `refactor(ui)` |
 
 ## Decisions and risks
 

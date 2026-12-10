@@ -37,6 +37,7 @@ import com.adlen.sonora.engine.R
 import com.adlen.sonora.app.data.api.Response
 import com.adlen.sonora.app.data.entity.AlbumsModel
 import com.adlen.sonora.app.ui.immersive.Immersive
+import com.adlen.sonora.app.ui.immersive.screens.ImmersiveChip
 import com.adlen.sonora.app.ui.immersive.components.ImmersiveListRow
 import com.adlen.sonora.app.ui.immersive.components.ImmersiveMessageState
 import com.adlen.sonora.app.ui.immersive.components.ImmersiveSongRowSkeleton
@@ -90,14 +91,14 @@ fun ImmersiveArtistReleasesScreen(navController: NavController, artistName: Stri
                     modifier = Modifier.padding(horizontal = Immersive.Gutter).padding(top = 4.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    ReleaseFilterChip(stringResource(R.string.artist_releases_albums), filter == "albums") {
+                    ImmersiveChip(stringResource(R.string.artist_releases_albums), filter == "albums") {
                         filter = if (filter == "albums") "" else "albums"
                     }
-                    ReleaseFilterChip(stringResource(R.string.artist_releases_singles), filter == "singles") {
+                    ImmersiveChip(stringResource(R.string.artist_releases_singles), filter == "singles") {
                         filter = if (filter == "singles") "" else "singles"
                     }
                     if (featuredOn.isNotEmpty()) {
-                        ReleaseFilterChip(stringResource(R.string.immersive_detail_featured_on), filter == "featured") {
+                        ImmersiveChip(stringResource(R.string.immersive_detail_featured_on), filter == "featured") {
                             filter = if (filter == "featured") "" else "featured"
                         }
                     }
