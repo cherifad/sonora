@@ -1,5 +1,7 @@
 # Sonora
 
+[![CI](https://img.shields.io/github/actions/workflow/status/cherifad/sonora/ci.yml?branch=develop&label=CI&style=flat-square)](https://github.com/cherifad/sonora/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/cherifad/sonora?style=flat-square&label=release&color=FF4F7B&sort=semver)](https://github.com/cherifad/sonora/releases/latest) [![License](https://img.shields.io/github/license/cherifad/sonora?style=flat-square&label=license&color=2EA44F)](LICENSE) [![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions/10)
+
 An Android **Subsonic / OpenSubsonic** music client for **Jellyfin (with Subfin)** and
 **Navidrome**, built on the GPL-3.0 [Myspoti](https://github.com/kota-zo/myspoti) interface with
 a native Subsonic backend (Media3 / ExoPlayer) in place of the Spotify Web Player.
@@ -156,8 +158,9 @@ UI references them; the app itself only starts the Subsonic backend.
   exchange, dedup, security and known limits (early version).
 - [`docs/UI-CONVENTIONS.md`](docs/UI-CONVENTIONS.md) — the rules both looks follow (components,
   gutters, the four states).
-- [`docs/ui-review-2026-12-10.md`](docs/ui-review-2026-12-10.md) — the interface review, the
-  fixes applied and the dead-end/capability audit, with current screenshots of both looks.
+- [`docs/README.md`](docs/README.md) — which documents are current and which are archives.
+- [`docs/reviews/2026-12-10/`](docs/reviews/2026-12-10/) — the archived interface review (point in
+  time), kept as evidence.
 
 ## Licence
 
