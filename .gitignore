@@ -51,3 +51,10 @@ ingest/music/
 .agents/
 skills-lock.json
 ingest/sonora-ingest
+
+# Hallmark render artefacts
+.hallmark/
+site/.hallmark/
+
+# Local design-review notes
+.unslop-anything/

@@ -113,3 +113,7 @@ https://github.com/sharanda/manrope
 
 The standard UI typeface (`app/src/main/res/font/app_sans.ttf`). Licence text in
 `licenses/Manrope-OFL.txt`.
+
+## Website
+
+- **Geist** by the Geist Project Authors, SIL Open Font License 1.1, self-hosted in `site/fonts/`.

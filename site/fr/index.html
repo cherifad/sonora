@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonora, un client Subsonic pour votre bibliothèque</title>
+<meta name="description" content="Sonora est un client Subsonic Android pour Jellyfin et Navidrome : deux styles, téléchargements hors ligne, lecture sans coupure, Android Auto et une montre Wear OS.">
+<link rel="canonical" href="https://cherifad.github.io/sonora/fr/">
+<link rel="alternate" hreflang="en" href="https://cherifad.github.io/sonora/">
+<link rel="alternate" hreflang="fr" href="https://cherifad.github.io/sonora/fr/">
+<link rel="alternate" hreflang="x-default" href="https://cherifad.github.io/sonora/">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0a09">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cherifad.github.io/sonora/fr/">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Sonora, écoutez ce que vous possédez">
+<meta property="og:description" content="Un client Android pour la musique de votre serveur Jellyfin ou Navidrome.">
+<meta property="og:image" content="https://cherifad.github.io/sonora/images/immersive-home.png">
+<link rel="preload" href="../fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="prefetch" as="image" href="../images/classic-home.webp">
+<link rel="prefetch" as="image" href="../images/classic-player.webp">
+<link rel="stylesheet" href="../styles.css">
+<script>document.documentElement.classList.add('js');</script>
+<script src="../vendor/motion.js" defer></script>
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+
+<header class="nav">
+  <div class="nav__pill">
+    <a class="nav__mark" href="#top" aria-label="Sonora, retour en haut">Sonora</a>
+    <nav class="nav__links" aria-label="Sections">
+      <a href="#looks">Styles</a>
+      <a href="#features">Fonctions</a>
+      <a href="#platforms">Plateformes</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Langue">
+      <a class="lang__link" href="../" hreflang="en" lang="en" aria-label="English">
+        <span class="flag" aria-hidden="true"><img src="../flags/gb.svg" width="24" height="16" alt=""></span>
+      </a>
+      <a class="lang__link" href="./" hreflang="fr" lang="fr" aria-label="Français" aria-current="page">
+        <span class="flag" aria-hidden="true"><img src="../flags/fr.svg" width="24" height="16" alt=""></span>
+      </a>
+    </div>
+    <a class="btn btn--quiet btn--nav" href="https://github.com/cherifad/sonora/releases/latest/download/app-mobile-release.apk" download>Télécharger</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="container hero__grid">
+      <div class="hero__text">
+        <h1 id="hero-title">Écoutez ce que vous possédez.</h1>
+        <p class="lead">Un client Android pour la musique de votre serveur Jellyfin ou Navidrome.</p>
+        <div class="hero__actions">
+          <a class="btn" href="https://github.com/cherifad/sonora/releases/latest/download/app-mobile-release.apk" download>Télécharger l’APK</a>
+          <a class="link-quiet" href="https://github.com/cherifad/sonora">Voir le code source</a>
+        </div>
+        <p class="hero__note">Android&nbsp;10 ou plus. GPL-3.0.</p>
+      </div>
+      <div class="hero__visual">
+        <div class="hero__screens">
+          <figure class="shot shot--phone">
+            <div class="shot__frame">
+              <div class="phone__screen" data-slot="hero-home" data-kind="product" data-alt="L’écran d’accueil de Sonora, style Immersif, sur un téléphone">
+                <img src="../images/immersive-home.webp" width="540" height="1200" alt="L’écran d’accueil Immersif de Sonora : tuiles de raccourcis, nouveautés et barre de lecture." fetchpriority="high">
+              </div>
+            </div>
+          </figure>
+          <figure class="shot shot--phone">
+            <div class="shot__frame">
+              <div class="phone__screen" data-slot="hero-player" data-kind="product" data-alt="Le lecteur de Sonora, style Immersif, sur un téléphone">
+                <img src="../images/immersive-player.webp" width="540" height="1200" alt="Le lecteur Immersif : pochette, barre de lecture et commandes." fetchpriority="high">
+              </div>
+            </div>
+          </figure>
+        </div>
+        <p class="shot__caption">Le style Immersif, sur un téléphone.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="looks section" id="looks" aria-labelledby="looks-title">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <h2 id="looks-title">Deux styles.<br>Une bibliothèque.</h2>
+        <p class="lead">Immersif ouvre sur un bonjour, de grandes pochettes et une barre flottante ; Classique va droit aux tuiles compactes et à une barre pleine.</p>
+      </div>
+      <div class="looks__compare" data-reveal>
+        <figure class="shot shot--phone looks__item">
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="look-immersive-home" data-kind="product" data-alt="L’accueil Immersif sur un téléphone">
+              <img src="../images/immersive-home.webp" width="540" height="1200" loading="lazy" alt="L’accueil Immersif : tuiles de raccourcis, nouveautés et barre de lecture.">
+            </div>
+          </div>
+          <figcaption class="shot__caption"><strong>Immersif</strong>, l’accueil</figcaption>
+        </figure>
+        <figure class="shot shot--phone looks__item">
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="look-classic-home" data-kind="product" data-alt="L’accueil Classique sur un téléphone">
+              <img src="../images/classic-home.webp" width="540" height="1200" loading="lazy" alt="L’accueil Classique : une liste compacte, des nouveautés et une rangée d’écoutes récentes.">
+            </div>
+          </div>
+          <figcaption class="shot__caption"><strong>Classique</strong>, l’accueil</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="features section" id="features" aria-labelledby="features-title">
+    <div class="container features__grid">
+      <div class="features__media" aria-hidden="true">
+        <figure class="shot shot--phone" data-feature-shot="0" data-active>
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="feature-offline" data-kind="product">
+              <img src="../images/immersive-downloads.webp" width="540" height="1200" loading="lazy" alt="">
+            </div>
+          </div>
+        </figure>
+        <figure class="shot shot--phone" data-feature-shot="1">
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="feature-album" data-kind="product">
+              <img src="../images/immersive-album.webp" width="540" height="1200" loading="lazy" alt="">
+            </div>
+          </div>
+        </figure>
+        <figure class="shot shot--phone" data-feature-shot="2">
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="feature-player" data-kind="product">
+              <img src="../images/immersive-player.webp" width="540" height="1200" loading="lazy" alt="">
+            </div>
+          </div>
+        </figure>
+        <figure class="shot shot--phone" data-feature-shot="3">
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="feature-library" data-kind="product">
+              <img src="../images/immersive-library.webp" width="540" height="1200" loading="lazy" alt="">
+            </div>
+          </div>
+        </figure>
+      </div>
+
+      <div class="features__panels">
+        <h2 id="features-title" data-reveal>Ce que votre serveur sait faire.</h2>
+        <p class="lead" data-reveal>Chaque ligne vient de votre serveur.</p>
+
+        <article class="feature" data-reveal data-feature-panel="0">
+          <h3>Écoutez hors ligne.</h3>
+          <p>Fichiers chiffrés sur le téléphone ; hors ligne, seuls les téléchargements se lisent.</p>
+        </article>
+
+        <article class="feature" data-reveal data-feature-panel="1">
+          <h3>Seulement ce qu’il peut servir.</h3>
+          <p>Pas de fausse option : une ligne sans réponse disparaît.</p>
+        </article>
+
+        <article class="feature" data-reveal data-feature-panel="2">
+          <h3>La file est celle du serveur.</h3>
+          <p>Si le serveur garde une file, un autre appareil la reprend.</p>
+        </article>
+
+        <article class="feature" data-reveal data-feature-panel="3">
+          <h3>Dans son ordre.</h3>
+          <p>Albums, artistes, playlists, triés par le serveur.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="specs section" id="requirements" aria-labelledby="specs-title">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <h2 id="specs-title">Ce qu’il vous faut.</h2>
+        <p class="lead">Un serveur et un téléphone Android.</p>
+      </div>
+      <table class="spec" aria-label="Configuration serveur et plateforme" data-reveal>
+        <tbody>
+          <tr><th scope="row">Serveur</th><td>Jellyfin avec Subfin, Navidrome, ou n’importe quel serveur OpenSubsonic.</td></tr>
+          <tr><th scope="row">Android</th><td>10 ou plus. La version automobile est distincte.</td></tr>
+          <tr><th scope="row">Hors ligne</th><td>Chiffré sur le téléphone, 8&nbsp;Go par défaut.</td></tr>
+          <tr><th scope="row">Licence</th><td>GPL-3.0. Code source sur <a href="https://github.com/cherifad/sonora">GitHub</a>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="platforms section" id="platforms" aria-labelledby="platforms-title">
+    <div class="container platforms__grid">
+      <div class="platforms__text" data-reveal>
+        <h2 id="platforms-title">Partout avec vous.</h2>
+        <ul class="rows">
+          <li>
+            <h3>Téléphone</h3>
+            <p>La version téléphone, avec un widget d’écran d’accueil et une tuile lecture/pause.</p>
+          </li>
+          <li>
+            <h3>Tablettes</h3>
+            <p>Dès 840&nbsp;dp, l’album s’affiche en deux volets&nbsp;: pochette et commandes à gauche, pistes à droite.</p>
+          </li>
+          <li>
+            <h3>Wear OS</h3>
+            <p>La montre affiche la file d’attente et la pilote. Le téléphone garde le son.</p>
+          </li>
+          <li>
+            <h3>Android Auto</h3>
+            <p>Depuis la voiture, parcourez Accueil, Bibliothèque et Téléchargements, puis lancez la lecture.</p>
+          </li>
+          <li>
+            <h3>Android Automotive</h3>
+            <p>Une version pour les voitures sous Android, sans lanceur.</p>
+          </li>
+        </ul>
+      </div>
+
+      <div class="platforms__media" data-reveal>
+        <figure class="shot shot--tablet">
+          <div class="shot__frame shot__frame--tablet">
+            <div class="tablet__screen" data-slot="platform-tablet" data-kind="product" data-alt="La page d’album de Sonora sur une tablette">
+              <img src="../images/tablet-album.webp" width="1280" height="800" loading="lazy" alt="Un album sur tablette : pochette et commandes à gauche, pistes à droite.">
+            </div>
+          </div>
+          <figcaption class="shot__caption">Tablette&nbsp;: l’album en deux volets.</figcaption>
+        </figure>
+        <figure class="shot shot--watch">
+          <div class="watch__band">
+            <div class="shot__frame shot__frame--watch">
+            <div class="watch__screen" data-slot="platform-watch" data-kind="product" data-alt="La montre Wear OS de Sonora">
+              <img src="../images/wear-nowplaying.webp" width="384" height="384" loading="lazy" alt="La montre Wear OS affichant le titre du téléphone et la suite.">
+            </div>
+          </div>
+          </div>
+          <figcaption class="shot__caption">Wear OS&nbsp;: la file.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="close" id="download" aria-labelledby="close-title">
+    <div class="container close__grid">
+      <div class="close__text" data-reveal>
+        <h2 id="close-title">Emportez-la.</h2>
+        <p class="lead">La version signée, publiée depuis le tag 1.7.0.</p>
+        <dl class="meta">
+          <div><dt>Version</dt><dd>1.7.0</dd></div>
+          <div><dt>Taille</dt><dd>18&nbsp;Mo</dd></div>
+          <div><dt>Android</dt><dd>10+</dd></div>
+        </dl>
+        <div class="close__actions">
+          <a class="btn" href="https://github.com/cherifad/sonora/releases/latest/download/app-mobile-release.apk" download>Télécharger l’APK</a>
+          <a class="link-quiet" href="https://github.com/cherifad/sonora/releases">Toutes les versions</a>
+        </div>
+      </div>
+      <figure class="shot shot--close shot--phone" data-reveal>
+        <div class="shot__frame">
+          <div class="phone__screen" data-slot="close" data-kind="product" data-alt="Le lecteur Classique sur un téléphone">
+            <img src="../images/classic-player.webp" width="540" height="1200" loading="lazy" alt="Le lecteur Classique, un dernier écran.">
+          </div>
+        </div>
+        <figcaption class="shot__caption">Classique, sur la même bibliothèque.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container footer__grid">
+    <p class="footer__statement" data-reveal>Votre bibliothèque, sur votre serveur.</p>
+    <div class="footer__meta" data-reveal>
+      <a class="footer__mark" href="#top">Sonora</a>
+      <nav class="footer__links" aria-label="Ailleurs">
+        <a href="https://github.com/cherifad/sonora">Code source</a>
+        <a href="https://github.com/cherifad/sonora/releases">Versions</a>
+        <a href="https://github.com/cherifad/sonora/blob/develop/README.md">Docs</a>
+        <a href="https://github.com/cherifad/sonora/blob/develop/LICENSE">Licence</a>
+        <a href="https://github.com/kota-zo/myspoti">Myspoti</a>
+      </nav>
+      <div class="footer__small">
+        <p class="footer__legal">GPL-3.0. Un fork de Myspoti. Sans affiliation avec Jellyfin ou Navidrome.</p>
+        <p class="footer__note">Captures de l’application, sur un téléphone, une tablette et une montre.</p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
+<script>
+(() => {
+  const panels = [...document.querySelectorAll('[data-feature-panel]')];
+  const shots = [...document.querySelectorAll('[data-feature-shot]')];
+  if (!panels.length || !shots.length) return;
+  const show = (id) => shots.forEach((s) => s.toggleAttribute('data-active', s.dataset.featureShot === id));
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) show(e.target.dataset.featurePanel);
+  }, { rootMargin: '-42% 0px -42% 0px' });
+  panels.forEach((p) => io.observe(p));
+})();
+</script>
+</body>
+</html>

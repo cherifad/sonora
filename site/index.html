@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonora, a Subsonic client for the library you own</title>
+<meta name="description" content="Sonora is an Android Subsonic client for Jellyfin and Navidrome: two looks, offline downloads, gapless playback, Android Auto and a Wear OS companion.">
+<link rel="canonical" href="https://cherifad.github.io/sonora/">
+<link rel="alternate" hreflang="en" href="https://cherifad.github.io/sonora/">
+<link rel="alternate" hreflang="fr" href="https://cherifad.github.io/sonora/fr/">
+<link rel="alternate" hreflang="x-default" href="https://cherifad.github.io/sonora/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0a09">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cherifad.github.io/sonora/">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Sonora, play what you already own">
+<meta property="og:description" content="An Android client for the music on your Jellyfin or Navidrome server.">
+<meta property="og:image" content="https://cherifad.github.io/sonora/images/immersive-home.png">
+<link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="prefetch" as="image" href="images/classic-home.webp">
+<link rel="prefetch" as="image" href="images/classic-player.webp">
+<link rel="stylesheet" href="styles.css">
+<script>document.documentElement.classList.add('js');</script>
+<script src="vendor/motion.js" defer></script>
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="nav__pill">
+    <a class="nav__mark" href="#top" aria-label="Sonora, back to the top">Sonora</a>
+    <nav class="nav__links" aria-label="Sections">
+      <a href="#looks">Looks</a>
+      <a href="#features">Features</a>
+      <a href="#platforms">Platforms</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <a class="lang__link" href="./" hreflang="en" lang="en" aria-label="English" aria-current="page">
+        <span class="flag" aria-hidden="true"><img src="flags/gb.svg" width="24" height="16" alt=""></span>
+      </a>
+      <a class="lang__link" href="fr/" hreflang="fr" lang="fr" aria-label="Français">
+        <span class="flag" aria-hidden="true"><img src="flags/fr.svg" width="24" height="16" alt=""></span>
+      </a>
+    </div>
+    <a class="btn btn--quiet btn--nav" href="https://github.com/cherifad/sonora/releases/latest/download/app-mobile-release.apk" download>Download</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="container hero__grid">
+      <div class="hero__text">
+        <h1 id="hero-title">Play what you already own.</h1>
+        <p class="lead">An Android client for the music on your Jellyfin or Navidrome server.</p>
+        <div class="hero__actions">
+          <a class="btn" href="https://github.com/cherifad/sonora/releases/latest/download/app-mobile-release.apk" download>Download the APK</a>
+          <a class="link-quiet" href="https://github.com/cherifad/sonora">Read the source</a>
+        </div>
+        <p class="hero__note">Android&nbsp;10 and later. GPL-3.0.</p>
+      </div>
+      <div class="hero__visual">
+        <div class="hero__screens">
+          <figure class="shot shot--phone">
+            <div class="shot__frame">
+              <div class="phone__screen" data-slot="hero-home" data-kind="product" data-alt="The Sonora home screen, Immersive look, on a phone">
+                <img src="images/immersive-home.webp" width="540" height="1200" alt="Sonora’s Immersive home screen: shortcut tiles, new releases and a now-playing bar on a black ground." fetchpriority="high">
+              </div>
+            </div>
+          </figure>
+          <figure class="shot shot--phone">
+            <div class="shot__frame">
+              <div class="phone__screen" data-slot="hero-player" data-kind="product" data-alt="The Sonora player, Immersive look, on a phone">
+                <img src="images/immersive-player.webp" width="540" height="1200" alt="The Immersive player: cover art, scrubber and controls." fetchpriority="high">
+              </div>
+            </div>
+          </figure>
+        </div>
+        <p class="shot__caption">The Immersive look, on a phone.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="looks section" id="looks" aria-labelledby="looks-title">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <h2 id="looks-title">Two looks. One library.</h2>
+        <p class="lead">Immersive opens with a greeting, large covers and a floating bar; Classic goes straight to compact tiles and a full-width bar.</p>
+      </div>
+      <div class="looks__compare" data-reveal>
+        <figure class="shot shot--phone looks__item">
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="look-immersive-home" data-kind="product" data-alt="The Immersive home screen on a phone">
+              <img src="images/immersive-home.webp" width="540" height="1200" loading="lazy" alt="The Immersive home: shortcut tiles, new releases and a now-playing bar.">
+            </div>
+          </div>
+          <figcaption class="shot__caption"><strong>Immersive</strong>, the home screen</figcaption>
+        </figure>
+        <figure class="shot shot--phone looks__item">
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="look-classic-home" data-kind="product" data-alt="The Classic home screen on a phone">
+              <img src="images/classic-home.webp" width="540" height="1200" loading="lazy" alt="The Classic home: a compact list, new releases and a recently played row.">
+            </div>
+          </div>
+          <figcaption class="shot__caption"><strong>Classic</strong>, the home screen</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="features section" id="features" aria-labelledby="features-title">
+    <div class="container features__grid">
+      <div class="features__media" aria-hidden="true">
+        <figure class="shot shot--phone" data-feature-shot="0" data-active>
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="feature-offline" data-kind="product">
+              <img src="images/immersive-downloads.webp" width="540" height="1200" loading="lazy" alt="">
+            </div>
+          </div>
+        </figure>
+        <figure class="shot shot--phone" data-feature-shot="1">
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="feature-album" data-kind="product">
+              <img src="images/immersive-album.webp" width="540" height="1200" loading="lazy" alt="">
+            </div>
+          </div>
+        </figure>
+        <figure class="shot shot--phone" data-feature-shot="2">
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="feature-player" data-kind="product">
+              <img src="images/immersive-player.webp" width="540" height="1200" loading="lazy" alt="">
+            </div>
+          </div>
+        </figure>
+        <figure class="shot shot--phone" data-feature-shot="3">
+          <div class="shot__frame">
+            <div class="phone__screen" data-slot="feature-library" data-kind="product">
+              <img src="images/immersive-library.webp" width="540" height="1200" loading="lazy" alt="">
+            </div>
+          </div>
+        </figure>
+      </div>
+
+      <div class="features__panels">
+        <h2 id="features-title" data-reveal>What your server can do.</h2>
+        <p class="lead" data-reveal>Every row comes from your own server, not a catalogue.</p>
+
+        <article class="feature" data-reveal data-feature-panel="0">
+          <h3>Take it offline.</h3>
+          <p>Files are encrypted on the phone; offline, only downloads play.</p>
+        </article>
+
+        <article class="feature" data-reveal data-feature-panel="1">
+          <h3>Only what it can serve.</h3>
+          <p>No dead options: a row the server cannot answer is not drawn.</p>
+        </article>
+
+        <article class="feature" data-reveal data-feature-panel="2">
+          <h3>The queue is the server’s.</h3>
+          <p>Where the server keeps a queue, another device picks it up.</p>
+        </article>
+
+        <article class="feature" data-reveal data-feature-panel="3">
+          <h3>In the server’s own order.</h3>
+          <p>Albums, artists and playlists, sorted by the server.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="specs section" id="requirements" aria-labelledby="specs-title">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <h2 id="specs-title">What it needs.</h2>
+        <p class="lead">A server and an Android phone.</p>
+      </div>
+      <table class="spec" aria-label="Server and platform requirements" data-reveal>
+        <tbody>
+          <tr><th scope="row">Server</th><td>Jellyfin with Subfin, Navidrome, or any OpenSubsonic server.</td></tr>
+          <tr><th scope="row">Android</th><td>10 and later. The automotive build is separate.</td></tr>
+          <tr><th scope="row">Offline</th><td>Encrypted on the phone, with an 8&nbsp;GB default limit.</td></tr>
+          <tr><th scope="row">Licence</th><td>GPL-3.0. Source on <a href="https://github.com/cherifad/sonora">GitHub</a>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="platforms section" id="platforms" aria-labelledby="platforms-title">
+    <div class="container platforms__grid">
+      <div class="platforms__text" data-reveal>
+        <h2 id="platforms-title">On your screens.</h2>
+        <ul class="rows">
+          <li>
+            <h3>Phone</h3>
+            <p>The phone build, with a home-screen widget and a play/pause tile.</p>
+          </li>
+          <li>
+            <h3>Tablets</h3>
+            <p>From 840&nbsp;dp, album pages split: cover and controls on the left, tracks on the right.</p>
+          </li>
+          <li>
+            <h3>Wear OS</h3>
+            <p>The watch shows the queue and controls playback. The phone keeps the audio.</p>
+          </li>
+          <li>
+            <h3>Android Auto</h3>
+            <p>Browse your library and downloads from the car, then play.</p>
+          </li>
+          <li>
+            <h3>Android Automotive</h3>
+            <p>A separate build for cars running Android.</p>
+          </li>
+        </ul>
+      </div>
+
+      <div class="platforms__media" data-reveal>
+        <figure class="shot shot--tablet">
+          <div class="shot__frame shot__frame--tablet">
+            <div class="tablet__screen" data-slot="platform-tablet" data-kind="product" data-alt="The Sonora album page on a tablet">
+              <img src="images/tablet-album.webp" width="1280" height="800" loading="lazy" alt="An album on a tablet: cover and controls on the left, tracks on the right.">
+            </div>
+          </div>
+          <figcaption class="shot__caption">Tablet: the album split.</figcaption>
+        </figure>
+        <figure class="shot shot--watch">
+          <div class="watch__band">
+            <div class="shot__frame shot__frame--watch">
+            <div class="watch__screen" data-slot="platform-watch" data-kind="product" data-alt="The Sonora Wear OS companion">
+              <img src="images/wear-nowplaying.webp" width="384" height="384" loading="lazy" alt="The Wear OS companion showing the phone’s current track and up-next.">
+            </div>
+          </div>
+          </div>
+          <figcaption class="shot__caption">Wear OS: the queue.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="close" id="download" aria-labelledby="close-title">
+    <div class="container close__grid">
+      <div class="close__text" data-reveal>
+        <h2 id="close-title">Take it with you.</h2>
+        <p class="lead">The signed release, built from the 1.7.0 tag.</p>
+        <dl class="meta">
+          <div><dt>Version</dt><dd>1.7.0</dd></div>
+          <div><dt>Size</dt><dd>18&nbsp;MB</dd></div>
+          <div><dt>Android</dt><dd>10+</dd></div>
+        </dl>
+        <div class="close__actions">
+          <a class="btn" href="https://github.com/cherifad/sonora/releases/latest/download/app-mobile-release.apk" download>Download the APK</a>
+          <a class="link-quiet" href="https://github.com/cherifad/sonora/releases">All releases</a>
+        </div>
+      </div>
+      <figure class="shot shot--close shot--phone" data-reveal>
+        <div class="shot__frame">
+          <div class="phone__screen" data-slot="close" data-kind="product" data-alt="The Classic player on a phone">
+            <img src="images/classic-player.webp" width="540" height="1200" loading="lazy" alt="The Classic player, one last screen.">
+          </div>
+        </div>
+        <figcaption class="shot__caption">Classic, on the same library.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container footer__grid">
+    <p class="footer__statement" data-reveal>Your library, on your server.</p>
+    <div class="footer__meta" data-reveal>
+      <a class="footer__mark" href="#top">Sonora</a>
+      <nav class="footer__links" aria-label="Elsewhere">
+        <a href="https://github.com/cherifad/sonora">Source</a>
+        <a href="https://github.com/cherifad/sonora/releases">Releases</a>
+        <a href="https://github.com/cherifad/sonora/blob/develop/README.md">Docs</a>
+        <a href="https://github.com/cherifad/sonora/blob/develop/LICENSE">Licence</a>
+        <a href="https://github.com/kota-zo/myspoti">Myspoti</a>
+      </nav>
+      <div class="footer__small">
+        <p class="footer__legal">GPL-3.0. A fork of Myspoti. Not affiliated with Jellyfin or Navidrome.</p>
+        <p class="footer__note">Screenshots from the app, on a phone, a tablet and a watch.</p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
+<script>
+(() => {
+  const panels = [...document.querySelectorAll('[data-feature-panel]')];
+  const shots = [...document.querySelectorAll('[data-feature-shot]')];
+  if (!panels.length || !shots.length) return;
+  const show = (id) => shots.forEach((s) => s.toggleAttribute('data-active', s.dataset.featureShot === id));
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) show(e.target.dataset.featurePanel);
+  }, { rootMargin: '-42% 0px -42% 0px' });
+  panels.forEach((p) => io.observe(p));
+})();
+</script>
+</body>
+</html>
