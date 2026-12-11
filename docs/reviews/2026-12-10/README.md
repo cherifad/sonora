@@ -1,5 +1,11 @@
 # Sonora UI/UX review: 10 December 2026
 
+> **Archived review — kept as evidence, not as current behaviour.** The app moved on after these
+> screenshots: the Home facets are gone, the filter chips are the look's capsules again (see the
+> re-shot `fixed-*` images), and the DroppedNeedle request integration landed after the review.
+> Current rules: [`UI-CONVENTIONS.md`](../../UI-CONVENTIONS.md). Current docs:
+> [`docs/README.md`](../../README.md).
+
 > **Status: the priority list below was implemented on the same day and verified on the phone
 > (debug build `com.adlen.sonora.dev`).** See [Fixes applied](#fixes-applied) at the end for what
 > changed, what it looks like now, the colour pass across both looks and every popup, and the few findings left open on purpose. The findings are

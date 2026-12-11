@@ -158,8 +158,9 @@ UI references them; the app itself only starts the Subsonic backend.
   exchange, dedup, security and known limits (early version).
 - [`docs/UI-CONVENTIONS.md`](docs/UI-CONVENTIONS.md) — the rules both looks follow (components,
   gutters, the four states).
-- [`docs/ui-review-2026-12-10.md`](docs/ui-review-2026-12-10.md) — the interface review, the
-  fixes applied and the dead-end/capability audit, with current screenshots of both looks.
+- [`docs/README.md`](docs/README.md) — which documents are current and which are archives.
+- [`docs/reviews/2026-12-10/`](docs/reviews/2026-12-10/) — the archived interface review (point in
+  time), kept as evidence.
 
 ## Licence
 
